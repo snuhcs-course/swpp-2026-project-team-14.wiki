@@ -1,3 +1,4 @@
+```
 swpp-2026-project-team-14/
 ├── README.md
 ├── .gitignore
@@ -58,7 +59,7 @@ swpp-2026-project-team-14/
 └── docs/
     ├── architecture.md
     └── development.md
-
+```
 
 - ArgoCD는 infra/apps/ 내부의 변경 사항을 감지합니다.
 - backend/와 frontend/ 및 inference/에 어플리케이션 실제 코드를 수정합니다.
