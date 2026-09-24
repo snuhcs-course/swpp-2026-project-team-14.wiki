@@ -1,4 +1,3 @@
-```
 ## Background
 - 해당 Repository의 Issue & PR Format 및 commit 메시지의 규칙을 정의합니다.
 
@@ -42,4 +41,3 @@
 | `refactor` | 코드 리팩토링 |
 | `docs` | 문서 정리 |
 | `etc` | 타 브랜치와의 동기화 등 기능 외적인 수정사항 |
-```
