@@ -56,9 +56,28 @@ flowchart LR
 | Outfit recommendation, conversational editing, product recommendation | planned | Will read body measurements and wardrobe items through the APIs above. |
 
 **Deployment:**
-1. GitHub Actions runs the backend and Android tests on every PR.
-2. On `main`, it builds the backend Docker image (models bundled at build time) and pushes it to GHCR.
-3. Argo CD syncs `infra/apps/backend.yaml` to k3s on an Azure VM (2 vCPU, 8 GiB).
+The current repository defines one GitOps deployment path for the backend:
+
+```text
+main branch
+→ GitHub Actions backend release workflow
+→ GHCR backend image
+→ Argo CD Application
+→ k3s workload in team14 namespace
+```
+
+| Layer | Current configuration |
+|---|---|
+| CI | Backend and Android CI workflows run from `.github/workflows/`. |
+| Release | `.github/workflows/backend-release.yaml` releases backend changes from `main`. |
+| Image registry | The backend Docker image is published to GitHub Container Registry (GHCR). |
+| GitOps controller | Argo CD runs in the `argocd` namespace. |
+| Argo CD Application | `infra/argocd/team14.yaml` tracks `main` and reads manifests from `infra/apps`. |
+| Application namespace | Argo CD deploys the application resources to the `team14` namespace. |
+| Backend workload | `infra/apps/backend.yaml` defines the backend Deployment and ClusterIP Service on port `8000`. |
+| Runtime | k3s runs on the Azure VM (2 vCPU, 8 GiB). |
+
+Argo CD automatically reconciles the desired state in Git with the k3s cluster. The current codebase has no separate Argo CD Application or namespace for `develop`; only `main → team14` is configured.
 
 **Team-level decisions:**
 
