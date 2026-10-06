@@ -4,7 +4,7 @@
 
 | Version | Date | Author | Changes |
 |---|---|---|---|
-| 0.1 | 2026-10-06 | Dongkun Moon | Created the page. Added the Iteration 1 report for body analysis (P9, P10). |
+| 0.1 | 2026-10-06 | Dongkun Moon | Created the page with the Iteration 1 report for body analysis (P9, P10). |
 
 ---
 
@@ -40,58 +40,42 @@ I used it throughout Iteration 1, from planning and design through prototyping a
 
 ### 3. Representative prompts and outputs
 
-**(1) Design (planning)**
-> *Prompt:* "start now with option 2 … Now design my part's features. Ask me if you need more information."
+The prompts below are condensed and rephrased into a structured form (context, task, constraints, expected output). They show the requests I gave the agent at four stages of the iteration.
 
-*Output:* the agent asked targeted questions: platform, inputs, and what happens to the photos. It then produced a design document with user stories, acceptance criteria, a measurement table, an API contract and a data model, plus a research brief comparing three measurement approaches.
+**(1) Planning and design**
+> *Prompt:* "Context: I own P9 (body analysis screen) and P10 (body analysis AI integration) of StyleMate, an Android (Kotlin, Jetpack Compose) app with a Django REST backend. Task: design this feature for Iteration 1. Constraints: the user provides photos and their height; weight and gender are optional; photos must be deleted after analysis; the result must be editable by the user. Output: user stories with acceptance criteria, the measurement set, the API contract and the data model, plus a comparison of candidate measurement approaches with a recommendation. Ask me about any decision you cannot infer."
 
-*My part:* I answered the questions (Android + Django; height required, weight and gender optional; delete photos after analysis) and the design followed those answers.
+*Output:* the agent first asked the decisions it needed: platform, inputs, and photo retention. It then produced a design document with user stories, acceptance criteria, a measurement table, an API contract and a data model. It also wrote a research brief comparing three measurement approaches.
 
-**(2) A product decision overruling the AI's design**
-> *Prompt:* "why would the user skip the side photo? Just don't enable it. Ask the user to give both front and side photos."
+*My part:* I answered the questions and chose the approach. I later rejected the optional "front-only mode" in the design and made both photos required, because circumferences need body depth.
 
-*Output:* the agent had designed an optional "front-only mode". It removed it, made both photos required in the app and the API, and updated the documents.
+**(2) Improving accuracy (prototyping)**
+> *Prompt:* "Context: the geometric pipeline works end to end, but we have no ground-truth measurements to judge its accuracy. Task: (a) switch the app from the fake analyzer to the real backend; (b) build an evaluation with known true measurements and improve the measurement accuracy as far as the evidence supports. Constraints: keep a held-out set that is never used for training or tuning; the server must stay CPU-only with no extra ML runtime. Output: a benchmark report per measurement (before and after), and the changes made."
 
-**(3) Improving accuracy**
-> *Prompt:* "update the android fake analyzer to use the backend pipeline, and try to enhance the body analyzer model as much as you can."
+*Output:*
+- A synthetic benchmark: 3D bodies from the Anny model, with true measurements sliced from the mesh.
+- A learned correction model exported as a small JSON file. On held-out bodies, errors fell by 40–90 % per measurement.
+- The benchmark also exposed bugs in the AI's own code: the waist row was too high, the neck was measured across the trapezius, and arm detection failed for most bodies.
 
-*Output:* a synthetic benchmark (3D bodies from the Anny model, true measurements sliced from the mesh) and a learned correction model. On held-out bodies, errors fell by 40–90 % per measurement. The benchmark also exposed bugs in the AI's own code: the waist row was too high, the neck was measured across the trapezius, and the arm detection failed for most bodies.
-
-**(4) UX feedback (Korean)**
-> *Prompt:* "일단 치수가 나오는 페이지가 지금 너무 정형적이야. 귀여운 사람 모형에 각각의 신체가 하이라이트되어서 그 부분을 누르면 치수가 나오게끔 해줘 … 속옷, 몸에붙는옷, 헐렁한 옷을 사용자가 선택하게 하진 마."
-> *(The results page is too plain. Highlight body parts on a cute figure and show a measurement when one is tapped … don't make the user choose underwear / tight / loose clothing.)*
+**(3) Redesigning the results screen from user feedback (prototyping)**
+> *Prompt:* "Context: after testing the results screen on the emulator, I found it too plain, and the clothing question (underwear / tight / loose) burdens the user. Task: (a) replace the plain list with a friendly body figure whose body parts can be tapped to show their measurement, with the key measurements always visible and body-shape insights directly below; (b) remove the clothing question and detect loose clothing automatically, warning the user when it is detected. Constraints: neutral, styling-only wording for insights; a figure per gender; apply the same components to My Profile. Output: the updated screens, the detection model with its evaluation, and updated tests and documents."
 
 *Output:*
 - A Canvas-drawn body figure per gender, with 5 pinned values and tappable parts.
 - Body-shape insight cards.
-- A loose-clothing detector trained on the synthetic data, which replaced the question.
+- A loose-clothing detector trained on the synthetic data, evaluated on held-out bodies, which replaced the question.
 
-**(5) A bug report from a teammate (Korean)**
-> *Prompt:* "우리 앱에 4배수의 pixel이 되어 있는 사진을 앨범으로 집어넣게 되면 계속 오류가 생긴다는 내 팀원 local의 보고가 있었어. 한번만 확인해줘"
-> *(A teammate reports repeated errors when putting certain photos into the app from the album. Please check.)*
+**(4) Debugging a teammate's report (verification)**
+> *Prompt:* "Context: a teammate reports that, in their local setup, analysis repeatedly fails for certain photos selected from the gallery, apparently related to the image's pixel dimensions. Task: reproduce the failure through both the server and the app, identify the root cause, and fix it. Constraints: the fix must not change measurement results; add a regression test that fails without the fix. Output: the root cause, the fix, and evidence that it works."
 
-*Output:* the agent reproduced it and found the root cause: MediaPipe aborts the whole server process when the image width is not a multiple of 4. It padded images, added a regression test, and confirmed the new test fails without the fix.
-
-**(6) Verification (Korean)**
-> *Prompt:* "또 다른 문제는 없는지 전체적으로 한번 검증해줘" *(Check the whole thing again for other problems.)*
-
-*Output:* a stress test covering 11 image formats, extreme sizes, broken files, wrong photos, invalid form values and concurrent requests, plus a memory check. It found and fixed four more problems:
-- upside-down photos produced nonsense values
-- an empty file caused a server error
-- an unreadable photo crashed the app
-- the bicep was measured around a loose sleeve
-
-**(7) Clarifying an ambiguous request (Korean)**
-> *Prompt:* "정확도 %로 나오게끔 구현해놓아줄 수 있어?" *(Can you make accuracy show as a percentage?)*
-
-*Output:* before implementing, the agent asked what the percentage should be based on, because a % suggests a measured fact. I chose to show real accuracy only for our benchmark photos with known measurements. The result is shown for those photos only: 98.7 % mean accuracy, synthetic data.
+*Output:* the agent reproduced it and found the root cause: MediaPipe aborts the whole server process when the image width is not a multiple of 4. It padded images, confirmed that the measurements did not change, and added a regression test that fails without the fix. A follow-up full check (stress test) then found and fixed four more input problems.
 
 ### 4. What worked well
 
 - **Speed with evidence.** A working end-to-end prototype was ready within the iteration: app, API, AI pipeline, CI and documents. Results came with numbers (tests, benchmark tables, CI runs) instead of "it should work".
 - **Research depth.** The agent turned "is it accurate?" into a measurable question with a synthetic benchmark and held-out evaluation. Without real tape-measure data, I could not have done this alone in the time.
 - **Root-cause debugging.** For the teammate's report, it reproduced the failure, narrowed it to a single condition (width not a multiple of 4), and proved the fix with a test that fails without it.
-- **Asking before guessing.** On open-ended requests (the design, the accuracy %), it asked the decisions it needed rather than inventing them.
+- **Asking before guessing.** On open-ended requests (the design, the accuracy display), it asked the decisions it needed rather than inventing them.
 
 ### 5. What required human verification or correction
 

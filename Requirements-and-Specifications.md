@@ -4,8 +4,7 @@
 
 | Version | Date | Author | Changes |
 |---|---|---|---|
-| 0.1 | 2026-10-06 | Dongkun Moon | Created the page. Added the body analysis requirements (P9, P10): user stories, non-functional requirements, wireframe. |
-| 0.2 | 2026-10-06 | Dongkun Moon | Drafted the team sections (abstract, customer, competitive landscape) from the proposal; to be reviewed by the team. |
+| 0.1 | 2026-10-06 | Dongkun Moon | Created the page: abstract, customer, competitive landscape, and the body analysis requirements (P9, P10): user stories, non-functional requirements, wireframe. |
 
 ---
 

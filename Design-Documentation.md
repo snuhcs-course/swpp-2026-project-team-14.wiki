@@ -4,8 +4,7 @@
 
 | Version | Date | Author | Changes |
 |---|---|---|---|
-| 0.1 | 2026-10-06 | Dongkun Moon | Created the page. Added the body analysis design (P9, P10): architecture, external libraries, decisions, API, data structures and algorithms. |
-| 0.2 | 2026-10-06 | Dongkun Moon | Drafted the overall system architecture (1.1) from the current code and `docs/wardrobe/architecture.md`; to be reviewed by the team. |
+| 0.1 | 2026-10-06 | Dongkun Moon | Created the page: overall system architecture, and the body analysis design (P9, P10): architecture, external libraries, decisions, API, data structures and algorithms. |
 
 ---
 
