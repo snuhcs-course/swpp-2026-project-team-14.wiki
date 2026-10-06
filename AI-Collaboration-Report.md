@@ -6,6 +6,7 @@
 |---|---|---|---|
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page with the Iteration 1 report for body analysis (P9, P10). |
 | 0.1 | 2026-10-06 | KiHwan Kim | Add content for infrastructure & gitops deployment (P6, P7, P15). |
+| 0.2 | 2026-10-07 | Hyeon U Jeong | Added the Iteration 1 wardrobe report: AI-assisted development, Korean prompts, human corrections and reflection. |
 
 ---
 
@@ -148,6 +149,70 @@ main branch
 ### Reflection
 
 The current codebase contains one automated GitOps deployment path: `main → team14`. Argo CD is managed separately in `argocd`. I used AI to analyze and document the configuration, but verified deployment status directly in the Azure VM and K3s cluster.
+
+---
+
+## Wardrobe — Hyeon U Jeong
+
+### 1. Development process
+
+I used **Codex** (OpenAI), an AI coding agent, through the desktop app with access to my local repository. It helped inspect code, compare existing models, implement Android and Django components, run checks, and prepare documentation and pull requests.
+
+I developed the wardrobe through repeated implementation and device feedback. After trying each version on a phone, I asked Codex to revise the connected frontend and backend code. These iterations changed several parts of the design: I removed the fixed capture-height requirement, reduced Gemini output to name, category and colors, and integrated the personal prototype into the team application. I reviewed the visible behavior and decided which changes to keep.
+
+Gemini and HRNet are components of the application. Codex was the development tool used to build and revise their integration.
+
+### 2. Main contributions
+
+**Measurement and capture.** Codex helped adapt pretrained GarmentIQ HRNet to garment measurement paths and connect its 2D points to ARCore geometry. It also implemented the capture, point review and manual-selection flow.
+
+**Registration and editing.** It connected Gemini analysis to editable attributes, measurements, color selection and notes, then implemented validation, analysis drafts and MySQL persistence.
+
+**Integration and setup.** It helped move the feature into the shared app and Django structure, reuse the body-analysis UI components, and prepare the model during the Docker build. It also assisted with API and geometry checks, device execution and demo documentation.
+
+### 3. Representative requests and outcomes
+
+The following prompts summarize the requests in Korean. They are condensed examples, not verbatim transcripts.
+
+#### A. Reference-free garment measurement
+
+> 기준 물체 없이 옷의 치수를 계산하고 싶다. 기존 모델로 어깨·가슴·소매 등의 측정점을 자동으로 표시하고, 사용자가 확인하거나 직접 수정하게 해줘. 촬영 높이는 30cm로 고정하지 말고 ARCore로 길이를 계산해.
+
+**Outcome:** HRNet inference on the backend, garment-specific measurement paths, and plane-based cm calculation on the phone. Manual point selection remained available when automatic points were missing or unsuitable.
+
+#### B. A smaller, editable analysis result
+
+> 사진만으로 확인하기 어려운 소재·촉감 같은 정보는 빼고, Gemini는 이름·category·color만 제안하게 해줘. pattern과 상대 기장도 제거해. 분석 후 사용자가 값을 수정하고, 색상표나 사진에서 색을 추가하고, 마지막에 메모를 남길 수 있게 해줘.
+
+**Outcome:** A smaller Gemini response contract, consistent frontend and backend validation, editable results, palette and photo-pixel color selection, and notes.
+
+#### C. Integration with the team application
+
+> 기존 테스트용 local-dev는 제거하고 develop의 frontend·backend 구조에 옷장 기능을 통합해줘. 체형 분석 화면의 폰트·여백·카드·버튼을 참고해서 공통 디자인을 사용하고, 불필요한 설명과 중복 촬영 버튼은 정리해.
+
+**Outcome:** The wardrobe moved into the shared project and reused navigation, screen components, theme and server configuration. Device feedback led to shorter labels and a single capture entry.
+
+#### D. Model setup during the Docker build
+
+> 모델 가중치를 Git에 직접 올리지 않고 Docker 빌드 때 다운로드해서 준비하도록 해줘. 소스와 가중치 버전을 고정하고 체크섬으로 검증한 뒤 ONNX로 변환해. 최종 이미지 안에서 실제 추론이 되는지도 확인해.
+
+**Outcome:** Pinned downloads, checksum verification, ONNX export and a bundled runtime model and license. PyTorch is a build dependency, while inference uses ONNX Runtime.
+
+### 4. Decisions that needed my review
+
+**What the image can support.** The early schema included material and wearing properties that a photo could not reliably establish. I challenged those assumptions and removed fields that had no dependable input.
+
+**What the user actually needs.** Trying the app exposed verbose explanations, duplicated capture paths and inconsistent layout. I asked for a single capture flow, shorter labels and the same visual language as body analysis. I also required the separate prototype setup to be replaced by the team structure.
+
+**What counts as a measurement result.** A plausible point overlay and a cm value do not prove that the correct seam or physical length was measured. I kept point review and editable values. The feature works end to end, but comparison with tape measurements remains outstanding.
+
+### 5. Reflection
+
+AI was most useful when a change had to be carried through several layers: camera behavior, geometry, API contracts, editing and storage. It shortened the path from an idea to something I could try on a phone. The more important product improvements often came from reducing scope after that trial.
+
+This experience made my responsibility clearer. I needed to define which inputs were credible, check whether the interaction made sense, and distinguish an implemented calculation from a validated measurement. In the next iteration, I will agree on the minimum data contract earlier and compare real garments with known dimensions from the start.
+
+---
 
 ## Other members
 

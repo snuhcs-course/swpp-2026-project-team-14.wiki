@@ -5,6 +5,7 @@
 | Version | Date | Author | Changes |
 |---|---|---|---|
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page: abstract, customer, competitive landscape, and the body analysis requirements (P9, P10): user stories, non-functional requirements, wireframe. |
+| 0.2 | 2026-10-07 | Hyeon U Jeong | Added the wardrobe requirements: capture and measurement, analysis, editing, persistence, and screen flows with failure handling. |
 
 ---
 
@@ -114,9 +115,64 @@ StyleMate needs the user's body measurements to recommend clothes that fit. Inst
 | B5-2 | **Given** an analysis request, **when** the server processes it, successfully or not, **then** the photos are handled in memory only and never written to disk, storage or logs. |
 | B5-3 | **Given** an analysis, **when** it runs, **then** the photos are not sent to any third-party AI service. |
 
-### 4.2 Other features
+### 4.2 Wardrobe — Hyeon U Jeong
 
-> **TODO (owners):** clothing addition, wardrobe, outfit recommendation, conversational editing, product recommendation.
+The wardrobe lets users photograph their clothes, estimate garment measurements without a reference object, review the suggested information, and save the item for later use.
+
+Iteration 1 supports garment capture, measurement, analysis, editing and browsing. A body profile is not required to use the wardrobe. The current prototype has no account-based separation: devices connected to the same backend share its saved wardrobe.
+
+#### US-W1 · Measure a garment without a reference object
+
+*As a user, I want to photograph a garment and check its measurement points, so that I can record its dimensions without placing a ruler or reference card beside it.*
+
+| # | Acceptance criterion |
+|---|---|
+| W1-1 | **Given** camera permission and a supported phone, **when** I select a garment type and point the camera at a garment laid flat on the floor, **then** the app shows available automatic measurement points while it recognises the floor. |
+| W1-2 | **Given** the floor is tracked, **when** I tap 촬영, **then** the image is frozen and I can review the proposed measurements or select points manually. 확인 is enabled only after at least one measurement is completed and no point selection is unfinished. |
+| W1-3 | **Given** automatic points are missing or unsuitable, **when** I select measurement endpoints myself, **then** the app calculates the corresponding length. No fixed camera height or reference object is required. |
+
+Automatic point detection supports short- and long-sleeved tops and outerwear, trousers, shorts and skirts. Not every garment produces every measurement. Shoes are a wardrobe category, but automatic shoe measurement is outside this iteration.
+
+#### US-W2 · Get basic information from a garment photo
+
+*As a user, I want the app to suggest a garment’s name, category and colors, so that I do not have to enter all basic information myself.*
+
+| # | Acceptance criterion |
+|---|---|
+| W2-1 | **Given** I have confirmed a captured photo, **when** I tap 분석하기 and analysis succeeds, **then** an editable result shows a suggested name, category and one or two representative colors, together with the available measurements. |
+| W2-2 | **Given** an unusable photo or a failed request, **when** analysis cannot finish, **then** the app shows an error and keeps the photo available for retry or retaking. It does not show the item as saved. |
+
+#### US-W3 · Correct the result before saving
+
+*As a user, I want to edit the suggested information and add my own notes, so that the saved item reflects the garment I actually own.*
+
+| # | Acceptance criterion |
+|---|---|
+| W3-1 | **Given** the result screen, **when** I edit the name, category, optional details or measurements, **then** the edited values are used when saving. Changing category clears incompatible measurements. |
+| W3-2 | **Given** the color selector, **when** I choose from the palette or tap a point in the photo, **then** the selected color can be added, up to five distinct colors. |
+| W3-3 | **Given** an empty name, an invalid measurement or an overlong note, **when** I try to save, **then** the invalid input cannot be submitted. Names allow 1–80 characters, entered measurements must be positive numbers, and notes allow up to 2,000 characters. Measurements are displayed to two decimal places in cm. |
+
+#### US-W4 · Save and update a wardrobe item
+
+*As a user, I want to save a reviewed garment and edit it later, so that I can maintain my wardrobe without registering the same item again.*
+
+| # | Acceptance criterion |
+|---|---|
+| W4-1 | **Given** valid information, **when** I tap 옷장에 추가 and saving succeeds, **then** the item appears in the wardrobe and remains available after reopening the app and reconnecting to the same backend. |
+| W4-2 | **Given** a saved item, **when** I open it, change its information and tap 저장하기, **then** the existing item is updated. If saving fails, my entered values remain available for retry. |
+
+#### US-W5 · Browse registered clothes
+
+*As a user, I want to browse my saved clothes by category, so that I can find an item and review its information.*
+
+| # | Acceptance criterion |
+|---|---|
+| W5-1 | **Given** saved items, **when** I open the wardrobe, **then** I see the item count and photo cards. Selecting 전체, 상의, 하의, 아우터 or 신발 filters the displayed cards. |
+| W5-2 | **Given** an empty wardrobe or a loading failure, **when** the screen opens, **then** it shows an empty state with 촬영하기, or an error with 다시 불러오기, respectively. Unsaved analysis drafts do not appear in the list. |
+
+### 4.3 Other features
+
+> **TODO (owners):** outfit recommendation, conversational editing, product recommendation.
 
 ---
 
@@ -134,7 +190,17 @@ StyleMate needs the user's body measurements to recommend clothes that fit. Inst
 | NFR-B6 | **Cost** | No per-analysis cost; runs on the team's CPU-only server (2 vCPU, 8 GiB). | Open-source models only; about 340 MiB memory per server process. |
 | NFR-B7 | **Inclusive language** | Insights never use weight, health or "obesity" wording. | Checked by unit tests. |
 
-### 5.2 Other features
+### 5.2 Wardrobe
+
+| ID | Requirement | Target | Iteration 1 status |
+|---|---|---|---|
+| NFR-W1 | **Responsive capture** | Keep the camera usable while point detection runs; avoid displaying points from an outdated camera position. | Detection runs asynchronously. Old or mismatched results are discarded. Near-real-time updates depend on the network and server; deployed latency has not been benchmarked. |
+| NFR-W2 | **Reviewable measurements** | Let users inspect points and correct values before saving. | Automatic and manual point selection, editable cm values and measurement-source data are implemented. Accuracy against tape measurements has not been established. |
+| NFR-W3 | **Recoverable failures** | A failed analysis or save must not silently appear successful or unnecessarily discard the current input. | Progress and error states are shown; photos or edited values remain available for retry. |
+| NFR-W4 | **Consistent interaction** | Use the same typography, spacing, cards and primary actions as body analysis. | The wardrobe reuses the shared theme and screen components. |
+| NFR-W5 | **Controlled image and credential handling** | Keep AI credentials on the backend and define how garment photos are processed and retained. | Preview frames are sent to the backend for point detection. The confirmed photo is sent to Gemini on analysis and stored on the server after successful analysis. Metadata is removed from the stored photo. User-specific access control is not implemented. |
+
+### 5.3 Other features
 
 > **TODO (owners)**
 
@@ -154,6 +220,20 @@ StyleMate needs the user's body measurements to recommend clothes that fit. Inst
 | **4 Results (AI가 추정한 체형)** | Body figure with 5 pinned values, tappable body parts, warnings, insight cards, full list, fit and style preferences. | Tap a body part or chip; 수정 (5–250 cm); 전체 치수 보기; fit (one of 3); styles (at most 3) | A 4th style chip is disabled. An edit outside 5–250 cm cannot be saved. | Body part → detail card (4a). 수정 → edit dialog. 다시 찍기 or ← → photo input. 옷장 등록하고 시작하기 → main app, My Profile. |
 | **5 My Profile** | The confirmed profile: figure, insights, full list, basic info, disclaimer. | 체형 다시 분석하기, 체형 프로필 삭제 | Delete asks for confirmation first. | 체형 다시 분석하기 → flow with values pre-filled. 체형 프로필 삭제 → confirm → profile removed. |
 
-### 6.2 Other screens
+### 6.2 Wardrobe
 
-> **TODO (owners):** wireframes for home, wardrobe, clothing addition and outfit editing.
+The wireframe shows garment capture, review, analysis and saving. Red branches show three failure paths: opening the wardrobe when the server is unreachable, analyzing a photo without a garment, and entering 0 cm in a measurement field. Each error screen includes the next action for recovery.
+
+![Wardrobe screen flow and failure handling](images/wardrobe-wireframe.png)
+
+| Screen | What it does | Allowed inputs | Not allowed / failure handling | What happens on click |
+|---|---|---|---|---|
+| **1 Wardrobe** | Shows saved items, count and category filters. | Filter, photo card, 촬영하기; retry after a load error. | Camera permission denial does not block browsing. Loading failures show 다시 불러오기. | Card → editor. 촬영하기 → permission check and capture. |
+| **2 Capture** | Shows the live camera and available points. | Garment type and 촬영. | Capture requires usable AR tracking. Unsupported AR or missing permission prevents capture. | 촬영 → frozen measurement review. |
+| **3 Measurement review** | Shows points and calculated lengths on the frozen image. | Measurement selection, manual endpoints, 재촬영, 확인. | 확인 is disabled without a completed measurement, during detection, or with an unfinished point pair. | 확인 → photo confirmation. 재촬영 → live camera. |
+| **4 Photo confirmation** | Shows the photo and measurement summary. | 다시 촬영 and 분석하기. | While analyzing, duplicate analysis is disabled. Failure keeps the photo and shows a retry or retake message. | 분석하기 → progress, then editor on success. |
+| **5 Garment editor** | Edits basic information, optional details, measurements and notes. | Name, category, colors, applicable details, positive cm values, notes. | Invalid values prevent saving. Category changes clear measurements; subtype changes remove inapplicable fields. Saving disables duplicate submissions. | 옷장에 추가 or 저장하기 → wardrobe after success. |
+
+### 6.3 Other screens
+
+> **TODO (owners):** wireframes for home and outfit editing.

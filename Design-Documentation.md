@@ -6,6 +6,7 @@
 |---|---|---|---|
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page: overall system architecture, and the body analysis design (P9, P10): architecture, external libraries, decisions, API, data structures and algorithms. |
 | 0.1 | 2026-10-06 | KiHwan Kim | Added contents about the GitOps deployment infrastructure: GitHub Actions, GHCR, Argo CD, k3s, and namespace configuration (P6, P7, P15). |
+| 0.2 | 2026-10-07 | Hyeon U Jeong | Added the wardrobe architecture, API contract, data model and measurement pipeline; moved Design Patterns to section 4. |
 
 ---
 
@@ -157,6 +158,75 @@ Deployment (team infrastructure): GitHub Actions builds the backend Docker image
 | **The client depends on the `BodyAnalyzer` interface** | The UI was built against `FakeBodyAnalyzer` before the server existed, and switching to `RemoteBodyAnalyzer` needed no UI changes. Tests use the fake or a mock server. |
 | **Both front and side photos are required** | Circumferences need the body's depth, which only the side photo shows. |
 | **Clothing is detected, not asked** | Users answered the clothing question carelessly, and one answer cannot say which garment is loose. A detector per region (top / bottom) is more reliable. |
+
+---
+
+### 1.5 Wardrobe — Hyeon U Jeong
+
+The wardrobe uses the shared Android app and Django backend. Compose screens and ViewModels manage browsing, analysis and editing. A separate capture activity manages the AR session and frozen camera frame.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","clusterBkg":"#000000","clusterBorder":"#FFFFFF","edgeLabelBackground":"#000000"}}}%%
+flowchart TB
+  subgraph App["Android app · Kotlin / Jetpack Compose"]
+    UI["Wardrobe screens<br/>list · photo confirmation · editor"]
+    VM["WardrobeViewModel<br/>GarmentAnalysisViewModel"]
+    CAP["MeasurementActivity / MeasurementCamera<br/>ARCore session · live points · frozen frame"]
+    GEO["MeasurementGeometry<br/>image rays → floor-plane intersections → cm"]
+    NET["Wardrobe API clients<br/>HttpURLConnection"]
+    UI <-->|"events / state"| VM
+    UI <-->|"open capture / photo + cm result"| CAP
+    CAP -->|"points + same-frame AR data"| GEO
+    GEO -->|"measurement values"| CAP
+    CAP <-->|"preview image / 2D points"| NET
+    VM <-->|"analyze / save / query"| NET
+  end
+
+  subgraph Server["Django backend"]
+    API["apps/wardrobe<br/>landmarks · analyze · options · items"]
+    HR["GarmentIQ HRNet<br/>ONNX Runtime · CPU<br/>2D landmarks and measurement paths"]
+    API <-->|"image / points"| HR
+  end
+
+  GM["Gemini API<br/>gemini-3.1-flash-lite<br/>name · category · colors"]
+  DB[("MySQL<br/>wardrobe_garment<br/>attributes · dimensions · notes · photo path")]
+  FS[("Server file storage<br/>normalized garment JPEGs")]
+
+  NET <-->|"HTTP REST"| API
+  API <-->|"confirmed photo / JSON"| GM
+  API <-->|"draft · save · read"| DB
+  API <-->|"store / read photo"| FS
+
+  classDef default fill:#333333,stroke:#FFFFFF,color:#FFFFFF
+  style App fill:#000000,stroke:#FFFFFF,color:#FFFFFF
+  style Server fill:#000000,stroke:#FFFFFF,color:#FFFFFF
+  linkStyle default stroke:#FFFFFF,color:#FFFFFF
+```
+
+[Diagram image](images/wardrobe-architecture.png)
+
+#### External libraries and services
+
+| Library / service | Where | Used for |
+|---|---|---|
+| Jetpack Compose, Material 3, Lifecycle, Kotlin Coroutines | Android | Shared UI, state and asynchronous requests |
+| Google ARCore | Android | Camera tracking and a metric floor plane |
+| Android `HttpURLConnection` | Android | Image uploads and wardrobe REST requests |
+| Django, mysqlclient | Backend | API handling, validation and MySQL persistence |
+| Pillow, NumPy, ONNX Runtime | Backend | Image preparation, coordinate processing and CPU inference |
+| GarmentIQ HRNet, pretrained on DeepFashion2 | Backend | Garment landmark heatmaps |
+| Gemini `gemini-3.1-flash-lite` | External service | Suggested name, category and representative colors |
+| PyTorch and ONNX | Docker build only | Exporting pretrained weights to the runtime model |
+
+#### Architectural decisions
+
+| Decision | Rationale |
+|---|---|
+| **AR geometry on the phone; landmark detection on the server** | ARCore provides the camera pose and metric plane for the captured frame. The server runs the existing garment model without requiring its weights on the phone. |
+| **Separate measurement from description** | HRNet locates image points, ARCore supplies metric geometry, and Gemini describes visible attributes. Gemini is not asked to invent measurements or material properties. |
+| **REST requests for analysis and point detection** | Each request has a bounded input and response. One in-flight preview request avoids an accumulating frame queue. |
+| **Reuse the team app and backend** | The wardrobe shares navigation, theme, server configuration and deployment instead of maintaining a separate prototype application. |
+| **Structured garment data in MySQL, photos in file storage** | Editable attributes and measurements remain queryable through Django, while image bytes stay outside database rows. S3 integration is not implemented yet. |
 
 ---
 
@@ -317,6 +387,110 @@ A marker was chosen over image matching because two benchmark bodies differ by o
 
 ---
 
-## 3. Design Patterns *(Iteration 5)*
+## 3. Design Details (wardrobe)
+
+### 3.1 API
+
+All routes are under `/api/wardrobe/`.
+
+| Method and route | Input | Result |
+|---|---|---|
+| `POST landmarks/?garment={type}` | Raw JPEG / PNG / WebP, ≤1 MiB and ≤1 million pixels | Model identifier, garment type, normalized points, suggested measurement paths and processing time |
+| `POST analyze/` | Raw JPEG / PNG / WebP, ≤5 MiB and ≤12 million pixels | Creates an analysis draft; returns `id`, `model`, `attributes` |
+| `GET options/` | — | Allowed codes, Korean labels, color palette and measurement definitions |
+| `GET items/` | — | Saved items, newest first |
+| `GET items/{id}/` | Garment UUID | Current garment record, including a draft when its ID is known |
+| `PUT items/{id}/` | JSON: `attributes`, `dimensions`, `notes`; ≤16 KiB | Replaces the editable values and marks the same record as saved |
+| `GET items/{id}/image/` | Saved garment UUID | Stored JPEG |
+
+Image requests use raw image bytes, not multipart forms. Invalid input, rejected photos, busy services, missing configuration and timeouts produce error responses that the app maps to messages.
+
+`options/` and `landmarks/` do not require MySQL. Analysis and persistence do, because successful analysis creates a draft. Authentication and ownership checks are not implemented.
+
+### 3.2 Database and data contract
+
+Django stores one garment per row in `wardrobe_garment`.
+
+| Column | Type | Purpose |
+|---|---|---|
+| `id` | UUID, primary key | Stable garment identifier |
+| `image` | FileField | Relative JPEG path |
+| `attributes` | JSON | Current garment attributes |
+| `dimensions` | JSON, nullable | Measurements and their sources |
+| `notes` | Text | User memo; API limit 2,000 characters |
+| `saved` | Boolean, indexed | `false` for an analysis draft; `true` after confirmation |
+| `created_at`, `updated_at` | DateTime | Creation and update timestamps |
+
+`attributes` contains:
+
+| Field | Contract |
+|---|---|
+| `name` | Required; 1–80 characters after trimming |
+| `category` | `top`, `bottom`, `outerwear`, `shoes` |
+| `colors` | Distinct uppercase `#RRGGBB` values; AI suggests 1–2, user saves 0–5 |
+| `subcategory` | Applicable type code or `null` |
+| `styles` | Up to three allowed style codes |
+| `fit_type` | Optional garment design fit |
+| `leg_shape`, `rise_type`, `skirt_shape` | Optional, category-dependent details |
+
+Gemini supplies only `name`, `category` and `colors`. Other fields start as `null` or empty arrays and can be set by the user. Pattern, relative length, material and wearing properties are not stored as attributes.
+
+`dimensions` uses cm and stores each available measurement with its source and method. For example:
+
+```json
+{
+  "unit": "cm",
+  "shoulder_width": {
+    "value": 45.32,
+    "source": "arcore_assisted",
+    "method": "flat_shoulder_seam_to_seam",
+    "reference": null
+  }
+}
+```
+
+This is a payload example, not an accuracy result.
+
+| Garment group | Measurements |
+|---|---|
+| Tops / outerwear | Shoulder width, half chest width, total length, sleeve length, half hem width, cuff width, straight armhole length |
+| Trousers / shorts | Half waist, hip and thigh widths; front rise; inseam; total length; single-leg hem width |
+| Skirts | Half waist width, half hip width, total length |
+| Shoes | No clothing measurements |
+
+Values must be finite and positive and are rounded to two decimal places. Missing measurements are omitted; an empty measurement set becomes `null`. Widths are not circumferences.
+
+Sources distinguish automatic-point AR measurement, manual-point AR measurement and user-entered numbers. Editing a number changes its source to `user_measured`. The schema also accepts `product_chart`, but importing product size charts is not implemented.
+
+Only the current attributes are stored; there is no separate copy of the original AI result. Image bytes, landmark coordinates, camera matrices and body profiles are not stored in the garment row.
+
+### 3.3 Measurement and analysis pipeline
+
+1. **Track the floor.** ARCore estimates the camera pose and a horizontal plane. The user lays the garment flat and keeps it within the frame. No fixed capture height is required.
+2. **Find image points.** The backend resizes the image with aspect ratio preserved and runs pretrained GarmentIQ HRNet through ONNX Runtime on CPU. The selected garment type determines the landmark channels and measurement paths.
+3. **Restore coordinates.** Model coordinates are mapped back to the original image. Low-confidence or missing points may leave some measurements unavailable. Some endpoints are derived from predicted contours rather than directly predicted landmarks.
+4. **Calculate cm on the phone.** The app freezes the image and its AR camera and plane data together. A ray through each image point is intersected with the plane. Distances between intersections, or sums along a multi-point path, are converted from meters to centimeters.
+5. **Review and describe.** The user checks or replaces points. After photo confirmation, Gemini suggests the name, category and colors.
+6. **Edit and save.** The app combines the suggested attributes with compatible measurements and user edits, then saves the record.
+
+HRNet is used without additional training or fine-tuning. It predicts landmark locations, not exact seam segmentation. The measurement assumes the garment lies on the tracked plane; folds, thickness, tracking errors and misplaced points can affect the result.
+
+### 3.4 Persistence and implementation decisions
+
+| Decision | Implementation |
+|---|---|
+| **Draft before confirmation** | Successful analysis stores a normalized JPEG and a row with `saved=false`. Only `saved=true` rows appear in the wardrobe. |
+| **Update the same record** | Confirmation and later edits use `PUT` with the existing UUID. Repeating a save does not create another garment. Repeating analysis can create another draft. |
+| **Keep image handling explicit** | EXIF orientation is applied, metadata is removed, and the image is stored as a JPEG with a maximum long edge of 1536 pixels. |
+| **Bound preview work** | The app allows one in-flight landmark request and discards results older than 1.2 seconds or inconsistent with the current camera pose. |
+| **Bound server inference** | Landmark detection and Gemini analysis share one process-local semaphore. A busy process returns `429` instead of accumulating requests. The ONNX session is loaded lazily and reused. |
+| **Bundle the model reproducibly** | The Docker build downloads pinned source and weights, verifies checksums, exports ONNX and includes the model, manifest and license in the final image. PyTorch is used only during the build. |
+| **Keep secrets on the backend** | Gemini and MySQL credentials come from backend environment configuration. They are not embedded in the Android app. |
+
+Abandoned drafts are not automatically expired or deleted. The current implementation also has no user ownership, garment deletion or concurrent-edit conflict resolution. Photo storage must persist independently of disposable application containers.
+
+---
+
+## 4. Design Patterns *(Iteration 5)*
 
 > **TODO (team).** Candidates in body analysis: Strategy (`PoseEstimator` / `BodyAnalyzer` interfaces with real and fake implementations) and a lazily created shared pipeline in `services.py`.
