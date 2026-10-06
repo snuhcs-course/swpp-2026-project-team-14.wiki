@@ -112,6 +112,42 @@ For the next iterations, I will keep this process:
 
 ---
 
+## Infrastructure and GitOps deployment(main branch - P6, P7, P15) — KiHwan Kim
+
+### How AI tools were used
+
+I used Codex to inspect the current infrastructure code and document the GitOps deployment flow. I configured and verified the Azure VM/K3s/Argo CD environment myself.
+
+### Current deployment flow
+
+```text
+main branch
+→ GitHub Actions backend release
+→ GHCR backend image
+→ Argo CD sync
+→ K3s workload in team14 namespace
+```
+
+- Argo CD runs in the `argocd` namespace.
+- The project backend runs in the `team14` namespace.
+- `infra/argocd/team14.yaml` defines the Argo CD Application.
+- It watches `main` (`targetRevision: main`) and deploys `infra/apps`.
+- `infra/apps/backend.yaml` defines the backend Deployment and Service on port `8000`.
+- `.github/workflows/backend-release.yaml` builds the backend image for `main` and publishes it to GHCR.
+
+### AI contribution and my verification
+
+| Task | AI contribution | My verification |
+|---|---|---|
+| Infrastructure inspection | Traced Argo CD, Kubernetes manifests, and GitHub Actions workflows. | Checked the actual VM/K3s/Argo CD state. |
+| Namespace clarification | Distinguished `argocd` from `team14`. | Confirmed Argo CD and application workloads are separated. |
+| Deployment analysis | Identified that only `main → team14` is currently configured. | Verified this against the repository and deployment setup. |
+| Troubleshooting | Helped separate local Android/backend/database errors from cluster deployment issues. | Checked logs and runtime behavior directly. |
+
+### Reflection
+
+The current codebase contains one automated GitOps deployment path: `main → team14`. Argo CD is managed separately in `argocd`. I used AI to analyze and document the configuration, but verified deployment status directly in the Azure VM and K3s cluster.
+
 ## Other members
 
 > **TODO (owners):** each member's tasks, representative prompts and outputs, verification, reflection.
