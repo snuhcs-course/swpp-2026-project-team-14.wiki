@@ -7,6 +7,7 @@
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page: overall system architecture, and the body analysis design (P9, P10): architecture, external libraries, decisions, API, data structures and algorithms. |
 | 0.1 | 2026-10-06 | KiHwan Kim | Added contents about the GitOps deployment infrastructure: GitHub Actions, GHCR, Argo CD, k3s, and namespace configuration (P6, P7, P15). |
 | 0.2 | 2026-10-07 | Hyeon U Jeong | Added the wardrobe architecture, API contract, data model and measurement pipeline; moved Design Patterns to section 4. |
+| 0.3 | 2026-10-07 | Hyeon U Jeong | Replaced the wardrobe architecture with one-way dependency arrows and added UML diagrams for registration, persistence and measurement. |
 
 ---
 
@@ -166,40 +167,44 @@ Deployment (team infrastructure): GitHub Actions builds the backend Docker image
 The wardrobe uses the shared Android app and Django backend. Compose screens and ViewModels manage browsing, analysis and editing. A separate capture activity manages the AR session and frozen camera frame.
 
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","clusterBkg":"#000000","clusterBorder":"#FFFFFF","edgeLabelBackground":"#000000"}}}%%
-flowchart TB
-  subgraph App["Android app · Kotlin / Jetpack Compose"]
-    UI["Wardrobe screens<br/>list · photo confirmation · editor"]
-    VM["WardrobeViewModel<br/>GarmentAnalysisViewModel"]
-    CAP["MeasurementActivity / MeasurementCamera<br/>ARCore session · live points · frozen frame"]
-    GEO["MeasurementGeometry<br/>image rays → floor-plane intersections → cm"]
+%%{init: {"theme":"base","flowchart":{"curve":"stepBefore","nodeSpacing":36,"rankSpacing":55,"htmlLabels":true},"themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","clusterBkg":"#000000","clusterBorder":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"}}}%%
+flowchart LR
+  subgraph App["Android app (Kotlin, Jetpack Compose)"]
+    UI["Wardrobe screens + ViewModels<br/>list · analysis · editor"]
+    CAP["MeasurementActivity<br/>MeasurementCamera · ARCore"]
+    GEO["MeasurementGeometry<br/>plane-based cm calculation"]
     NET["Wardrobe API clients<br/>HttpURLConnection"]
-    UI <-->|"events / state"| VM
-    UI <-->|"open capture / photo + cm result"| CAP
-    CAP -->|"points + same-frame AR data"| GEO
-    GEO -->|"measurement values"| CAP
-    CAP <-->|"preview image / 2D points"| NET
-    VM <-->|"analyze / save / query"| NET
+
+    CAP -->|"calculate"| GEO
+    UI --> NET
+    CAP -->|"detect points"| NET
   end
 
   subgraph Server["Django backend"]
-    API["apps/wardrobe<br/>landmarks · analyze · options · items"]
-    HR["GarmentIQ HRNet<br/>ONNX Runtime · CPU<br/>2D landmarks and measurement paths"]
-    API <-->|"image / points"| HR
+    API["Wardrobe API<br/>apps/wardrobe"]
   end
 
-  GM["Gemini API<br/>gemini-3.1-flash-lite<br/>name · category · colors"]
-  DB[("MySQL<br/>wardrobe_garment<br/>attributes · dimensions · notes · photo path")]
-  FS[("Server file storage<br/>normalized garment JPEGs")]
+  subgraph AI["Models and services"]
+    HR["GarmentIQ HRNet<br/>ONNX Runtime · on backend"]
+    GM["Gemini API<br/>name · category · colors"]
+  end
 
-  NET <-->|"HTTP REST"| API
-  API <-->|"confirmed photo / JSON"| GM
-  API <-->|"draft · save · read"| DB
-  API <-->|"store / read photo"| FS
+  subgraph Storage["Storage"]
+    DB[("MySQL<br/>garment records")]
+    FS[("File storage<br/>garment photos")]
+  end
+
+  NET -->|"REST"| API
+  API -->|"detect landmarks"| HR
+  API -->|"analyze photo"| GM
+  API -->|"read / write"| DB
+  API -->|"read / write"| FS
 
   classDef default fill:#333333,stroke:#FFFFFF,color:#FFFFFF
   style App fill:#000000,stroke:#FFFFFF,color:#FFFFFF
   style Server fill:#000000,stroke:#FFFFFF,color:#FFFFFF
+  style AI fill:#000000,stroke:#FFFFFF,color:#FFFFFF
+  style Storage fill:#000000,stroke:#FFFFFF,color:#FFFFFF
   linkStyle default stroke:#FFFFFF,color:#FFFFFF
 ```
 
@@ -407,7 +412,123 @@ Image requests use raw image bytes, not multipart forms. Invalid input, rejected
 
 `options/` and `landmarks/` do not require MySQL. Analysis and persistence do, because successful analysis creates a draft. Authentication and ownership checks are not implemented.
 
-### 3.2 Database and data contract
+### 3.2 Key data structures
+
+The diagrams show the main classes and modules used by the wardrobe. Nullability and secondary members are omitted; the database and API constraints are specified below.
+
+#### Registration and persistence
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"}}}%%
+classDiagram
+  direction LR
+  %% Key members only. Nullability is omitted from this structural summary.
+
+  class WardrobeViewModel {
+    +state: StateFlow~WardrobeState~
+    +refresh()
+    +save(id, payload)
+  }
+  class WardrobeState {
+    +records: List~JSONObject~
+    +catalog: JSONObject
+    +loading: Boolean
+    +saving: Boolean
+  }
+  class WardrobeRepository {
+    <<object>>
+    +json(path, body) JSONObject
+    +thumbnail(path) ImageBitmap
+  }
+  class GarmentAnalysisViewModel {
+    +state: StateFlow~AnalysisState~
+    +select(photo)
+    +analyze(context, photo)
+  }
+  class AnalysisState {
+    +photo: String
+    +busy: Boolean
+    +result: JSONObject
+  }
+  class GarmentAnalysisModule["GarmentAnalysis.kt"] {
+    <<module>>
+    requestAnalysis(context, photo) JSONObject
+  }
+  class WardrobeViews["apps/wardrobe/views.py"] {
+    <<module>>
+    analyze(request)
+    items(request)
+    item(request, item_id)
+    item_image(request, item_id)
+  }
+  class Garment {
+    <<Django model>>
+    +id: UUID
+    +image: FileField
+    +attributes: JSON
+    +dimensions: JSON
+    +notes: Text
+    +saved: Boolean
+  }
+
+  WardrobeViewModel --> WardrobeState : maintains
+  WardrobeViewModel ..> WardrobeRepository : uses
+  GarmentAnalysisViewModel --> AnalysisState : maintains
+  GarmentAnalysisViewModel ..> GarmentAnalysisModule : calls
+  WardrobeRepository ..> WardrobeViews : REST
+  GarmentAnalysisModule ..> WardrobeViews : POST analyze
+  WardrobeViews ..> Garment : creates / queries / updates
+```
+
+#### Capture and measurement
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"}}}%%
+classDiagram
+  direction LR
+  %% Key members only. Nullability is omitted from this structural summary.
+
+  class MeasurementSnapshot {
+    +bitmap: Bitmap
+    +geometry: MeasurementGeometry
+    +point(u, v) MeasurePoint
+  }
+  class MeasurementGeometry {
+    -inverseViewProjection: FloatArray
+    -planeOrigin: MeasurePoint
+    -planeNormal: MeasurePoint
+    +point(u, v) MeasurePoint
+  }
+  class MeasurePoint {
+    +x: Float
+    +y: Float
+    +z: Float
+  }
+  class GarmentLandmarks {
+    <<object>>
+    +detect(bitmap, garment) LandmarkResult
+  }
+  class LandmarkResult {
+    +suggestions: Map~String, LandmarkPath~
+  }
+  class LandmarkPath {
+    +points: List~LandmarkPoint~
+  }
+  class LandmarkPoint {
+    +x: Float
+    +y: Float
+  }
+
+  MeasurementSnapshot --> MeasurementGeometry : contains
+  MeasurementGeometry ..> MeasurePoint : uses / creates
+  GarmentLandmarks ..> LandmarkResult : creates
+  LandmarkResult --> LandmarkPath : suggestions
+  LandmarkPath --> LandmarkPoint : points
+```
+
+[UML diagram image](images/wardrobe-uml.png)
+
+#### Database and data contract
 
 Django stores one garment per row in `wardrobe_garment`.
 
