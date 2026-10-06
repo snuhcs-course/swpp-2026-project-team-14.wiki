@@ -5,20 +5,41 @@
 | Version | Date | Author | Changes |
 |---|---|---|---|
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page. Added the body analysis requirements (P9, P10): user stories, non-functional requirements, wireframe. |
+| 0.2 | 2026-10-06 | Dongkun Moon | Drafted the team sections (abstract, customer, competitive landscape) from the proposal; to be reviewed by the team. |
 
 ---
 
 ## 1. Project Abstract
 
-> **TODO (team):** one paragraph (about 200 words) on StyleMate's purpose and functionality.
+Choosing what to wear depends on more than finding nice clothes: people also consider their body shape, their taste, what they already own and how much they can spend, yet most fashion services recommend new products or generic outfits without knowing what is in the user's closet. StyleMate is an Android app that acts as a personal AI fashion partner built around the user's own wardrobe. From a front and a side photo and the user's height, AI estimates garment-relevant body measurements and body shape, which the user can review and correct together with their preferred fit and styles. The user then builds a digital wardrobe by photographing their clothes; AI identifies each item's name, category and color and measures the garment. Using this body profile and wardrobe, StyleMate recommends outfits from clothes the user actually owns, and lets them refine an outfit in conversation, for example "Keep these jeans" or "Make it more casual", keeping locked items and changing only what was asked. When something is genuinely missing, it recommends new products that match the user's style, budget and existing wardrobe, so users make better use of what they have and buy only what is useful.
 
 ## 2. Customer
 
-> **TODO (team):** general audience and specific customer types.
+**General audience:** smartphone users, mainly university students and young adults, who want to dress well with the clothes they already have and buy new items more carefully.
+
+**Specific customer types:**
+
+| Customer type | Situation | What StyleMate offers |
+|---|---|---|
+| **Students who struggle to combine their clothes** | Own enough clothes but wear the same few outfits; unsure what suits their proportions. | Outfit recommendations from their own wardrobe that take their body shape into account. |
+| **Online shoppers unsure about size and fit** | Buy clothes online without trying them on; returns because of fit. | Garment-relevant body measurements (e.g., shoulder width, inseam) and fit preferences kept in one profile. |
+| **Budget-conscious users** | Want to buy fewer, better items. | Product recommendations only for real gaps in the wardrobe. |
+| **Users dressing for a specific occasion** | Need to adjust an outfit for a date or presentation without starting over. | Conversational editing that keeps the items they want and changes the rest. |
 
 ## 3. Competitive Landscape
 
-> **TODO (team):** competitors and a feature comparison table (O/X).
+| Feature | Digital closet apps (e.g., Acloset) | Online fashion stores (e.g., Musinsa) | Photo body-measurement services (e.g., 3DLOOK) | General AI chatbots (e.g., ChatGPT) | **StyleMate** |
+|---|---|---|---|---|---|
+| Body measurements from phone photos | X | X | O | X | **O** |
+| Digital wardrobe with AI tagging of each item | O | X | X | X | **O** |
+| Garment measurements from a photo of the item | X | X | X | X | **O** |
+| Outfit recommendations from clothes the user owns | O | X | X | △ (only if the user describes their clothes) | **O** |
+| Conversational outfit editing that keeps chosen items | X | X | X | △ (no structured wardrobe) | **O** |
+| Product recommendations based on body, style, budget and existing wardrobe | △ | △ (body/style, not the user's wardrobe) | △ (size only) | X | **O** |
+
+O = supported, X = not supported, △ = partly. Based on publicly described features at the time of writing; the team should re-check each entry.
+
+**How StyleMate differs:** existing services cover one piece each — a closet, a store, a body scan or a chat. StyleMate connects them: the body profile, the actual wardrobe and the conversation feed into the same recommendations, so suggestions fit both the user's body and what they already own.
 
 ---
 

@@ -5,6 +5,7 @@
 | Version | Date | Author | Changes |
 |---|---|---|---|
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page. Added the body analysis design (P9, P10): architecture, external libraries, decisions, API, data structures and algorithms. |
+| 0.2 | 2026-10-06 | Dongkun Moon | Drafted the overall system architecture (1.1) from the current code and `docs/wardrobe/architecture.md`; to be reviewed by the team. |
 
 ---
 
@@ -12,7 +13,62 @@
 
 ### 1.1 Overall
 
-> **TODO (team):** whole-system diagram (app, Django API, database, image storage, AI services, deployment) and the parts owned by other members.
+StyleMate is a **client–server** system: one Android app and one Django backend, deployed with a GitOps pipeline. Each feature is a separate Django app with its own API under `/api/`, and a separate screen package in the Android app.
+
+```mermaid
+flowchart LR
+  subgraph Phone["Android app (Kotlin, Jetpack Compose)"]
+    BP["Body profile<br/>onboarding · results · My Profile"]
+    WR["Wardrobe<br/>list · AR capture · garment editor"]
+    PL["Home · outfit recommendation ·<br/>conversational editing · products<br/>(planned)"]
+  end
+
+  subgraph Backend["Django backend (one service)"]
+    BA["apps/body_profiles<br/>POST /api/body-profile/analyze/"]
+    WA["apps/wardrobe<br/>analysis draft · save · edit · list"]
+    RA["recommendation / chat apps<br/>(planned)"]
+  end
+
+  subgraph AI["AI models and services"]
+    MP["MediaPipe Pose<br/>(on server)"]
+    HR["HRNet garment landmarks<br/>(ONNX, on server)"]
+    GM["Gemini API<br/>(name, category, color)"]
+  end
+
+  DB[("MySQL<br/>garments, measurements, memos")]
+  FS[("Server file storage<br/>garment photos")]
+
+  BP -- "HTTPS (REST, multipart)" --> BA
+  WR -- "HTTPS (REST)" --> WA
+  PL -.-> RA
+  BA --> MP
+  WA --> HR
+  WA --> GM
+  WA --> DB
+  WA --> FS
+```
+
+| Component | Status (Iteration 1) | Notes |
+|---|---|---|
+| Body profile (app + `apps/body_profiles` + `body_analysis`) | implemented | Stateless: body photos are analysed in memory and never stored. Details in §1.2–§2. |
+| Wardrobe (app + `apps/wardrobe`) | implemented | AR capture with ARCore. HRNet proposes garment points, the app computes cm on the floor plane. Gemini suggests name, category and color; the user edits and saves. Details in `docs/wardrobe/`. |
+| MySQL | implemented for the wardrobe | Garment attributes, measurements, memos and photo paths. |
+| Image storage | server file storage | S3-compatible object storage is planned. |
+| Outfit recommendation, conversational editing, product recommendation | planned | Will read body measurements and wardrobe items through the APIs above. |
+
+**Deployment:**
+1. GitHub Actions runs the backend and Android tests on every PR.
+2. On `main`, it builds the backend Docker image (models bundled at build time) and pushes it to GHCR.
+3. Argo CD syncs `infra/apps/backend.yaml` to k3s on an Azure VM (2 vCPU, 8 GiB).
+
+**Team-level decisions:**
+
+| Decision | Rationale |
+|---|---|
+| Native Android (Kotlin + Compose) instead of a responsive web app | Camera, AR (ARCore) and gallery access, and testing on the target devices (Galaxy S23). |
+| One Django backend, one app per feature | Shared deployment and configuration; features can be developed and tested independently. |
+| Models run on the server, external LLM only where needed | Pose and garment-landmark models are bundled in the image (no per-request cost). Gemini is used for open-ended description of garments. |
+| GitOps (GHCR + Argo CD) | Every merge to `main` is deployed the same reproducible way; the cluster state is versioned in `infra/`. |
 
 ### 1.2 Body analysis (owner: Dongkun Moon)
 
