@@ -5,6 +5,7 @@
 | Version | Date | Author | Changes |
 |---|---|---|---|
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page: overall system architecture, and the body analysis design (P9, P10): architecture, external libraries, decisions, API, data structures and algorithms. |
+| 0.1 | 2026-10-06 | KiHwan Kim | Added contents about the GitOps deployment infrastructure: GitHub Actions, GHCR, Argo CD, k3s, and namespace configuration (P6, P7, P15). |
 
 ---
 
@@ -55,7 +56,7 @@ flowchart LR
 | Image storage | server file storage | S3-compatible object storage is planned. |
 | Outfit recommendation, conversational editing, product recommendation | planned | Will read body measurements and wardrobe items through the APIs above. |
 
-**Deployment:**
+**Deployment:**  
 The current repository defines one GitOps deployment path for the backend:
 
 ```text
