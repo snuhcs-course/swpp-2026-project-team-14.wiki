@@ -7,7 +7,6 @@
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page: overall system architecture, and the body analysis design (P9, P10): architecture, external libraries, decisions, API, data structures and algorithms. |
 | 0.1 | 2026-10-06 | KiHwan Kim | Added contents about the GitOps deployment infrastructure: GitHub Actions, GHCR, Argo CD, k3s, and namespace configuration (P6, P7, P15). |
 | 0.2 | 2026-10-07 | Hyeon U Jeong | Added the wardrobe architecture, API contract, data model and measurement pipeline; moved Design Patterns to section 4. |
-| 0.3 | 2026-10-07 | Hyeon U Jeong | Replaced the wardrobe architecture with one-way dependency arrows and added UML diagrams for registration, persistence and measurement. |
 
 ---
 
