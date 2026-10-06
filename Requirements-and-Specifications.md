@@ -5,6 +5,7 @@
 | Version | Date | Author | Changes |
 |---|---|---|---|
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page: abstract, customer, competitive landscape, and the body analysis requirements (P9, P10): user stories, non-functional requirements, wireframe. |
+| 0.1 | 2026-10-06 | KiHwan Kim | Construct Infra: GitHub -> VM Auto Changing, Add Issue & PR Format / Directory Structure Documents(Wiki), local integrated user flow test(P6, P7, P15) |
 
 ---
 
