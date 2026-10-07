@@ -1,0 +1,13 @@
+**StyleMate (Team 14)**
+
+- [[Home]]
+- [[Requirements and Specifications]]
+- [[Design Documentation]]
+- [[Meeting Log]]
+- [[Directory Structure]]
+- [[Issue & PR Format]]
+
+**AI Collaboration Reports**
+
+- [[AI Collaboration Report]]
+  - [[Iteration 1 – Prompt Log]]
