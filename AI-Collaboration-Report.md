@@ -20,97 +20,101 @@
 
 ## Body analysis (P9 screen, P10 AI integration) — Dongkun Moon
 
-### 1. How AI tools were used
+| | |
+|---|---|
+| **Scope** | P9 body analysis screen · P10 body analysis AI integration |
+| **Tool / model** | Claude Code (Anthropic), Claude Opus 5.5, used as a coding agent in the local repository |
+| **Period** | 2026-09-23 ~ 2026-10-06 |
+| **Merged work** | PR #12, #15, #17 |
+| **Full prompt log** | [[Iteration 1 – Prompt Log]] |
 
-I used **Claude Code** (Anthropic), an AI coding agent, inside the Claude desktop app with access to my local repository. Unlike a chat assistant, it could read the code, run commands and tests, build the Android app, drive the emulator over `adb`, and prepare GitHub issues and pull requests.
+### a) Where AI was used
 
-I used it throughout Iteration 1, from planning and design through prototyping and documentation. The working pattern was:
-- **I set direction and made product decisions.** Scope, inputs, privacy rules, wording, what the screens should show, and what gets pushed and when.
-- **The agent proposed, implemented and verified.** It drafted designs, wrote code and tests, ran benchmarks, and reported results with evidence.
-- **I checked and decided.** I reviewed results on the emulator, asked for changes, and approved every issue or PR text before it was posted.
-
-### 2. Major tasks where AI contributed
-
-| Task | What the AI did | What I decided or checked |
+| Area | Files | Evidence |
 |---|---|---|
-| **Research and design** | Compared approaches for photo-based body measurement and wrote the feature design: user stories, measurement set, API, data model, benchmark plan. | Chose the approach: phone photos + height, analysis on our server, photos deleted after analysis. Set the measurement scope and privacy rules. |
-| **Android prototype (P9)** | Built the Compose screens (capture guide, photo input, results, My Profile), the ViewModel, the API client, and later the tappable body figure and insight cards. | Gave UX feedback after trying the screens on the emulator, e.g. "too plain", "don't ask what the user wore". |
-| **Body analysis AI (P10)** | Built the pipeline (MediaPipe pose + mask → geometric measurements) and the Django endpoint. Added a learned correction model and a loose-clothing detector, both trained on synthetic 3D bodies. | Required both photos, no clothing question, neutral wording for insights. Approved the models only after benchmark results. |
-| **Evaluation** | Built a synthetic benchmark: rendered 3D bodies whose true measurements come from the mesh, then measured accuracy and wrong insights. | Asked for the accuracy % to be shown only for photos with known measurements. |
-| **Debugging and verification** | Reproduced a teammate's crash report, found the root cause, fixed it with regression tests, then stress-tested all inputs. | Passed on the teammate's report and asked for an overall check. |
-| **Process and documentation** | Drafted issues and PRs in the team format, CI workflows, the demo README, wiki pages and team-chat messages. | Read every text before posting, merged PRs myself, coordinated with teammates. |
+| Measurement pipeline: MediaPipe pose + mask, geometric measurement, quality checks | `backend/body_analysis/pipeline.py`, `pose.py`, `measurer.py` | 715887e, aa76d1d (PR #12) |
+| Synthetic benchmark, learned correction, loose-clothing detector | `backend/scripts/synthetic_benchmark.py`, `train_clothing_detector.py`, `backend/body_analysis/regressor.py`, `clothing.py` | 79a72b5, cd3fbac, 005160d |
+| REST API `POST /api/body-profile/analyze/` | `backend/apps/body_profiles/views.py` | 0a4e754 |
+| Android screens: capture guide, photo input, results, My Profile | `frontend/app/src/main/java/com/swpp/stylemate/ui/profile/` | daa1cf8, faa6fc8, 960da7c |
+| Photo input fixes, benchmark accuracy display | `pose.py`, `pipeline.py`, `reference.py`, `PhotoInputScreen.kt` | PR #15, PR #17 |
+| CI and Docker | `.github/workflows/backend-ci.yaml`, `frontend-ci.yaml`, `backend/Dockerfile` L22–24 | 3c6f084 |
+| Documents | `docs/body-analysis/01`–`07`, `iteration-1-demo` README | e1ad3f4, 817a8f9 |
 
-### 3. Representative prompts and outputs
+**Deliberately not done by AI**
+- **Product decisions:** both photos required, no clothing question, neutral insight wording, photos deleted after analysis.
+- **Final checks:** I checked every screen on the emulator myself.
+- **Publishing:** I approved every issue and PR text before it was posted, and merged the PRs myself.
+- **Team agreements:** for example, the backend memory limit was agreed with Kihwan before it was changed.
 
-The prompts below are condensed and rephrased into a structured form (context, task, constraints, expected output). They show the requests I gave the agent at four stages of the iteration.
+### b) Prompt history
 
-**(1) Planning and design**
-> *Prompt:* "Context: I own P9 (body analysis screen) and P10 (body analysis AI integration) of StyleMate, an Android (Kotlin, Jetpack Compose) app with a Django REST backend. Task: design this feature for Iteration 1. Constraints: the user provides photos and their height; weight and gender are optional; photos must be deleted after analysis; the result must be editable by the user. Output: user stories with acceptance criteria, the measurement set, the API contract and the data model, plus a comparison of candidate measurement approaches with a recommendation. Ask me about any decision you cannot infer."
+Representative prompts, as recorded in the [[Iteration 1 – Prompt Log]]:
 
-*Output:* the agent first asked the decisions it needed: platform, inputs, and photo retention. It then produced a design document with user stories, acceptance criteria, a measurement table, an API contract and a data model. It also wrote a research brief comparing three measurement approaches.
-
-*My part:* I answered the questions and chose the approach. I later rejected the optional "front-only mode" in the design and made both photos required, because circumferences need body depth.
-
-**(2) Improving accuracy (prototyping)**
-> *Prompt:* "Context: the geometric pipeline works end to end, but we have no ground-truth measurements to judge its accuracy. Task: (a) switch the app from the fake analyzer to the real backend; (b) build an evaluation with known true measurements and improve the measurement accuracy as far as the evidence supports. Constraints: keep a held-out set that is never used for training or tuning; the server must stay CPU-only with no extra ML runtime. Output: a benchmark report per measurement (before and after), and the changes made."
-
-*Output:*
-- A synthetic benchmark: 3D bodies from the Anny model, with true measurements sliced from the mesh.
-- A learned correction model exported as a small JSON file. On held-out bodies, errors fell by 40–90 % per measurement.
-- The benchmark also exposed bugs in the AI's own code: the waist row was too high, the neck was measured across the trapezius, and arm detection failed for most bodies.
-
-**(3) Redesigning the results screen from user feedback (prototyping)**
-> *Prompt:* "Context: after testing the results screen on the emulator, I found it too plain, and the clothing question (underwear / tight / loose) burdens the user. Task: (a) replace the plain list with a friendly body figure whose body parts can be tapped to show their measurement, with the key measurements always visible and body-shape insights directly below; (b) remove the clothing question and detect loose clothing automatically, warning the user when it is detected. Constraints: neutral, styling-only wording for insights; a figure per gender; apply the same components to My Profile. Output: the updated screens, the detection model with its evaluation, and updated tests and documents."
-
-*Output:*
-- A Canvas-drawn body figure per gender, with 5 pinned values and tappable parts.
-- Body-shape insight cards.
-- A loose-clothing detector trained on the synthetic data, evaluated on held-out bodies, which replaced the question.
-
-**(4) Debugging a teammate's report (verification)**
-> *Prompt:* "Context: a teammate reports that, in their local setup, analysis repeatedly fails for certain photos selected from the gallery, apparently related to the image's pixel dimensions. Task: reproduce the failure through both the server and the app, identify the root cause, and fix it. Constraints: the fix must not change measurement results; add a regression test that fails without the fix. Output: the root cause, the fix, and evidence that it works."
-
-*Output:* the agent reproduced it and found the root cause: MediaPipe aborts the whole server process when the image width is not a multiple of 4. It padded images, confirmed that the measurements did not change, and added a regression test that fails without the fix. A follow-up full check (stress test) then found and fixed four more input problems.
-
-### 4. What worked well
-
-- **Speed with evidence.** A working end-to-end prototype was ready within the iteration: app, API, AI pipeline, CI and documents. Results came with numbers (tests, benchmark tables, CI runs) instead of "it should work".
-- **Research depth.** The agent turned "is it accurate?" into a measurable question with a synthetic benchmark and held-out evaluation. Without real tape-measure data, I could not have done this alone in the time.
-- **Root-cause debugging.** For the teammate's report, it reproduced the failure, narrowed it to a single condition (width not a multiple of 4), and proved the fix with a test that fails without it.
-- **Asking before guessing.** On open-ended requests (the design, the accuracy display), it asked the decisions it needed rather than inventing them.
-
-### 5. What required human verification or correction
-
-| Case | What happened | How it was resolved |
+| Date | Stage | Prompt |
 |---|---|---|
-| **Optional side photo** | The AI's design allowed a front-only mode. | I decided both photos are required (circumferences need body depth). |
-| **Asking users what they wore** | The first UI had a clothing selector. On the emulator I saw users would answer it carelessly. | Replaced by automatic detection. |
-| **A crash the AI's tests missed** | All sample photos were 960 px wide, so the MediaPipe crash never appeared in testing. | A teammate found it with real photos. A regression test now covers odd widths. |
-| **Recognising benchmark photos** | The AI's first approach, matching photos by appearance, could not tell two similar bodies apart after JPEG compression. Its own check caught this before release. | Switched to a small marker in the demo photos, which is painted out before analysis. |
-| **A wrong conclusion from a flawed comparison** | The AI claimed a downscaling issue cost 3 cm of accuracy, but the two runs used different gender settings. | It re-ran the comparison under equal conditions, found no real effect and reverted the change. |
-| **Mitigations that made things worse** | A "hand clipping" fix for arm detection made the benchmark results worse. | Reverted, based on the benchmark. |
-| **Process mistake with stacked PRs** | A second PR stacked on the first was merged seconds after the first. It landed in the wrong branch instead of `develop`. | The agent noticed it later while checking the repository and reopened it as a new PR. |
-| **Accuracy of my own wording** | When writing my reflection, I wanted to say we "fine-tuned MediaPipe". | The agent pointed out that MediaPipe was used as-is and that we trained a separate correction model on top. |
+| 09-23 | Design | "Context: `[app description and tech stack]`. Our wiki will later need requirements (user stories, wireframes, non-functional requirements, constraints) and design documents (architecture, APIs, data models, class diagrams). Task: design my part, the body profile analysis in My Profile. Ask me about any decision you cannot infer." |
+| 09-24 | Model | "Task: (a) replace the Android fake analyzer with calls to the backend pipeline; (b) improve the body analysis model as far as the evidence supports. Output: before/after accuracy on the benchmark and a list of changes." |
+| 10-01 | Debugging | "Context: a teammate reports that analysis keeps failing for some gallery photos, apparently depending on the image's pixel size. Task: reproduce it, find the root cause and fix it. Output: the cause, the fix and evidence that it works." |
 
-What I always checked myself:
-- every screen, on the emulator
-- every issue, PR and team message before it was posted
-- that accuracy numbers are labelled as synthetic
-- the product decisions: privacy, wording, scope, what is not our role
+### c) What AI did well
 
-### 6. Reflection
+| Case | Evidence | Effect |
+|---|---|---|
+| **Root-caused a teammate's crash.** MediaPipe kills the server when the image width is not a multiple of 4 (`image_frame.cc:415`). The width is now padded, with a regression test that fails without the fix. | `backend/body_analysis/pose.py` L81–92; b0b1186 (PR #15) | About 20 minutes from report to verified fix |
+| **Stress-tested every input in one pass.** It tried 11 image formats, sizes from 30×40 to 6000×8000, and concurrent requests. It found 4 more bugs: an upside-down photo gave a 176 cm chest, an empty file returned 500, an unreadable photo crashed the app, and a blank gender returned 400. | 29346bf, b62d1c8 (PR #15) | Each bug fixed with a regression test, in about 20 minutes |
+| **Made accuracy measurable without real ground truth.** It built a benchmark of synthetic 3D bodies whose true measurements come from the mesh, then trained a correction on top. | `docs/body-analysis/05-learned-correction.md` L62; `07-accuracy-report.md` L13 | Held-out error −40–90 %; mean accuracy 98.7 % on synthetic bodies |
+| **Found deployment-only bugs before deploying.** Inside the container, every analysis returned 500 (missing `libEGL`), and the server ran out of memory at 256 Mi. | `backend/Dockerfile` L22–24; 3c6f084 | `backend-ci.yaml` now builds the image and loads the model on every PR |
+| **Asked before guessing.** Before showing an accuracy %, it asked what the number should be based on. | Prompt Log, 10-02 | No baseless number reached the screen |
 
-AI changed my role from writing most of the code to **deciding, reviewing and verifying**. The agent could implement a whole layer (pipeline, API, app screens, tests) in the time I would have spent on one. That moved my bottleneck to making clear decisions and to checking the results.
+### d) Hallucinations and errors
 
-The main lesson is that AI output is **plausible but not automatically right**. Its design included an option I did not want, its tests missed a crash that real photos triggered, and once it drew a confident conclusion from an unequal comparison. What made the collaboration work was asking for **evidence**: benchmarks, regression tests that fail without the fix, CI, and checking on the device.
+| What the AI asserted | Why it was wrong | How it was caught | Cost |
+|---|---|---|---|
+| "Once #15 is merged and its branch deleted, GitHub retargets #16 to `develop` automatically." | #16 was merged 19 seconds after #15, before any retarget, and landed in `13-fix-photo-input`. | The agent's later check of the repository | Reopened as PR #17: one extra PR and CI run |
+| The app's downscaling makes measurements "3 cm worse" (it changed the code). | The two runs used different gender settings. Under equal conditions the difference was under 1 cm. | The agent's own re-run | Change reverted before any PR |
+| Lengths are not affected by clothing. | Loose trousers hide the gap between the legs, so the inseam came out 13 cm short. | Clothing benchmark (09-24) | Loose-clothing warnings added (faa6fc8) |
+| The measurement code was correct, and its unit tests passed. | The neck was measured across the trapezius (+26.7 cm), and arms were found for only 15 % of bodies. | Synthetic benchmark (`04-synthetic-benchmark.md` L92–94, `05-learned-correction.md` L92) | Fixed in aa76d1d |
+| The test suite covered photo input. | Every sample photo was 960 px wide, so the width crash never appeared in tests. | A teammate, with real gallery photos | Fix and regression test in PR #15 |
 
-I also learned to treat **synthetic results with care**. The 98.7 % accuracy is real for our synthetic bodies but will be lower for real phone photos. Validating with real photos and tape measurements is the next step.
+### e) Prompt revisions
 
-For the next iterations, I will keep this process:
-1. State decisions explicitly.
-2. Ask for evidence with every change.
-3. Review all outward-facing text before it is posted.
-4. Bring teammates' real-device testing in early, since that is where the AI's blind spots showed up.
+**1. Accuracy display**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (10-02) | "Show the measurement accuracy as a percentage." | The agent had nothing to compare against; one option it offered was fixed percentages with no basis. |
+| **After** (10-02) | "Base it on the benchmark bodies' known measurements: show a per-measurement accuracy % only when one of our benchmark photos is analyzed." | Accuracy shown only for marked benchmark photos (91a8f75, PR #17) |
+
+**Why it worked:** it named the ground truth and limited where the number appears, so the percentage means something.
+
+**2. Results screen**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (09-23) | "Build the Android prototype for this design and update the design documents to match." | A plain list of measurements and a clothing selector |
+| **After** (09-28) | "Context: feedback after testing the results screen on the emulator. Task: (1) replace the plain list with a friendly body figure: tapping a highlighted part shows its measurement, and key measurements are always visible; (2) add body-shape insights; (3) do not ask users what they wear: detect it … and warn them when loose clothing is detected; (4) …" | Tappable body figure and insight cards (960da7c); automatic loose-clothing detection (005160d) |
+
+**Why it worked:** it described concrete screen behaviour and named what to remove, instead of leaving the design to the agent.
+
+### f) Manual fixes and why
+
+I did not edit code by hand this iteration. Every change could be checked by tests, benchmarks or the emulator, so prompting with that evidence was always faster than editing myself. My manual work was overriding the AI's design where the decision was mine to make:
+
+| What I changed | Why |
+|---|---|
+| Removed the optional front-only mode; the side photo is required (aa76d1d) | Circumferences need body depth. The benchmark showed front-only chest values 12.3 cm too small. |
+| Removed the clothing selector (005160d) | On the emulator, I saw users would answer it carelessly. Detection is more reliable. |
+| Neutral insight wording (no "비만"-type labels) | Insights are styling hints, not judgements. A test now fails if any insight contains 비만, 뚱뚱, 체중 or 몸무게. |
+| Accuracy % kept to benchmark photos, labelled as synthetic | A number on screen must not overstate real-photo accuracy. |
+
+**AI-generated code markers:** not added yet. The AI-written files are listed in a); header markers such as `# AI-generated with Claude Code, 2026-09-24, reviewed by Dongkun Moon` will be added in Iteration 2.
+
+### Takeaways for Iteration 2
+
+- **Reproduce before fixing:** report the symptom with the failing photo attached. The reported condition ("multiples of 4") was the opposite of the real one.
+- **Test with real phone photos early:** synthetic and sample data hid the width crash.
+- **Avoid stacked PRs,** or retarget them before merging.
+- **Mark AI-generated code** in the same commit that adds it.
 
 ---
 
