@@ -611,6 +611,6 @@ Abandoned drafts are not automatically expired or deleted. The current implement
 
 ---
 
-## 4. Design Patterns *(Iteration 5)*
+## 4. Design Patterns
 
-> **TODO (team).** Candidates in body analysis: Strategy (`PoseEstimator` / `BodyAnalyzer` interfaces with real and fake implementations) and a lazily created shared pipeline in `services.py`.
+> **TODO (as a team).** Candidates in body analysis: Strategy (`PoseEstimator` / `BodyAnalyzer` interfaces with real and fake implementations) and a lazily created shared pipeline in `services.py`.
