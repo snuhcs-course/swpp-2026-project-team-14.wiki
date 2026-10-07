@@ -172,7 +172,7 @@ Automatic point detection supports short- and long-sleeved tops and outerwear, t
 
 ### 4.3 Other features
 
-> **TODO (owners):** outfit recommendation, conversational editing, product recommendation.
+> **To be Updated:** outfit recommendation, conversational editing, product recommendation.
 
 ---
 
@@ -202,7 +202,7 @@ Automatic point detection supports short- and long-sleeved tops and outerwear, t
 
 ### 5.3 Other features
 
-> **TODO (owners)**
+> **To be Updated**
 
 ---
 
@@ -236,4 +236,4 @@ The wireframe shows garment capture, review, analysis and saving. Red branches s
 
 ### 6.3 Other screens
 
-> **TODO (owners):** wireframes for home and outfit editing.
+> **To be Updated:** wireframes for home and outfit editing.
