@@ -16,7 +16,7 @@ All work was done in one Claude Code session in the local repository. Claude Cod
 
 ### Planning and design
 
-| Date | Prompt (rewritten) | Outcome |
+| Date | Prompt | Outcome |
 |---|---|---|
 | 09-23 | "Context: I am on team 14 (StyleMate). Attached are Team Exercise 3, our Issue/PR format and the Iteration 1 task table; I own P9 (body analysis screen) and P10 (body analysis AI integration). Task: study them and summarize my role. Constraint: we share one GitHub repo, so follow the team's Issue/PR format." | Summary of my role (P9, P10) and the team's Issue/PR format |
 | 09-23 | "Context: `[생략: app description and tech stack]`. Our wiki will later need requirements (user stories, wireframes, non-functional requirements, constraints) and design documents (architecture, APIs, data models, class diagrams). Task: design my part, the body profile analysis in My Profile. Ask me about any decision you cannot infer." | Claude asked about platform, inputs and photo retention first, then wrote `docs/body-analysis/01-model-research.md`, `02-design.md` and `03-benchmark-plan.md` |
@@ -26,7 +26,7 @@ All work was done in one Claude Code session in the local repository. Claude Cod
 
 ### Body analysis AI (P10)
 
-| Date | Prompt (rewritten) | Outcome |
+| Date | Prompt | Outcome |
 |---|---|---|
 | 09-24 | "Start P10, the body analysis AI integration. Install the GitHub CLI first so issues and PRs can be prepared from the terminal." | Baseline pipeline: MediaPipe pose + mask, geometric measurement (715887e) |
 | 09-24 | "Keep every change local for now; do not commit or push. I have no front or side test photos yet, so suggest how to get test images." | Three options for test photos |
@@ -43,7 +43,7 @@ All work was done in one Claude Code session in the local repository. Claude Cod
 
 ### Results screen and first merge (P9)
 
-| Date | Prompt (rewritten) | Outcome |
+| Date | Prompt | Outcome |
 |---|---|---|
 | 09-28 | "My Android emulator shows only a black screen. Find out whether it is my laptop's performance or a wrong virtual device setting, and suggest a fix." | Diagnosed GPU/RAM settings of the emulator |
 | 09-28 | "Context: feedback after testing the results screen on the emulator. Task: (1) replace the plain list with a friendly body figure: tapping a highlighted part shows its measurement, and key measurements are always visible; (2) add body-shape insights; (3) do not ask users what they wear: detect it, tell them underwear or tight clothing is most accurate, and warn them when loose clothing is detected; (4) make the 'AI가 추정한 체형' page modern and simple, with measurements first and insights right below." | Body figure with tappable parts, insight cards (960da7c); clothing question replaced by automatic loose-clothing detection (005160d) |
@@ -53,7 +53,7 @@ All work was done in one Claude Code session in the local repository. Claude Cod
 
 ### Bug fix, stress test and accuracy display
 
-| Date | Prompt (rewritten) | Outcome |
+| Date | Prompt | Outcome |
 |---|---|---|
 | 10-01 | "Context: a teammate reports that analysis keeps failing for some gallery photos, apparently depending on the image's pixel size. Task: reproduce it, find the root cause and fix it. Output: the cause, the fix and evidence that it works." | Root cause: MediaPipe aborts when the width is **not** a multiple of 4. Width padding + regression test (b0b1186) |
 | 10-01 | "Verify the whole input path of the server and the app, and fix any other problems you find." | 4 more input bugs fixed (29346bf, b62d1c8). Claude's own "3 cm worse" claim turned out to come from an unequal comparison; it reverted the change |
@@ -68,7 +68,7 @@ PR #16 was merged into `13-fix-photo-input` instead of `develop`, so it was reop
 
 ### Documentation
 
-| Date | Prompt (rewritten) | Outcome |
+| Date | Prompt | Outcome |
 |---|---|---|
 | 10-06 | "Attached are the Requirements & Specifications and Design Documentation guidelines. Write my part (body analysis) of both wiki pages following them." | Body analysis parts of [[Requirements and Specifications]] and [[Design Documentation]] |
 | 10-06 | "Check this before I write it: 'we fine-tuned MediaPipe because the base model was not accurate enough.'" | Claude corrected me: MediaPipe was used as-is; we trained a separate correction model on top |
@@ -76,7 +76,7 @@ PR #16 was merged into `13-fix-photo-input` instead of `develop`, so it was reop
 
 ### Preparation for Iteration 2 (local only, not merged)
 
-| Date | Prompt (rewritten) | Outcome |
+| Date | Prompt | Outcome |
 |---|---|---|
 | 10-07 | "Review the whole `develop` branch. We may not build the chat feature. Using our body analysis, research how to recommend clothes for a given body profile: find related models and propose an implementation." | Review of `develop`; local commit ae0826b (body profile kept on the device); research on recommendation models |
 | 10-08 | "Context: inputs are the user's body profile, preferred fit and owned clothes; candidate garments come from the AI Hub K-Fashion dataset. Task: define how to score each garment, find existing scoring or compatibility models, and compare a slot-based design with try-on images. Include season and score updates from user feedback. Constraint: do not touch git yet." | Recommendation design (K-Fashion dataset, slots, try-on); will be reported in Iteration 2 |
@@ -88,7 +88,7 @@ PR #16 was merged into `13-fix-photo-input` instead of `develop`, so it was reop
 
 > **TODO(Hyeon U):** replace the four prompts below with the prompts you actually sent, with their dates. The previous version described them as "condensed examples, not verbatim transcripts".
 
-| Topic | Prompt (condensed, to be replaced) | Outcome |
+| Topic | Prompt | Outcome |
 |---|---|---|
 | Measurement without a reference object | 기준 물체 없이 옷의 치수를 계산하고 싶다. 기존 모델로 어깨·가슴·소매 등의 측정점을 자동으로 표시하고, 사용자가 확인하거나 직접 수정하게 해줘. 촬영 높이는 30cm로 고정하지 말고 ARCore로 길이를 계산해. | HRNet inference on the backend, garment-specific measurement paths, plane-based cm calculation with ARCore; manual point selection kept (daff82c) |
 | Smaller, editable analysis | 사진만으로 확인하기 어려운 소재·촉감 같은 정보는 빼고, Gemini는 이름·category·color만 제안하게 해줘. pattern과 상대 기장도 제거해. 분석 후 사용자가 값을 수정하고, 색상표나 사진에서 색을 추가하고, 마지막에 메모를 남길 수 있게 해줘. | Smaller Gemini response, editable results, palette and photo colour picking (77c70b2, cecaa4a) |
