@@ -1,5 +1,3 @@
-# Meeting Log
-
 ## 2026.09.30
 
 **Participants:** Hyeon U Jeong, Dongkun Moon, Kihwan Kim, Juhyeon Choi
