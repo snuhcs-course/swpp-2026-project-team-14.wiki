@@ -1,4 +1,4 @@
-# AI Collaboration Report
+# AI Collaboration Report – Iteration 1
 
 ## Document Revision History
 
@@ -25,20 +25,20 @@
 | **Scope** | P9 body analysis screen · P10 body analysis AI integration |
 | **Tool / model** | Claude Code (Anthropic), Claude Opus 5.5, used as a coding agent in the local repository |
 | **Period** | 2026-09-23 ~ 2026-10-06 |
-| **Merged work** | PR #12, #15, #17 |
+| **Merged work** | [PR #12](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/12), [#15](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/15), [#17](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/17) |
 | **Full prompt log** | [[Iteration 1 – Prompt Log]] |
 
 ### a) Where AI was used
 
 | Area | Files | Evidence |
 |---|---|---|
-| Measurement pipeline: MediaPipe pose + mask, geometric measurement, quality checks | `backend/body_analysis/pipeline.py`, `pose.py`, `measurer.py` | 715887e, aa76d1d (PR #12) |
-| Synthetic benchmark, learned correction, loose-clothing detector | `backend/scripts/synthetic_benchmark.py`, `train_clothing_detector.py`, `backend/body_analysis/regressor.py`, `clothing.py` | 79a72b5, cd3fbac, 005160d |
-| REST API `POST /api/body-profile/analyze/` | `backend/apps/body_profiles/views.py` | 0a4e754 |
-| Android screens: capture guide, photo input, results, My Profile | `frontend/app/src/main/java/com/swpp/stylemate/ui/profile/` | daa1cf8, faa6fc8, 960da7c |
-| Photo input fixes, benchmark accuracy display | `pose.py`, `pipeline.py`, `reference.py`, `PhotoInputScreen.kt` | PR #15, PR #17 |
-| CI and Docker | `.github/workflows/backend-ci.yaml`, `frontend-ci.yaml`, `backend/Dockerfile` L22–24 | 3c6f084 |
-| Documents | `docs/body-analysis/01`–`07`, `iteration-1-demo` README | e1ad3f4, 817a8f9 |
+| Measurement pipeline: MediaPipe pose + mask, geometric measurement, quality checks | `backend/body_analysis/pipeline.py`, `pose.py`, `measurer.py` | [715887e](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/715887e), [aa76d1d](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/aa76d1d) ([PR #12](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/12)) |
+| Synthetic benchmark, learned correction, loose-clothing detector | `backend/scripts/synthetic_benchmark.py`, `train_clothing_detector.py`, `backend/body_analysis/regressor.py`, `clothing.py` | [79a72b5](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/79a72b5), [cd3fbac](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/cd3fbac), [005160d](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/005160d) |
+| REST API `POST /api/body-profile/analyze/` | `backend/apps/body_profiles/views.py` | [0a4e754](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/0a4e754) |
+| Android screens: capture guide, photo input, results, My Profile | `frontend/app/src/main/java/com/swpp/stylemate/ui/profile/` | [daa1cf8](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/daa1cf8), [faa6fc8](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/faa6fc8), [960da7c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/960da7c) |
+| Photo input fixes, benchmark accuracy display | `pose.py`, `pipeline.py`, `reference.py`, `PhotoInputScreen.kt` | [PR #15](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/15), [PR #17](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/17) |
+| CI and Docker | `.github/workflows/backend-ci.yaml`, `frontend-ci.yaml`, [`backend/Dockerfile` L22–24](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/3e88627342037c476a0f37dfcfa4608aedf52073/backend/Dockerfile#L22-L24) | [3c6f084](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/3c6f084) |
+| Documents | `docs/body-analysis/01`–`07`, `iteration-1-demo` README | [e1ad3f4](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/e1ad3f4), [817a8f9](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/817a8f9) |
 
 **Deliberately not done by AI**
 - **Product decisions:** both photos required, no clothing question, neutral insight wording, photos deleted after analysis.
@@ -60,21 +60,21 @@ Representative prompts, as recorded in the [[Iteration 1 – Prompt Log]]:
 
 | Case | Evidence | Effect |
 |---|---|---|
-| **Root-caused a teammate's crash.** MediaPipe kills the server when the image width is not a multiple of 4 (`image_frame.cc:415`). The width is now padded, with a regression test that fails without the fix. | `backend/body_analysis/pose.py` L81–92; b0b1186 (PR #15) | About 20 minutes from report to verified fix |
-| **Stress-tested every input in one pass.** It tried 11 image formats, sizes from 30×40 to 6000×8000, and concurrent requests. It found 4 more bugs: an upside-down photo gave a 176 cm chest, an empty file returned 500, an unreadable photo crashed the app, and a blank gender returned 400. | 29346bf, b62d1c8 (PR #15) | Each bug fixed with a regression test, in about 20 minutes |
-| **Made accuracy measurable without real ground truth.** It built a benchmark of synthetic 3D bodies whose true measurements come from the mesh, then trained a correction on top. | `docs/body-analysis/05-learned-correction.md` L62; `07-accuracy-report.md` L13 | Held-out error −40–90 %; mean accuracy 98.7 % on synthetic bodies |
-| **Found deployment-only bugs before deploying.** Inside the container, every analysis returned 500 (missing `libEGL`), and the server ran out of memory at 256 Mi. | `backend/Dockerfile` L22–24; 3c6f084 | `backend-ci.yaml` now builds the image and loads the model on every PR |
+| **Root-caused a teammate's crash.** MediaPipe kills the server when the image width is not a multiple of 4 (`image_frame.cc:415`). The width is now padded, with a regression test that fails without the fix. | [`backend/body_analysis/pose.py` L81–92](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/3e88627342037c476a0f37dfcfa4608aedf52073/backend/body_analysis/pose.py#L81-L92); [b0b1186](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/b0b1186) ([PR #15](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/15)) | About 20 minutes from report to verified fix |
+| **Stress-tested every input in one pass.** It tried 11 image formats, sizes from 30×40 to 6000×8000, and concurrent requests. It found 4 more bugs: an upside-down photo gave a 176 cm chest, an empty file returned 500, an unreadable photo crashed the app, and a blank gender returned 400. | [29346bf](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/29346bf), [b62d1c8](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/b62d1c8) ([PR #15](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/15)) | Each bug fixed with a regression test, in about 20 minutes |
+| **Made accuracy measurable without real ground truth.** It built a benchmark of synthetic 3D bodies whose true measurements come from the mesh, then trained a correction on top. | [`docs/body-analysis/05-learned-correction.md` L62](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/3e88627342037c476a0f37dfcfa4608aedf52073/docs/body-analysis/05-learned-correction.md#L62); [`07-accuracy-report.md` L13](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/3e88627342037c476a0f37dfcfa4608aedf52073/docs/body-analysis/07-accuracy-report.md#L13) | Held-out error −40–90 %; mean accuracy 98.7 % on synthetic bodies |
+| **Found deployment-only bugs before deploying.** Inside the container, every analysis returned 500 (missing `libEGL`), and the server ran out of memory at 256 Mi. | [`backend/Dockerfile` L22–24](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/3e88627342037c476a0f37dfcfa4608aedf52073/backend/Dockerfile#L22-L24); [3c6f084](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/3c6f084) | `backend-ci.yaml` now builds the image and loads the model on every PR |
 | **Asked before guessing.** Before showing an accuracy %, it asked what the number should be based on. | Prompt Log, 10-02 | No baseless number reached the screen |
 
 ### d) Hallucinations and errors
 
 | What the AI asserted | Why it was wrong | How it was caught | Cost |
 |---|---|---|---|
-| "Once #15 is merged and its branch deleted, GitHub retargets #16 to `develop` automatically." | #16 was merged 19 seconds after #15, before any retarget, and landed in `13-fix-photo-input`. | The agent's later check of the repository | Reopened as PR #17: one extra PR and CI run |
+| "Once [#15](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/15) is merged and its branch deleted, GitHub retargets [#16](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/16) to `develop` automatically." | [#16](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/16) was merged 19 seconds after [#15](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/15), before any retarget, and landed in `13-fix-photo-input`. | The agent's later check of the repository | Reopened as [PR #17](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/17): one extra PR and CI run |
 | The app's downscaling makes measurements "3 cm worse" (it changed the code). | The two runs used different gender settings. Under equal conditions the difference was under 1 cm. | The agent's own re-run | Change reverted before any PR |
-| Lengths are not affected by clothing. | Loose trousers hide the gap between the legs, so the inseam came out 13 cm short. | Clothing benchmark (09-24) | Loose-clothing warnings added (faa6fc8) |
-| The measurement code was correct, and its unit tests passed. | The neck was measured across the trapezius (+26.7 cm), and arms were found for only 15 % of bodies. | Synthetic benchmark (`04-synthetic-benchmark.md` L92–94, `05-learned-correction.md` L92) | Fixed in aa76d1d |
-| The test suite covered photo input. | Every sample photo was 960 px wide, so the width crash never appeared in tests. | A teammate, with real gallery photos | Fix and regression test in PR #15 |
+| Lengths are not affected by clothing. | Loose trousers hide the gap between the legs, so the inseam came out 13 cm short. | Clothing benchmark (09-24) | Loose-clothing warnings added ([faa6fc8](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/faa6fc8)) |
+| The measurement code was correct, and its unit tests passed. | The neck was measured across the trapezius (+26.7 cm), and arms were found for only 15 % of bodies. | Synthetic benchmark ([`04-synthetic-benchmark.md` L92–94](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/3e88627342037c476a0f37dfcfa4608aedf52073/docs/body-analysis/04-synthetic-benchmark.md#L92-L94), [`05-learned-correction.md` L92](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/3e88627342037c476a0f37dfcfa4608aedf52073/docs/body-analysis/05-learned-correction.md#L92)) | Fixed in [aa76d1d](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/aa76d1d) |
+| The test suite covered photo input. | Every sample photo was 960 px wide, so the width crash never appeared in tests. | A teammate, with real gallery photos | Fix and regression test in [PR #15](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/15) |
 
 ### e) Prompt revisions
 
@@ -83,7 +83,7 @@ Representative prompts, as recorded in the [[Iteration 1 – Prompt Log]]:
 | | Prompt | Result |
 |---|---|---|
 | **Before** (10-02) | "Show the measurement accuracy as a percentage." | The agent had nothing to compare against; one option it offered was fixed percentages with no basis. |
-| **After** (10-02) | "Base it on the benchmark bodies' known measurements: show a per-measurement accuracy % only when one of our benchmark photos is analyzed." | Accuracy shown only for marked benchmark photos (91a8f75, PR #17) |
+| **After** (10-02) | "Base it on the benchmark bodies' known measurements: show a per-measurement accuracy % only when one of our benchmark photos is analyzed." | Accuracy shown only for marked benchmark photos ([91a8f75](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/91a8f75), [PR #17](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/17)) |
 
 **Why it worked:** it named the ground truth and limited where the number appears, so the percentage means something.
 
@@ -92,7 +92,7 @@ Representative prompts, as recorded in the [[Iteration 1 – Prompt Log]]:
 | | Prompt | Result |
 |---|---|---|
 | **Before** (09-23) | "Build the Android prototype for this design and update the design documents to match." | A plain list of measurements and a clothing selector |
-| **After** (09-28) | "Context: feedback after testing the results screen on the emulator. Task: (1) replace the plain list with a friendly body figure: tapping a highlighted part shows its measurement, and key measurements are always visible; (2) add body-shape insights; (3) do not ask users what they wear: detect it … and warn them when loose clothing is detected; (4) …" | Tappable body figure and insight cards (960da7c); automatic loose-clothing detection (005160d) |
+| **After** (09-28) | "Context: feedback after testing the results screen on the emulator. Task: (1) replace the plain list with a friendly body figure: tapping a highlighted part shows its measurement, and key measurements are always visible; (2) add body-shape insights; (3) do not ask users what they wear: detect it … and warn them when loose clothing is detected; (4) …" | Tappable body figure and insight cards ([960da7c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/960da7c)); automatic loose-clothing detection ([005160d](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/005160d)) |
 
 **Why it worked:** it described concrete screen behaviour and named what to remove, instead of leaving the design to the agent.
 
@@ -102,8 +102,8 @@ I did not edit code by hand this iteration. Every change could be checked by tes
 
 | What I changed | Why |
 |---|---|
-| Removed the optional front-only mode; the side photo is required (aa76d1d) | Circumferences need body depth. The benchmark showed front-only chest values 12.3 cm too small. |
-| Removed the clothing selector (005160d) | On the emulator, I saw users would answer it carelessly. Detection is more reliable. |
+| Removed the optional front-only mode; the side photo is required ([aa76d1d](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/aa76d1d)) | Circumferences need body depth. The benchmark showed front-only chest values 12.3 cm too small. |
+| Removed the clothing selector ([005160d](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/005160d)) | On the emulator, I saw users would answer it carelessly. Detection is more reliable. |
 | Neutral insight wording (no "비만"-type labels) | Insights are styling hints, not judgements. A test now fails if any insight contains 비만, 뚱뚱, 체중 or 몸무게. |
 | Accuracy % kept to benchmark photos, labelled as synthetic | A number on screen must not overstate real-photo accuracy. |
 
@@ -125,21 +125,21 @@ I did not edit code by hand this iteration. Every change could be checked by tes
 | **Scope** | P6 architecture · P7 application and infrastructure setup · P15 integrated flow test |
 | **Tool** | Codex (OpenAI) |
 | **Period** | 2026-09-24 |
-| **Merged work** | PR #2, #4, #5, #7, #8, #10 |
+| **Merged work** | [PR #2](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/2), [#4](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/4), [#5](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/5), [#7](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/7), [#8](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/8), [#10](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/10) |
 | **Full prompt log** | [[Iteration 1 – Prompt Log]] |
 
 ### a) Where AI was used
 
 | Area | Files | Evidence |
 |---|---|---|
-| Kubernetes and Argo CD manifests | `infra/apps/namespace.yaml`, `infra/apps/backend.yaml`, `infra/argocd/team14.yaml` | 3260866, 38c8a23, 5fb809f (PR #2) |
-| Test Django server with a ClusterIP Service | `backend/app.py`, `backend/Dockerfile` | 5fb809f (PR #2) |
-| Build-and-deploy CI | `.github/workflows/backend-release.yaml` | 46bbae0 (PR #2); simplified in PR #4, #5 |
-| Image pull secret and test-server fixes | `infra/apps/backend.yaml`, `backend/app.py` | PR #7, #8, #10 |
+| Kubernetes and Argo CD manifests | `infra/apps/namespace.yaml`, `infra/apps/backend.yaml`, `infra/argocd/team14.yaml` | [3260866](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/3260866), [38c8a23](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/38c8a23), [5fb809f](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/5fb809f) ([PR #2](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/2)) |
+| Test Django server with a ClusterIP Service | `backend/app.py`, `backend/Dockerfile` | [5fb809f](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/5fb809f) ([PR #2](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/2)) |
+| Build-and-deploy CI | `.github/workflows/backend-release.yaml` | [46bbae0](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/46bbae0) ([PR #2](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/2)); simplified in [PR #4](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/4), [#5](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/5) |
+| Image pull secret and test-server fixes | `infra/apps/backend.yaml`, `backend/app.py` | [PR #7](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/7), [#8](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/8), [#10](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/10) |
 
 **Deliberately not done by AI**
 - **Directory and namespace design:** `frontend` / `backend` / `infra` and the `team14` namespace were my decisions.
-- **Namespace setup on the cluster (PR #2):** shell work that was faster by hand.
+- **Namespace setup on the cluster ([PR #2](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/2)):** shell work that was faster by hand.
 - **P15 integrated flow test:** tested manually end to end.
 
 ### b) Prompt history
@@ -155,14 +155,14 @@ Representative prompts; all six are in the [[Iteration 1 – Prompt Log]].
 
 | Case | Evidence | Effect |
 |---|---|---|
-| **Wrote the deployment YAML from a structure I chose.** | `infra/apps/`, `infra/argocd/team14.yaml`; 3260866, 38c8a23, 5fb809f | YAML writing was automated, while the directory and namespace design stayed mine |
+| **Wrote the deployment YAML from a structure I chose.** | `infra/apps/`, `infra/argocd/team14.yaml`; [3260866](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/3260866), [38c8a23](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/38c8a23), [5fb809f](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/5fb809f) | YAML writing was automated, while the directory and namespace design stayed mine |
 | **Explained the deployment flow.** GitHub Actions builds and pushes the image and updates the tag; Argo CD syncs the manifests to Kubernetes. It also compared registry options by implementation effort. | Prompt Log, 09-24 (first prompt) | GHCR chosen; helped me understand how the deployment components connect |
 
 ### d) Hallucinations and errors
 
 | What the AI produced | Why it was wrong | How it was caught | Cost |
 |---|---|---|---|
-| A pre-deploy CI with API endpoint checks I had not asked for (46bbae0) | The checks kept failing; the endpoint was called before the container had fully started | Repeated CI failures on `main` | Two follow-up PRs (#4, #5) to cut the workflow back |
+| A pre-deploy CI with API endpoint checks I had not asked for ([46bbae0](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/46bbae0)) | The checks kept failing; the endpoint was called before the container had fully started | Repeated CI failures on `main` | Two follow-up PRs ([#4](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/4), [#5](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/5)) to cut the workflow back |
 | k3s and Argo CD setup instructions | It mixed up commands for my local machine and the Azure VM, although I had described both environments | The instructions did not match the environment | I finished the setup by hand |
 
 ### e) Prompt revisions
@@ -171,8 +171,8 @@ Representative prompts; all six are in the [[Iteration 1 – Prompt Log]].
 
 | | Prompt | Result |
 |---|---|---|
-| **Before** (09-24) | "서버 deploy 전에 main에서 검증하는 CI 짜줘" | Build plus endpoint checks that kept failing (46bbae0) |
-| **After** (09-24) | "CI는 컨테이너 환경에서 빌드했을때 서버가 정상적으로 healthy하게 뜨는지만 확인 후 정리하면 충분해" | Endpoint checks removed; build, push and deploy steps only (501cd9c, 6c60a6d; PR #4, #5) |
+| **Before** (09-24) | "서버 deploy 전에 main에서 검증하는 CI 짜줘" | Build plus endpoint checks that kept failing ([46bbae0](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/46bbae0)) |
+| **After** (09-24) | "CI는 컨테이너 환경에서 빌드했을때 서버가 정상적으로 healthy하게 뜨는지만 확인 후 정리하면 충분해" | Endpoint checks removed; build, push and deploy steps only ([501cd9c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/501cd9c), [6c60a6d](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/6c60a6d); [PR #4](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/4), [#5](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/5)) |
 
 **Why it worked:** "verify before deploy" left the scope open, so Codex added extra tests. The follow-up named the one check that mattered: the container builds and the server starts.
 

@@ -9,5 +9,5 @@
 
 **AI Collaboration Reports**
 
-- [[AI Collaboration Report]]
+- [[AI Collaboration Report – Iteration 1]]
   - [[Iteration 1 – Prompt Log]]
