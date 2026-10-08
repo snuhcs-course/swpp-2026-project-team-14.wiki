@@ -107,7 +107,7 @@ I did not edit code by hand this iteration. Every change could be checked by tes
 | Neutral insight wording (no "비만"-type labels) | Insights are styling hints, not judgements. A test now fails if any insight contains 비만, 뚱뚱, 체중 or 몸무게. |
 | Accuracy % kept to benchmark photos, labelled as synthetic | A number on screen must not overstate real-photo accuracy. |
 
-**AI-generated code markers:** not added yet. The AI-written files are listed in a); header markers such as `# AI-generated with Claude Code, 2026-09-24, reviewed by Dongkun Moon` will be added in Iteration 2.
+**AI-generated code markers:** a one-line header in 49 files I own and 15 files shared with teammates, e.g. `# AI-generated with Claude Code (Claude Opus 5.5), 2026-09-24, reviewed by Dongkun Moon` ([PR #23](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/23)). Search the code for `AI-generated with` to find them.
 
 ### Takeaways for Iteration 2
 
@@ -179,6 +179,8 @@ Representative prompts; all six are in the [[Iteration 1 – Prompt Log]].
 ### f) Manual fixes and why
 
 Although I had given Codex the cloud and CLI environment details, it kept mixing up commands for my local machine and the Azure VM, so its setup instructions were inconsistent. I stopped prompting and installed and configured k3s and Argo CD by hand.
+
+**AI-generated code markers:** a one-line header in `infra/apps/namespace.yaml`, `infra/argocd/team14.yaml` and `.github/workflows/backend-release.yaml`, and in the shared `infra/apps/backend.yaml` and `backend/Dockerfile`, e.g. `# AI-generated with Codex, 2026-09-24, reviewed by Kihwan Kim` ([PR #23](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/23)).
 
 ---
 
@@ -273,6 +275,8 @@ Code corrections in this record were implemented by Codex after my follow-up pro
 | Entered environment values locally | Database access and API credentials came from my environment, not from generated placeholder values. |
 | Reduced the schema and removed unnecessary UI controls | These were product decisions based on the screen I used, not something passing tests could settle. |
 | Helped reproduce garment-recognition and invalid-measurement screens | These cases needed real input to check error messages and recovery behavior. |
+
+**AI-generated code markers:** a one-line header in 34 files I own and 14 files shared with teammates, e.g. `# AI-generated with Codex, 2026-09-29, reviewed by Hyeon U Jeong` ([PR #23](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/23)).
 
 ### Takeaways for Iteration 2
 
