@@ -86,14 +86,53 @@ PR #16 was merged into `13-fix-photo-input` instead of `develop`, so it was reop
 
 ## Hyeon U Jeong — Codex (OpenAI), wardrobe (P11, P12)
 
-> **TODO(Hyeon U):** replace the four prompts below with the prompts you actually sent, with their dates. The previous version described them as "condensed examples, not verbatim transcripts".
+The following 19 selected entries focus on implementation, integration and deployment. Dates and times are from the original session record, converted to KST; all dates are in 2026. Entry IDs are retained from the earlier draft.
 
-| Topic | Prompt | Outcome |
-|---|---|---|
-| Measurement without a reference object | 기준 물체 없이 옷의 치수를 계산하고 싶다. 기존 모델로 어깨·가슴·소매 등의 측정점을 자동으로 표시하고, 사용자가 확인하거나 직접 수정하게 해줘. 촬영 높이는 30cm로 고정하지 말고 ARCore로 길이를 계산해. | HRNet inference on the backend, garment-specific measurement paths, plane-based cm calculation with ARCore; manual point selection kept (daff82c) |
-| Smaller, editable analysis | 사진만으로 확인하기 어려운 소재·촉감 같은 정보는 빼고, Gemini는 이름·category·color만 제안하게 해줘. pattern과 상대 기장도 제거해. 분석 후 사용자가 값을 수정하고, 색상표나 사진에서 색을 추가하고, 마지막에 메모를 남길 수 있게 해줘. | Smaller Gemini response, editable results, palette and photo colour picking (77c70b2, cecaa4a) |
-| Integration with the team app | 기존 테스트용 local-dev는 제거하고 develop의 frontend·backend 구조에 옷장 기능을 통합해줘. 체형 분석 화면의 폰트·여백·카드·버튼을 참고해서 공통 디자인을 사용하고, 불필요한 설명과 중복 촬영 버튼은 정리해. | Wardrobe moved into the shared app (d96049c, 0aaa127) |
-| Model setup in the Docker build | 모델 가중치를 Git에 직접 올리지 않고 Docker 빌드 때 다운로드해서 준비하도록 해줘. 소스와 가중치 버전을 고정하고 체크섬으로 검증한 뒤 ONNX로 변환해. 최종 이미지 안에서 실제 추론이 되는지도 확인해. | Pinned download, checksum, ONNX export (a979d55, PR #20) |
+**Editorial note:** the Korean prompts have been paraphrased and shortened for readability while preserving the technical intent. They are edited summaries, not verbatim transcripts. Outcomes are retrospective summaries of the work; a cited commit may include changes completed in subsequent turns.
+
+### Planning and schema
+
+| ID | Date · KST | Edited prompt | Outcome |
+|---|---|---|---|
+| W01 | 09-25 20:05 | 의상 데이터 스키마를 어떻게 설계하면 좋을까요? FE와 BE가 아직 구현되지 않은 상태에서 옷장 기능을 독립적으로 개발하는 방법도 설명해주세요. | Outlined the initial garment schema and a feature boundary that could be implemented before the shared frontend/backend skeleton. This was design guidance, not a completed feature. |
+| W02 | 09-25 20:07 | AI API 호출과 데이터 저장은 각각 어느 계층에서 처리하는 것이 적절할까요? 로그인 기능을 구현하지 않을 예정인데, 체형과 의상 JSON을 로컬에 저장해도 되는지 설명해주세요. | Discussed backend API calls, persistent garment records and the implications of having no login. This was an early responsibility/storage discussion, not evidence that authentication was implemented. |
+| W03 | 09-26 16:13 | 소재 관련 데이터는 제외하거나 사용자가 직접 지정하도록 수정해주세요. 선택 사이즈는 제외하고, 기존 스키마에 빠진 항목을 추가해주세요. 사진으로 판단하기 어려운 값은 사용자가 입력하도록 하며, 중복 항목은 통합해주세요. | Revised the specification so material information depended on user input, omitted the selected-size field and consolidated overlapping data. These were intermediate fields; wearing properties were later removed in W23. [46df579](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/46df579) |
+
+### Capture prototype and the first complete registration flow
+
+| ID | Date · KST | Edited prompt | Outcome |
+|---|---|---|---|
+| W04 | 09-26 17:12 | 현재 작업을 커밋한 뒤, 카메라 촬영 → AI API 분석 → DB 저장의 데이터 흐름을 설계해주세요. 사용자 동작, 인터페이스, 데이터와 AI API의 역할을 포함하고, 우선 카메라 권한 요청, 옷장 목록, 촬영 버튼까지 구현해주세요. | Designed the capture-to-storage flow and built the first permission, wardrobe-list and capture UI. AI analysis and persistence were still planned at this point; the complete flow followed in W09–W10. |
+| W05 | 09-26 19:23 | Hugging Face에서 의상 분석 목적에 맞는 모델을 찾아주세요. 사전 학습 모델의 추론만 수행할 때 GPU 없이 약 340MiB의 메모리로 동작할 수 있는지, 모델을 어느 계층에 배치해야 하는지 검토해주세요. VM RAM은 8GiB이며, 컨테이너 requests는 CPU 100m·메모리 128Mi, limits는 CPU 500m·메모리 256Mi입니다. | Compared pretrained model/API options and server placement under the stated resource limits. The 340 MiB figure in the request was not a measured result for the completed wardrobe service. The RAM restriction was later lifted in W15. |
+| W06 | 09-28 10:11 | 카메라로 옷을 비추면 측정점이 표시되고, 사용자가 위치를 확인한 뒤 촬영하면 치수를 계산하도록 설계해주세요. 계산한 치수와 사진에서 추출한 의상 정보를 옷장에 저장해야 합니다. 측정점은 실시간에 가깝게 표시하고, 지연시간과 앞서 제시한 자원 한도를 고려해 구현 방법을 검토해주세요. | Explored an overlay → review → capture → measurement → registration flow. In the subsequent clarification I specified no reference object and a Galaxy S23 Ultra. This request defined the target; it did not by itself demonstrate real-time performance. |
+| W08 | 09-28 12:40 | 앱의 설명 문구를 간결하게 정리해주세요. “직접 점 지정”과 같은 불필요한 괄호 설명을 제거하고, “암홀 직선”은 “암홀”, “소매부리 단면”은 “소매끝”으로 바꿔주세요. 간결한 UI 문구 원칙도 기록해주세요. | Shortened the camera and measurement labels and established a concise UI-copy convention. User-facing labels became 암홀 and 소매끝; technical measurement definitions remained separate. |
+| W09 | 09-28 12:49 | 의상 분석에는 `gemini-3.1-flash-lite`를 사용해주세요. API 키는 제가 환경 파일에 입력하겠습니다. 해당 파일을 `.gitignore`에 포함하고 백엔드에서 키를 읽어 연동하도록 구성해주세요. | Connected backend Gemini analysis using gemini-3.1-flash-lite and environment-based key configuration. I supplied the API key locally. [1d342c1](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/1d342c1) |
+| W10 | 09-28 13:13 | 분석 후 옷장에 추가하는 기능까지 완성해주세요. 상의 촬영 안내의 불필요한 설명을 제거하고, 치수는 소수점 둘째 자리까지 표시해주세요. 사용자가 분석 결과를 수정할 수 있도록 하며, 화면 하단에는 자유롭게 작성하고 저장할 수 있는 메모 입력란을 추가해주세요. | Completed analysis → editable result → wardrobe save, with notes and measurements displayed to two decimal places. Removed unnecessary capture copy. [1d342c1](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/1d342c1) |
+
+### Automatic garment points and ARCore measurement
+
+| ID | Date · KST | Edited prompt | Outcome |
+|---|---|---|---|
+| W11 | 09-29 09:00 | 현재 작업을 커밋한 뒤, 원하는 기능을 구현할 수 있는 Hugging Face 모델을 찾아 연결해주세요. 모델 파일 용량은 제한하지 않되, 필요한 RAM은 1GB 미만이어야 합니다. | After I clarified that the target was automatic garment measurement points, the agent selected and integrated GarmentIQ HRNet. The work was subsequently included in [daff82c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/daff82c). The prompt states a resource limit, not proof of a measured sub-1-GiB deployment. |
+| W14 | 09-30 19:00 | 지금은 구현하지 말고 다음 변경 방향만 기록해주세요. 지면에서 30~32cm 떨어진 위치에서 촬영하도록 자이로스코프를 활용하는 방안을 생각하고 있습니다. 기존 모델로 측정점을 표시한 뒤 ARCore와 각도 계산으로 치수를 추출하는 기능을 구현하고자 합니다. | Recorded the proposed change without executing it in that turn. The agent explained that a gyroscope measures rotation, not absolute height above the floor; ARCore would be needed for the metric geometry. W16 revised the fixed-height condition. |
+| W15 | 10-03 20:50 | 앞서 논의한 구현을 진행해주세요. Gemini가 추출하는 항목은 이름, category, color로 줄이고 RAM 제약은 해제해주세요. 의상 배경을 제거한 뒤 측정점을 검출하는 방법도 검토해주세요. 어깨 양끝, 가슴 양끝, 암홀, 소매길이 등 기존 스키마에 필요한 측정점을 자동으로 선택하도록 구현해주세요. | Reduced Gemini output to name, category and colors, expanded HRNet-based garment measurement paths, and tried background removal. The background-removal experiment was later removed in W23. [daff82c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/daff82c) |
+| W16 | 10-03 20:55 | 30cm는 예시이며 더 높은 위치에서 촬영해도 됩니다. 핵심은 기준 물체 없이 치수를 계산하는 것과 의상 측정점을 자동으로 선택하는 것입니다. 우선 오차 개선보다 기존 모델을 활용한 자동 측정점 구현에 집중하고, ARCore 기반 치수 계산 방식도 구현·검증해주세요. | Connected model points to ray–plane intersection using the captured ARCore pose/plane, with garment-specific paths for tops and trousers. Geometry and mapping checks were recorded; a tape-measure accuracy benchmark was not. [daff82c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/daff82c) |
+| W18 | 10-03 22:04 | pattern과 상대적인 length 분류는 스키마에서 제거하는 것이 좋겠습니다. 실제 치수로 길이를 표현할 수 있으므로 상대 기장은 제외하고, 명확하게 정의하기 어려운 패턴 대신 색상 정보를 사용해주세요. | Removed pattern and relative-length fields while keeping numeric garment dimensions. Updated the relevant contract, UI and documentation. [77c70b2](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/77c70b2) |
+
+### Integration and feedback from the phone
+
+| ID | Date · KST | Edited prompt | Outcome |
+|---|---|---|---|
+| W19 | 10-03 22:12 | `develop` 브랜치의 프로젝트 구조와 디자인 방향을 확인하고, 현재 로컬 개발 파일을 팀 프로젝트에 통합하는 방법을 검토해주세요. | Inspected develop and compared its shared navigation, body-analysis UI, backend structure and database setup with the personal prototype. Produced an integration plan before moving the implementation. |
+| W20 | 10-03 22:49 | 기존 테스트용 `local-dev`를 제거하고, `develop` 브랜치의 실행 방식과 FE·BE 구조에 옷장 기능을 통합해주세요. | Removed the previous isolated local-dev implementation and moved wardrobe into the team frontend/backend structure and configuration. [d96049c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d96049c) |
+| W22 | 10-04 00:20 | `docs/body-analysis`의 디자인 문서와 현재 구현된 체형 분석 화면을 참고해주세요. 옷장 화면의 글꼴과 박스 배치를 맞춰 두 기능의 시각적 일관성을 높여주세요. | Aligned the wardrobe typography, spacing, cards and buttons with the body-analysis screen and shared Compose components. [0aaa127](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/0aaa127) |
+| W23 | 10-04 01:40 | 촬영 화면에서 기울기 표시와 배경 제거 기능을 없애주세요. 스키마에서는 촉감, 신축성, 비침, 두께, 계절, 소재 등 착용정보를 모두 제거해주세요. 분석 결과의 “AR 추정” 문구와 상세정보의 격식, 여밈, 디테일, 어깨, 넥라인 항목도 제거해주세요. | Removed the tilt display, background-removal option, wearing properties and the listed descriptive fields from the UI/schema. Shoulder-width measurements and internal measurement provenance were retained; removing labels did not remove the AR calculation. [a03026e](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a03026e) |
+
+### Deployment packaging
+
+| ID | Date · KST | Edited prompt | Outcome |
+|---|---|---|---|
+| W26 | 10-05 04:33 | PR #20에서 Docker 빌드 중 모델을 자동으로 다운로드하도록 구성한 부분을 검토해주세요. 문제가 없다면 `iteration-1-demo` 브랜치에도 PR을 만들고 병합해주세요. | Reviewed PR #20 model packaging: pinned downloads, checksums and ONNX export during the Docker build. Following the later confirmation, the work reached the demo branch through PR #21. [a979d55](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a979d55). |
 
 ---
 

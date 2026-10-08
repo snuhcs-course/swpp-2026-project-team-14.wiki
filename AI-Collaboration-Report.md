@@ -182,65 +182,102 @@ Although I had given Codex the cloud and CLI environment details, it kept mixing
 
 ---
 
-## Wardrobe — Hyeon U Jeong
+## Wardrobe (P11 screen, P12 AI integration) — Hyeon U Jeong
 
-### 1. Development process
+| | |
+|---|---|
+| **Scope** | P11 wardrobe screen · P12 garment analysis and registration |
+| **Tool / model** | Codex (OpenAI), used as a coding agent with local repository access; the session metadata records `gpt-6-astra` |
+| **Period** | 2026-09-25 ~ 2026-10-07 |
+| **Merged work** | [PR #18](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/18), [PR #20](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/20); integrated into `iteration-1-demo` through [PR #21](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/21) |
+| **Selected prompt log** | [[Iteration 1 – Prompt Log]], 19 wardrobe entries |
 
-I used **Codex** (OpenAI), an AI coding agent, through the desktop app with access to my local repository. It helped inspect code, compare existing models, implement Android and Django components, run checks, and prepare documentation and pull requests.
+### a) Where AI was used
 
-I developed the wardrobe through repeated implementation and device feedback. After trying each version on a phone, I asked Codex to revise the connected frontend and backend code. These iterations changed several parts of the design: I removed the fixed capture-height requirement, reduced Gemini output to name, category and colors, and integrated the personal prototype into the team application. I reviewed the visible behavior and decided which changes to keep.
+I used Codex to turn the wardrobe requirements into an Android and Django implementation, then revise it after trying the app on my Galaxy S23 Ultra. Gemini and GarmentIQ HRNet are components of the application; Codex was the development tool. We used pretrained HRNet weights rather than training a garment model in this iteration. Codex also assisted with documentation drafts and translations, which I reviewed before publication.
 
-Gemini and HRNet are components of the application. Codex was the development tool used to build and revise their integration.
+Paths below refer to the integrated project. Earlier commits may contain the same work under the former prototype directory.
 
-### 2. Main contributions
+| Area | Files | Evidence |
+|---|---|---|
+| Capture, automatic points and measurement geometry | `ui/wardrobe/capture/MeasurementActivity.kt`, `data/wardrobe/MeasurementGeometry.kt`, `backend/apps/wardrobe/landmarks.py` | [daff82c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/daff82c); W11, W15–W16 |
+| Gemini analysis, editable results and MySQL persistence | `backend/apps/wardrobe/analysis.py`, `schema.py`, `editor.py`, `models.py`, `views.py`; `ui/wardrobe/GarmentEditor.kt` | [1d342c1](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/1d342c1), [d96049c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d96049c); W09–W10 |
+| Smaller schema and color selection | `backend/apps/wardrobe/schema.py`, `analysis.py`; `ui/wardrobe/WardrobeColorField.kt` | [77c70b2](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/77c70b2), [a03026e](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a03026e), [cecaa4a](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/cecaa4a); W18, W23 |
+| Integration with the team app and shared UI | `ui/wardrobe/WardrobeScreen.kt`, `ui/components/ScreenComponents.kt`, `ui/theme/Theme.kt` | [d96049c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d96049c), [0aaa127](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/0aaa127), [115238c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/115238c); W19, W20, W22, W23 |
+| Model preparation during the Docker build | `backend/scripts/prepare_landmarks.py`, `backend/Dockerfile`, `.github/workflows/backend-ci.yaml` | [a979d55](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a979d55), PR #20; W26 |
+| Checks | `backend/apps/wardrobe/test_landmarks.py`, `tests.py`; `frontend/app/src/test/java/com/swpp/stylemate/wardrobe/MeasurementGeometryTest.kt` | [daff82c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/daff82c) |
 
-**Measurement and capture.** Codex helped adapt pretrained GarmentIQ HRNet to garment measurement paths and connect its 2D points to ARCore geometry. It also implemented the capture, point review and manual-selection flow.
+Android paths starting with `ui/` or `data/` are relative to `frontend/app/src/main/java/com/swpp/stylemate/`.
 
-**Registration and editing.** It connected Gemini analysis to editable attributes, measurements, color selection and notes, then implemented validation, analysis drafts and MySQL persistence.
+**Decisions and checks I retained**
 
-**Integration and setup.** It helped move the feature into the shared app and Django structure, reuse the body-analysis UI components, and prepare the model during the Docker build. It also assisted with API and geometry checks, device execution and demo documentation.
+- I chose the requirements: reference-free measurement, visible points, editable results, and which fields to keep.
+- I supplied camera input and checked the interaction on a real phone. Codex could operate the connected app, but I positioned the garment and phone and judged the visible behavior.
+- I supplied environment credentials and decided when changes could be committed, merged or published. Codex prepared and sometimes executed those operations after my instructions.
 
-### 3. Representative requests and outcomes
+### b) Prompt history
 
-The following prompts summarize the requests in Korean. They are condensed examples, not verbatim transcripts.
+The selected log contains 19 dated requests about implementation, integration and deployment. The Korean prompts below are edited summaries of actual requests, not verbatim quotations. Outcomes summarize the resulting work.
 
-#### A. Reference-free garment measurement
+| Date | Stage | Edited prompt |
+|---|---|---|
+| 09-28 · W09 | API selection | 의상 분석에는 `gemini-3.1-flash-lite`를 사용해주세요. API 키는 제가 환경 파일에 입력하겠습니다. 해당 파일을 `.gitignore`에 포함하고 백엔드에서 키를 읽어 연동하도록 구성해주세요. |
+| 10-03 · W20 | Team integration | 기존 테스트용 `local-dev`를 제거하고, `develop` 브랜치의 실행 방식과 FE·BE 구조에 옷장 기능을 통합해주세요. |
+| 10-04 · W23 | Schema and UI simplification | 촬영 화면에서 기울기 표시와 배경 제거 기능을 없애주세요. 스키마에서는 촉감, 신축성, 비침, 두께, 계절, 소재 등 착용정보를 모두 제거해주세요. 분석 결과의 “AR 추정” 문구와 상세정보의 격식, 여밈, 디테일, 어깨, 넥라인 항목도 제거해주세요. |
 
-> 기준 물체 없이 옷의 치수를 계산하고 싶다. 기존 모델로 어깨·가슴·소매 등의 측정점을 자동으로 표시하고, 사용자가 확인하거나 직접 수정하게 해줘. 촬영 높이는 30cm로 고정하지 말고 ARCore로 길이를 계산해.
+### c) What AI did well
 
-**Outcome:** HRNet inference on the backend, garment-specific measurement paths, and plane-based cm calculation on the phone. Manual point selection remained available when automatic points were missing or unsuitable.
+| Case | Evidence | Effect |
+|---|---|---|
+| **Carried a change through the whole registration flow.** It connected analysis results to editable fields, measurements, notes, validation and persistence. | [1d342c1](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/1d342c1), [d96049c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d96049c); `analysis.py`, `editor.py`, `views.py`, `GarmentEditor.kt` | I could try capture → analysis → correction → save as one flow, then give feedback on the actual screen. |
+| **Separated point detection from physical measurement.** HRNet supplies 2D points; Android maps points onto the ARCore plane and computes distances. Gemini supplies descriptive attributes. | [daff82c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/daff82c); `landmarks.py`, `MeasurementGeometry.kt`; landmark mapping and geometry tests | Each part had a clear responsibility. Users could review or replace points instead of treating every model output as a correct measurement. |
+| **Applied a smaller data contract across layers.** It removed pattern and relative length, later removed wearing properties, and replaced checkbox colors with palette and photo-pixel selection. | [77c70b2](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/77c70b2), [a03026e](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a03026e), [cecaa4a](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/cecaa4a); W18, W23 | The fields shown to users and accepted by the backend followed the same decisions. Measured cm values remained editable. |
+| **Made model setup reproducible in the image build.** It reviewed the pinned source/weight downloads, checksum checks and ONNX export used by the Docker build. | [a979d55](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a979d55); `backend/scripts/prepare_landmarks.py`, `backend/Dockerfile` | The deployment image can contain the runtime model without committing the weight file to Git or depending on my local download. |
 
-#### B. A smaller, editable analysis result
+### d) Hallucinations and errors
 
-> 사진만으로 확인하기 어려운 소재·촉감 같은 정보는 빼고, Gemini는 이름·category·color만 제안하게 해줘. pattern과 상대 기장도 제거해. 분석 후 사용자가 값을 수정하고, 색상표나 사진에서 색을 추가하고, 마지막에 메모를 남길 수 있게 해줘.
+The main problems were model suggestions that needed further feasibility checks and a prototype whose schema and UI became too broad.
 
-**Outcome:** A smaller Gemini response contract, consistent frontend and backend validation, editable results, palette and photo-pixel color selection, and notes.
+| What the AI produced or left unclear | Why it was a problem | How it was caught | Cost / correction |
+|---|---|---|---|
+| Model and project suggestions mixed research examples with options I could immediately integrate. | A relevant paper or repository did not establish that usable weights and a compatible runtime were available. | During model review, I asked for options that could be integrated immediately. The later KGDet replacement attempt could not be completed with the checked weights/runtime. | Extra investigation; the initial path used manual points with ARCore, then HRNet automatic points. KGDet did not replace HRNet. |
+| The evolving prototype had long labels, extra capture explanations and a broad schema. | Some detail came from my earlier requests, but the resulting UI asked for more than the feature needed. A photo did not reliably establish material or wearing properties. | I tried the app and requested specific removals (W08, W18, W23). | Follow-up changes to screens, schema and validation; background removal and wearing properties were removed. |
 
-#### C. Integration with the team application
+### e) Prompt revisions
 
-> 기존 테스트용 local-dev는 제거하고 develop의 frontend·backend 구조에 옷장 기능을 통합해줘. 체형 분석 화면의 폰트·여백·카드·버튼을 참고해서 공통 디자인을 사용하고, 불필요한 설명과 중복 촬영 버튼은 정리해.
+**1. From a fixed capture height to the actual measurement requirement**
 
-**Outcome:** The wardrobe moved into the shared project and reused navigation, screen components, theme and server configuration. Device feedback led to shorter labels and a single capture entry.
+| | Edited prompt | Result |
+|---|---|---|
+| **Before** (09-30 · W14) | 지금은 구현하지 말고 다음 변경 방향만 기록해주세요. 지면에서 30~32cm 떨어진 위치에서 촬영하도록 자이로스코프를 활용하는 방안을 생각하고 있습니다. 기존 모델로 측정점을 표시한 뒤 ARCore와 각도 계산으로 치수를 추출하는 기능을 구현하고자 합니다. | A plan was recorded, not executed in that turn. Codex explained that a gyroscope alone does not measure height above the floor. |
+| **After** (10-03 · W16) | 30cm는 예시이며 더 높은 위치에서 촬영해도 됩니다. 핵심은 기준 물체 없이 치수를 계산하는 것과 의상 측정점을 자동으로 선택하는 것입니다. 우선 오차 개선보다 기존 모델을 활용한 자동 측정점 구현에 집중하고, ARCore 기반 치수 계산 방식도 구현·검증해주세요. | Automatic garment points were connected to ARCore plane geometry. In a subsequent revision, the separate height display/calculation was removed while metric AR geometry remained ([daff82c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/daff82c)). |
 
-#### D. Model setup during the Docker build
+**Why it worked:** the follow-up separated two problems: finding garment points and converting them into physical distances.
 
-> 모델 가중치를 Git에 직접 올리지 않고 Docker 빌드 때 다운로드해서 준비하도록 해줘. 소스와 가중치 버전을 고정하고 체크섬으로 검증한 뒤 ONNX로 변환해. 최종 이미지 안에서 실제 추론이 되는지도 확인해.
+**2. From prototype compatibility to one team implementation**
 
-**Outcome:** Pinned downloads, checksum verification, ONNX export and a bundled runtime model and license. PyTorch is a build dependency, while inference uses ONNX Runtime.
+| | Edited prompt | Result |
+|---|---|---|
+| **Before** (10-03 · W19) | `develop` 브랜치의 프로젝트 구조와 디자인 방향을 확인하고, 현재 로컬 개발 파일을 팀 프로젝트에 통합하는 방법을 검토해주세요. | Codex compared the prototype with `develop` and described how they could connect. |
+| **After** (10-03 · W20) | 기존 테스트용 `local-dev`를 제거하고, `develop` 브랜치의 실행 방식과 FE·BE 구조에 옷장 기능을 통합해주세요. | The separate prototype was removed and the feature was integrated into the shared frontend/backend structure ([d96049c](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d96049c)). |
 
-### 4. Decisions that needed my review
+**Why it worked:** “connect” left room to keep two setups. The revised prompt named the target structure and explicitly removed the old execution path. The isolated prototype had been requested earlier; removing it was a later integration decision.
 
-**What the image can support.** The early schema included material and wearing properties that a photo could not reliably establish. I challenged those assumptions and removed fields that had no dependable input.
+### f) Manual fixes and why
 
-**What the user actually needs.** Trying the app exposed verbose explanations, duplicated capture paths and inconsistent layout. I asked for a single capture flow, shorter labels and the same visual language as body analysis. I also required the separate prototype setup to be replaced by the team structure.
+Code corrections in this record were implemented by Codex after my follow-up prompts. My hands-on contributions were:
 
-**What counts as a measurement result.** A plausible point overlay and a cm value do not prove that the correct seam or physical length was measured. I kept point review and editable values. The feature works end to end, but comparison with tape measurements remains outstanding.
+| What I did | Why it required my input |
+|---|---|
+| Positioned the phone and garment, supplied capture input, and checked the screens | The agent could not decide whether the physical setup and visible interaction were acceptable without real input. |
+| Entered environment values locally | Database access and API credentials came from my environment, not from generated placeholder values. |
+| Reduced the schema and removed unnecessary UI controls | These were product decisions based on the screen I used, not something passing tests could settle. |
+| Helped reproduce garment-recognition and invalid-measurement screens | These cases needed real input to check error messages and recovery behavior. |
 
-### 5. Reflection
+### Takeaways for Iteration 2
 
-AI was most useful when a change had to be carried through several layers: camera behavior, geometry, API contracts, editing and storage. It shortened the path from an idea to something I could try on a phone. The more important product improvements often came from reducing scope after that trial.
-
-This experience made my responsibility clearer. I needed to define which inputs were credible, check whether the interaction made sense, and distinguish an implemented calculation from a validated measurement. In the next iteration, I will agree on the minimum data contract earlier and compare real garments with known dimensions from the start.
+- Agree on the smallest useful data contract before expanding the UI.
+- Check available weights, preprocessing, license and runtime before treating a model as an integration candidate.
 
 ---
 
