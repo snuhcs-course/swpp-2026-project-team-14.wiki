@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page with the Iteration 1 report for body analysis (P9, P10). |
 | 0.1 | 2026-10-06 | KiHwan Kim | Add content for infrastructure & gitops deployment (P6, P7, P15). |
-| 0.2 | 2026-10-07 | Hyeon U Jeong | Added the Iteration 1 wardrobe report: AI-assisted development, Korean prompts, human corrections and reflection. |
+| 0.1 | 2026-10-07 | Hyeon U Jeong | Added the Iteration 1 wardrobe report: AI-assisted development, Korean prompts, human corrections and reflection. |
 
 ---
 
@@ -217,7 +217,7 @@ Android paths starting with `ui/` or `data/` are relative to `frontend/app/src/m
 
 ### b) Prompt history
 
-The selected log contains 19 dated requests about implementation, integration and deployment. The Korean prompts below are edited summaries of actual requests, not verbatim quotations. Outcomes summarize the resulting work.
+The selected log in [[Iteration 1 – Prompt Log]] contains 19 dated requests about implementation, integration and deployment. The Korean prompts below are edited summaries of actual requests, not verbatim quotations. Outcomes summarize the resulting work.
 
 | Date | Stage | Edited prompt |
 |---|---|---|
