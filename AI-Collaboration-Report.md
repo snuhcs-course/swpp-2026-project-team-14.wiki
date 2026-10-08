@@ -118,41 +118,67 @@ I did not edit code by hand this iteration. Every change could be checked by tes
 
 ---
 
-## Infrastructure and GitOps deployment(main branch - P6, P7, P15) — KiHwan Kim
+## Infrastructure and GitOps deployment (P6, P7, P15) — Kihwan Kim
 
-### How AI tools were used
+| | |
+|---|---|
+| **Scope** | P6 architecture · P7 application and infrastructure setup · P15 integrated flow test |
+| **Tool** | Codex (OpenAI) |
+| **Period** | 2026-09-24 |
+| **Merged work** | PR #2, #4, #5, #7, #8, #10 |
+| **Full prompt log** | [[Iteration 1 – Prompt Log]] |
 
-I used Codex to inspect the current infrastructure code and document the GitOps deployment flow. I configured and verified the Azure VM/K3s/Argo CD environment myself.
+### a) Where AI was used
 
-### Current deployment flow
-
-```text
-main branch
-→ GitHub Actions backend release
-→ GHCR backend image
-→ Argo CD sync
-→ K3s workload in team14 namespace
-```
-
-- Argo CD runs in the `argocd` namespace.
-- The project backend runs in the `team14` namespace.
-- `infra/argocd/team14.yaml` defines the Argo CD Application.
-- It watches `main` (`targetRevision: main`) and deploys `infra/apps`.
-- `infra/apps/backend.yaml` defines the backend Deployment and Service on port `8000`.
-- `.github/workflows/backend-release.yaml` builds the backend image for `main` and publishes it to GHCR.
-
-### AI contribution and my verification
-
-| Task | AI contribution | My verification |
+| Area | Files | Evidence |
 |---|---|---|
-| Infrastructure inspection | Traced Argo CD, Kubernetes manifests, and GitHub Actions workflows. | Checked the actual VM/K3s/Argo CD state. |
-| Namespace clarification | Distinguished `argocd` from `team14`. | Confirmed Argo CD and application workloads are separated. |
-| Deployment analysis | Identified that only `main → team14` is currently configured. | Verified this against the repository and deployment setup. |
-| Troubleshooting | Helped separate local Android/backend/database errors from cluster deployment issues. | Checked logs and runtime behavior directly. |
+| Kubernetes and Argo CD manifests | `infra/apps/namespace.yaml`, `infra/apps/backend.yaml`, `infra/argocd/team14.yaml` | 3260866, 38c8a23, 5fb809f (PR #2) |
+| Test Django server with a ClusterIP Service | `backend/app.py`, `backend/Dockerfile` | 5fb809f (PR #2) |
+| Build-and-deploy CI | `.github/workflows/backend-release.yaml` | 46bbae0 (PR #2); simplified in PR #4, #5 |
+| Image pull secret and test-server fixes | `infra/apps/backend.yaml`, `backend/app.py` | PR #7, #8, #10 |
 
-### Reflection
+**Deliberately not done by AI**
+- **Directory and namespace design:** `frontend` / `backend` / `infra` and the `team14` namespace were my decisions.
+- **Namespace setup on the cluster (PR #2):** shell work that was faster by hand.
+- **P15 integrated flow test:** tested manually end to end.
 
-The current codebase contains one automated GitOps deployment path: `main → team14`. Argo CD is managed separately in `argocd`. I used AI to analyze and document the configuration, but verified deployment status directly in the Azure VM and K3s cluster.
+### b) Prompt history
+
+Representative prompts; all six are in the [[Iteration 1 – Prompt Log]].
+
+| Date | Stage | Prompt |
+|---|---|---|
+| 09-24 | Design | "내가 현재 구축한 azure VM 위에 k3s 설치하고 main 브랜치 대상으로 ArgoCD 배포하려고 함. 각 구성 요소가 구체적으로 어떤 역할을 하는지, 그리고 지금 상황에서 Image 레지스트리는 어떤걸 사용하는게 좋을지 선택지들 구현 난도 측면에서 설명해줘." |
+| 09-24 | Manifests | "디렉토리는 기본적으로 frontend, backend, infra로 나누고 기본 배포 네임스페이스는 team14로 정함. 이 구조를 기준으로 k3s와 ArgoCD 설정 yaml 파일 작성해주고, 이 파일들은 infra 폴더 내에서 작업하도록 해. …" |
+
+### c) What AI did well
+
+| Case | Evidence | Effect |
+|---|---|---|
+| **Wrote the deployment YAML from a structure I chose.** | `infra/apps/`, `infra/argocd/team14.yaml`; 3260866, 38c8a23, 5fb809f | YAML writing was automated, while the directory and namespace design stayed mine |
+| **Explained the deployment flow.** GitHub Actions builds and pushes the image and updates the tag; Argo CD syncs the manifests to Kubernetes. It also compared registry options by implementation effort. | Prompt Log, 09-24 (first prompt) | GHCR chosen; helped me understand how the deployment components connect |
+
+### d) Hallucinations and errors
+
+| What the AI produced | Why it was wrong | How it was caught | Cost |
+|---|---|---|---|
+| A pre-deploy CI with API endpoint checks I had not asked for (46bbae0) | The checks kept failing; the endpoint was called before the container had fully started | Repeated CI failures on `main` | Two follow-up PRs (#4, #5) to cut the workflow back |
+| k3s and Argo CD setup instructions | It mixed up commands for my local machine and the Azure VM, although I had described both environments | The instructions did not match the environment | I finished the setup by hand |
+
+### e) Prompt revisions
+
+**1. CI validation flow**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (09-24) | "서버 deploy 전에 main에서 검증하는 CI 짜줘" | Build plus endpoint checks that kept failing (46bbae0) |
+| **After** (09-24) | "CI는 컨테이너 환경에서 빌드했을때 서버가 정상적으로 healthy하게 뜨는지만 확인 후 정리하면 충분해" | Endpoint checks removed; build, push and deploy steps only (501cd9c, 6c60a6d; PR #4, #5) |
+
+**Why it worked:** "verify before deploy" left the scope open, so Codex added extra tests. The follow-up named the one check that mattered: the container builds and the server starts.
+
+### f) Manual fixes and why
+
+Although I had given Codex the cloud and CLI environment details, it kept mixing up commands for my local machine and the Azure VM, so its setup instructions were inconsistent. I stopped prompting and installed and configured k3s and Argo CD by hand.
 
 ---
 

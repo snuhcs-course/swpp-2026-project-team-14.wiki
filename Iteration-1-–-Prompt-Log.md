@@ -99,11 +99,18 @@ PR #16 was merged into `13-fix-photo-input` instead of `develop`, so it was reop
 
 ## Kihwan Kim — Codex (OpenAI), infrastructure (P6, P7, P15)
 
-> **TODO(Kihwan):** add the prompts you sent, with their dates and outcomes.
+### P6, P7: infrastructure and deployment
 
 | Date | Prompt | Outcome |
 |---|---|---|
-| | | |
+| 09-24 | "내가 현재 구축한 azure VM 위에 k3s 설치하고 main 브랜치 대상으로 ArgoCD 배포하려고 함. 각 구성 요소가 구체적으로 어떤 역할을 하는지, 그리고 지금 상황에서 Image 레지스트리는 어떤걸 사용하는게 좋을지 선택지들 구현 난도 측면에서 설명해줘." | Explained the deployment components and compared registry options; GHCR was selected |
+| 09-24 | "디렉토리는 기본적으로 frontend, backend, infra로 나누고 기본 배포 네임스페이스는 team14로 정함. 이 구조를 기준으로 k3s와 ArgoCD 설정 yaml 파일 작성해주고, 이 파일들은 infra 폴더 내에서 작업하도록 해. 헬스체크 등 컨테이너 기본 엔드포인트들은 많이 사용되는 범용 포트 번호로 해도 무방하고, 해당 설정들은 코드 작성 완료 후 나한테 보고해." | Kubernetes and Argo CD manifests under `infra/` with the `team14` namespace (3260866, 38c8a23, 5fb809f; PR #2) |
+| 09-24 | "테스트용 Django 서버(hello world 반환하는 간단한 서버)를 만들고 서비스 종류는 clusterIP로 해" | Minimal Django test server and a ClusterIP Service (5fb809f; PR #2) |
+| 09-24 | "서버 deploy 전에 main에서 검증하는 CI 짜줘" | CI that builds the container image and checks API responses before deployment (46bbae0; PR #2) |
+| 09-24 | "너가 짜준 CI가 계속 실패하는데, 원인이 뭐야? 서버 빌드와 엔드포인트 호출 간에 타이밍 이슈로 인해 서버가 완전하게 빌드가 안된 상태에서 시도해서 CI가 종료되는거 같은데 맞아? 왜 이런 기능까지 넣은거야?" | Investigated the CI failures involving container startup and endpoint checks |
+| 09-24 | "CI는 컨테이너 환경에서 빌드했을때 서버가 정상적으로 healthy하게 뜨는지만 확인 후 정리하면 충분해" | Removed the failing endpoint checks and simplified the workflow (501cd9c, 6c60a6d; PR #4, #5) |
+
+P15 (integrated flow test) was done manually, without AI.
 
 ---
 
