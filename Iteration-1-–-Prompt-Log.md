@@ -153,10 +153,27 @@ P15 (integrated flow test) was done manually, without AI.
 
 ---
 
-## Juhyeon Choi — PM (P1–P5, P13–P16)
+## Juhyeon Choi — ChatGPT (OpenAI), project planning and documentation (P1–P5, P13–P16)
 
-> **TODO(Juhyeon):** add the prompts you sent (proposal, documents, wireframes, meeting log, …), with their dates and outcomes.
+The following entries summarize representative prompts used for project planning, documentation, wireframes, and iteration coordination. The Korean prompts are edited summaries of the original requests rather than verbatim transcripts.
+
+### Project planning and proposal
 
 | Date | Prompt | Outcome |
 |---|---|---|
-| | | |
+| 09-23 | "지금까지 작성한 StyleMate proposal을 전체적으로 검토해주세요. Target Customers, Motivation, Innovation이 서로 잘 연결되는지 보고, 우리 서비스의 특징이 더 잘 드러나도록 수정하려면 어떻게 하면 될지 알려주세요." | Reviewed the proposal structure and suggested revisions to make the target users, problem, and product differentiation more consistent. |
+| 09-23 | "우리 서비스는 사용자가 실제로 옷장에 등록한 옷을 가지고 코디를 만든다는 점이 중요한 차별점인 것 같습니다. 이 내용이 Motivation과 Innovation에서 더 잘 드러나도록 전체 내용을 다시 검토해주세요." | Revised the proposal so that wardrobe-constrained recommendation was presented as a core product characteristic rather than a secondary feature. |
+
+### User flow and wireframes
+
+| Date | Prompt | Outcome |
+|---|---|---|
+| 09-30 | "현재 정리한 StyleMate 기능을 기준으로 전체 user flow를 어떻게 구성하면 좋을지 정리해주세요. 온보딩부터 체형 분석, 옷장 등록, 코디 추천까지 사용자가 어떤 화면을 거쳐야 하는지 검토해주세요." | Organized the main application flow and decision points across onboarding, body analysis, wardrobe registration, and recommendation. |
+| 10-09 | "현재 와이어프레임을 보고 추가로 필요한 화면이나 상태가 있는지 검토해주세요. 빠진 화면이 있다면 어떤 화면인지와 어떤 기능이 필요한지도 설명해주세요." | Identified missing screens and states and produced a checklist for completing the wireframes. |
+
+### Requirements and design documentation
+
+| Date | Prompt | Outcome |
+|---|---|---|
+| 10-07 | "Requirements & Specifications와 Design Documentation을 가이드라인과 비교해서 검토해주세요. 현재 문서에서 빠진 내용이나 더 보완해야 할 부분이 있는지 알려주세요." | Compared the documents with the course guidelines and identified sections that needed additional explanation or restoration. |
+| 10-07 | "Requirements에서 와이어프레임이나 화면 설명처럼 필요한 내용까지 빠진 것 같습니다. 기존 내용과 가이드라인을 다시 비교해서 필요한 부분은 유지하면서 문서를 보완해주세요." | Restored necessary screen- and wireframe-related explanations while keeping the document aligned with the required structure. |
