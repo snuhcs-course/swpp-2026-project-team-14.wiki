@@ -7,6 +7,7 @@
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page with the Iteration 1 report for body analysis (P9, P10). |
 | 0.1 | 2026-10-06 | KiHwan Kim | Add content for infrastructure & gitops deployment (P6, P7, P15). |
 | 0.1 | 2026-10-07 | Hyeon U Jeong | Added the Iteration 1 wardrobe report: AI-assisted development, Korean prompts, human corrections and reflection. |
+| 0.1 | 2026-10-09 | Juhyeon Choi | Added the Iteration 1 report for project planning, documentation, wireframes, and iteration coordination. |
 
 ---
 
@@ -14,7 +15,15 @@
 
 ## Team summary
 
-> **TODO (team):** which AI tools the team used, for which deliverables, and shared lessons.
+During Iteration 1, our team used AI tools across implementation, infrastructure, testing, planning, and documentation.
+
+- **Claude Code** was used for body-analysis implementation, debugging, benchmarking, Android/backend integration, and testing.
+- **Codex** was used for wardrobe implementation and integration, infrastructure configuration, deployment workflows, and related testing.
+- **ChatGPT** was used for project planning, requirements and design documentation, user-flow and wireframe review, and iteration-level coordination.
+
+Across these tasks, we found AI most effective when prompts included concrete project context, constraints, and expected outputs. Broad prompts often produced plausible but unnecessary or unsupported results, while more specific follow-up prompts led to better outcomes.
+
+We therefore treated AI outputs as drafts or implementation assistance rather than final decisions. Product scope, technical trade-offs, real-device testing, cross-feature coordination, and final verification remained the responsibility of team members.
 
 ---
 
@@ -285,6 +294,80 @@ Code corrections in this record were implemented by Codex after my follow-up pro
 
 ---
 
-## Other members
+## Project Planning and Documentation (P1–P5, P13–P16) — Juhyeon Choi
 
-> **TODO (owners):** each member's tasks, representative prompts and outputs, verification, reflection.
+| | |
+|---|---|
+| **Scope** | Project planning · proposal · requirements and design documentation · wireframes · iteration coordination |
+| **Tool / model** | ChatGPT (OpenAI) |
+| **Period** | 2026-09-21 ~ 2026-10-09 |
+| **Main outputs** | Project proposal, Requirements & Specifications, Design Documentation, wireframes/user flows, project schedule |
+| **Full prompt log** | [[Iteration 1 – Prompt Log]] |
+
+### a) Where AI was used
+
+I used ChatGPT mainly as a planning and documentation assistant. It helped turn team discussions and implementation details into structured project documents and review them against the course guidelines.
+
+| Area | How AI was used |
+|---|---|
+| Project proposal | Revised target customers, motivation, core features, and product differentiation |
+| Requirements & Specifications | Organized user stories, functional/non-functional requirements, constraints, and screen descriptions |
+| Design Documentation | Structured architecture, data flow, component responsibilities, and screen-level design |
+| Wireframes / user flow | Reviewed navigation and identified missing screens, states, and transitions |
+| Project schedule | Helped organize tasks, owners, iterations, planned hours, and progress tracking |
+
+**Deliberately not done by AI**
+
+- **Product scope and priorities:** these were decided through team discussion.
+- **Task ownership and deadlines:** AI helped organize the schedule, but assignments were decided by the team.
+- **Final verification:** I checked generated documents against the actual implementation and information from feature owners.
+
+### b) Prompt history
+
+Representative prompts are edited summaries of the Korean prompts I used during Iteration 1.
+
+| Date | Stage | Edited prompt |
+|---|---|---|
+| 09-23 | Proposal | "지금까지 작성한 StyleMate proposal을 전체적으로 검토해주세요. Target Customers, Motivation, Innovation이 서로 잘 연결되는지 보고, 우리 서비스의 특징이 더 잘 드러나도록 수정하려면 어떻게 하면 될지 알려주세요." |
+| 09-30 | User flow | "현재 정리한 StyleMate 기능을 기준으로 전체 user flow를 어떻게 구성하면 좋을지 정리해주세요. 온보딩부터 체형 분석, 옷장 등록, 코디 추천까지 사용자가 어떤 화면을 거쳐야 하는지 검토해주세요." |
+| 10-07 | Documentation | "Requirements & Specifications와 Design Documentation을 가이드라인과 비교해서 검토해주세요. 현재 문서에서 빠진 내용이나 더 보완해야 할 부분이 있는지 알려주세요." |
+
+### c) What AI did well
+
+| Case | Effect |
+|---|---|
+| **Structured scattered project information.** AI reorganized discussions and feature information into the formats required by the project documents. | Made initial drafting faster and exposed missing information. |
+| **Reviewed documents against explicit guidelines.** Supplying both the existing document and course guideline allowed AI to identify missing sections. | Helped keep the Requirements and Design Documentation aligned with the required structure. |
+| **Found gaps in user flows.** AI followed the navigation between screens and identified missing states or transitions. | Helped make the wireframes represent a complete user flow rather than isolated screens. |
+
+### d) Hallucinations and errors
+
+| Problem | How it was caught and corrected |
+|---|---|
+| Early proposal drafts described StyleMate too generally as an AI fashion recommendation service and did not emphasize recommendations from the user's actual wardrobe. | I noticed that the description could also apply to generic recommenders and revised the prompt to explicitly state the owned-wardrobe constraint. |
+| AI sometimes mixed planned functionality with implemented functionality when drafting project documents. | I compared drafts with the current implementation and checked feature-specific information with the responsible team members before publication. |
+
+### e) Prompt revisions
+
+**Product differentiation**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** | "Revise the target customers, motivation, and innovation of StyleMate." | Produced a reasonable but generic description of an AI fashion assistant. |
+| **After** | "Make it explicit that StyleMate generates recommendations only from clothes registered in the user's wardrobe and does not recommend generic or nonexistent items." | The owned-wardrobe constraint became a central part of the product description. |
+
+**Why it worked:** the revised prompt explicitly stated the product principle that could not be inferred from a general request to improve the proposal.
+
+### f) Manual fixes and why
+
+| What I did | Why |
+|---|---|
+| Defined and refined the overall product scope | Scope depended on team goals and iteration priorities, not document structure alone. |
+| Checked documents against the implementation | AI could not independently know which planned features had actually been completed. |
+| Coordinated information from feature owners | Technical descriptions needed to reflect each member's actual implementation. |
+
+### Takeaways for Iteration 2
+
+- **Use AI to review existing artifacts against explicit guidelines** rather than repeatedly regenerating documents.
+- **Clearly separate requirements, implemented features, and future work** in prompts.
+- **Verify cross-feature technical information with the responsible feature owner** before publication.
