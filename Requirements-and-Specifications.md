@@ -6,6 +6,7 @@
 |---|---|---|---|
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page: abstract, customer, competitive landscape, and the body analysis requirements (P9, P10): user stories, non-functional requirements, wireframe. |
 | 0.2 | 2026-10-07 | Hyeon U Jeong | Added the wardrobe requirements: capture and measurement, analysis, editing, persistence, and screen flows with failure handling. |
+| 0.3 | 2026-10-09 | Juhyeon Choi | Added outfit recommendation, conversational refinement, constraint preservation, style-profile, and product-recommendation requirements, including user stories, non-functional requirements, and interface specifications. |
 
 ---
 
@@ -170,9 +171,65 @@ Automatic point detection supports short- and long-sleeved tops and outerwear, t
 | W5-1 | **Given** saved items, **when** I open the wardrobe, **then** I see the item count and photo cards. Selecting 전체, 상의, 하의, 아우터 or 신발 filters the displayed cards. |
 | W5-2 | **Given** an empty wardrobe or a loading failure, **when** the screen opens, **then** it shows an empty state with 촬영하기, or an error with 다시 불러오기, respectively. Unsaved analysis drafts do not appear in the list. |
 
-### 4.3 Other features
 
-> **To be Updated:** outfit recommendation, conversational editing, product recommendation.
+### 4.3 Outfit recommendation and conversational styling
+
+StyleMate builds outfit recommendations using clothing items registered in the user's wardrobe. Recommendations may consider saved fit and style preferences, body-profile information when available, and current context such as weather or occasion. Users can refine outfits through natural-language conversation while preserving selected garments and previously specified constraints.
+
+#### US-O1 · Get an outfit from my own wardrobe
+
+*As a user, I want to receive outfit recommendations made from clothes I actually own, so that I can decide what to wear without buying additional items.*
+
+| # | Acceptance criterion |
+|---|---|
+| O1-1 | **Given** I have enough registered clothing items, **when** I request an outfit recommendation, **then** every recommended garment corresponds to an item saved in my wardrobe. |
+| O1-2 | **Given** relevant context such as weather, occasion, preferred fit, style, or body measurements is available, **when** an outfit is generated, **then** the system considers that information. |
+| O1-3 | **Given** I select a particular registered garment, **when** I request an outfit around it, **then** the selected garment is included whenever a valid combination exists. |
+| O1-4 | **Given** my wardrobe does not contain enough suitable items, **when** a complete outfit cannot be generated, **then** the system explains the limitation instead of presenting unregistered garments as owned. |
+
+#### US-O2 · Refine an outfit through conversation
+
+*As a user, I want to refine an outfit through natural-language conversation, so that I can adjust my styling without starting over.*
+
+| # | Acceptance criterion |
+|---|---|
+| O2-1 | **Given** I have a current outfit, **when** I request a change such as "Make it more casual," **then** the system returns a revised outfit reflecting the request. |
+| O2-2 | **Given** I ask to change only one part of an outfit, **when** the outfit is revised, **then** unrelated garments remain unchanged whenever possible. |
+| O2-3 | **Given** I make multiple consecutive requests, **when** each request is processed, **then** the system preserves the latest outfit, previous constraints, and relevant styling context. |
+| O2-4 | **Given** a requested change cannot be satisfied using registered garments, **when** I submit the request, **then** the current outfit remains available and the system explains the limitation. |
+
+#### US-O3 · Keep selected garments fixed
+
+*As a user, I want to keep specific garments fixed while changing the rest of an outfit, so that StyleMate respects the clothing choices I have already made.*
+
+| # | Acceptance criterion |
+|---|---|
+| O3-1 | **Given** a recommended outfit, **when** I lock a garment or explicitly ask to keep it, **then** that garment becomes a fixed constraint for subsequent revisions. |
+| O3-2 | **Given** one or more garments are locked, **when** I request another outfit modification, **then** the locked garments remain unchanged unless I explicitly unlock or replace them. |
+| O3-3 | **Given** a new request conflicts with a locked garment, **when** both constraints cannot be satisfied, **then** the system explains the conflict rather than silently replacing the locked garment. |
+
+#### US-O4 · Manage my style preferences
+
+*As a user, I want to review and update my styling preferences, so that future outfit recommendations reflect my current taste.*
+
+| # | Acceptance criterion |
+|---|---|
+| O4-1 | **Given** I have saved styling preferences, **when** I open My Style, **then** I can review my preferred fits, selected styles or moods, colors, and body-aware styling settings. |
+| O4-2 | **Given** I modify a preference, **when** I save the change, **then** the updated preference is used in future outfit recommendations. |
+| O4-3 | **Given** I have a confirmed body profile and body-aware styling is enabled, **when** I request an outfit, **then** the recommendation may use my saved body measurements and styling insights. |
+| O4-4 | **Given** I have no body profile or disable body-aware styling, **when** I request an outfit, **then** I can still receive recommendations based on my wardrobe and other available context. |
+
+#### US-O5 · Get product recommendations for wardrobe gaps
+
+*As a budget-conscious user, I want product recommendations only when they meaningfully complement my existing wardrobe, so that I can avoid unnecessary purchases.*
+
+| # | Acceptance criterion |
+|---|---|
+| O5-1 | **Given** a useful garment type is missing from my wardrobe, **when** the system identifies a meaningful wardrobe gap, **then** it may suggest a product that addresses the gap. |
+| O5-2 | **Given** my budget, style preferences, body profile, and wardrobe information are available, **when** a product is recommended, **then** the system considers the relevant information. |
+| O5-3 | **Given** a product is suggested, **when** I view the recommendation, **then** the system explains how the product coordinates with clothes I already own. |
+| O5-4 | **Given** no meaningful wardrobe gap is identified, **when** I use StyleMate, **then** purchasing new clothing is not required or presented as necessary. |
+
 
 ---
 
@@ -200,9 +257,18 @@ Automatic point detection supports short- and long-sleeved tops and outerwear, t
 | NFR-W4 | **Consistent interaction** | Use the same typography, spacing, cards and primary actions as body analysis. | The wardrobe reuses the shared theme and screen components. |
 | NFR-W5 | **Controlled image and credential handling** | Keep AI credentials on the backend and define how garment photos are processed and retained. | Preview frames are sent to the backend for point detection. The confirmed photo is sent to Gemini on analysis and stored on the server after successful analysis. Metadata is removed from the stored photo. User-specific access control is not implemented. |
 
-### 5.3 Other features
+### 5.3 Outfit recommendation and conversational styling
 
-> **To be Updated**
+| ID | Requirement | Target | Iteration 1 status |
+|---|---|---|---|
+| NFR-O1 | **Wardrobe grounding** | Every garment presented as owned must reference a saved wardrobe item. The system must not fabricate unregistered garments. | Planned; to be validated after recommendation integration. |
+| NFR-O2 | **Constraint preservation** | Explicitly locked garments must remain unchanged until the user unlocks or replaces them. Requests targeting one outfit slot should not unnecessarily modify other slots. | Planned; multi-turn testing pending. |
+| NFR-O3 | **Conversation continuity** | The latest outfit, fixed garments, and relevant constraints must remain available throughout an active refinement session. | Session-state management is planned. |
+| NFR-O4 | **Response latency** | A normal outfit recommendation or refinement request should complete within 10 seconds under stable network conditions. | Not yet benchmarked. |
+| NFR-O5 | **Recoverable failures** | Failed recommendation requests must preserve the last valid outfit and active constraints, allowing the user to retry. | Failure handling is planned. |
+| NFR-O6 | **Preference consistency** | Saved fit, style, and body-profile settings should be applied consistently unless overridden by an explicit request. | To be validated during recommendation integration. |
+| NFR-O7 | **Purchase restraint** | Outfit recommendations must remain usable without purchasing new items. Product suggestions should appear only for meaningful wardrobe gaps. | To be validated with wardrobe-gap scenarios. |
+
 
 ---
 
@@ -234,6 +300,41 @@ The wireframe shows garment capture, review, analysis and saving. Red branches s
 | **4 Photo confirmation** | Shows the photo and measurement summary. | 다시 촬영 and 분석하기. | While analyzing, duplicate analysis is disabled. Failure keeps the photo and shows a retry or retake message. | 분석하기 → progress, then editor on success. |
 | **5 Garment editor** | Edits basic information, optional details, measurements and notes. | Name, category, colors, applicable details, positive cm values, notes. | Invalid values prevent saving. Category changes clear measurements; subtype changes remove inapplicable fields. Saving disables duplicate submissions. | 옷장에 추가 or 저장하기 → wardrobe after success. |
 
-### 6.3 Other screens
+### 6.3 Outfit recommendation and conversational styling
 
-> **To be Updated:** wireframes for home and outfit editing.
+The main styling interface allows users to receive outfit recommendations from their registered wardrobe, refine outfits through natural-language conversation, and manage styling preferences.
+
+The primary navigation includes Today's Outfit, AI, Wardrobe, and My Style.
+
+#### Screen descriptions
+
+| Screen | What it does | Allowed inputs | Not allowed / failure handling | What happens on click |
+|---|---|---|---|---|
+| **1 Today's Outfit** | Displays a recommended outfit composed of registered wardrobe items, together with available weather or occasion context and a styling explanation. | Select a garment, request another outfit, lock an item, open AI refinement, or confirm an outfit. | If the wardrobe cannot satisfy the request, the system explains the limitation. Failed requests preserve the previous valid outfit. | Garment → item details. Refine → AI conversation. Confirm → select the current outfit for the session. |
+| **2 AI Conversation** | Lets users modify their current outfit through natural-language instructions while preserving the latest outfit and relevant constraints. | Enter text, select quick actions, request garment replacements, lock or unlock items. | Locked garments cannot be replaced without explicit permission. Impossible or conflicting requests display an explanation. | Send → revised outfit. Lock/unlock → update active constraints. |
+| **3 Refined Outfit** | Displays the updated garment combination and explains which items changed. | Accept the revised outfit or continue editing. | Unknown garment IDs, invalid combinations, and unauthorized changes to locked items cannot be accepted. | Confirm → select revised outfit. Continue → AI conversation. |
+| **4 My Style** | Displays saved preferences, including preferred fits, styles, colors, and body-aware styling options. | Edit preferences, save changes, enable or disable body-aware styling. | A body profile is optional. Missing body measurements must not block wardrobe-based recommendations. | Save → update preferences. Body profile → saved profile or body-analysis flow. |
+| **5 Product Suggestion** | Displays optional product recommendations when a meaningful wardrobe gap is identified. | View a recommendation or dismiss it. | External products must not be presented as garments already owned. Purchasing is never required. | View → product details when supported. Dismiss → return to styling. |
+
+#### Outfit recommendation flow
+
+1. The user opens Today's Outfit and requests a wardrobe-based recommendation.
+2. StyleMate selects suitable garments from the user's saved wardrobe using available context and preferences.
+3. The user reviews the suggested outfit and may confirm it or request changes.
+4. If the user opens AI Conversation, the current outfit and explicit constraints are preserved.
+5. The user may request changes such as "Make it more casual," "Change only the shoes," or "Keep these jeans."
+6. StyleMate revises only the permitted parts of the outfit and validates the result against registered wardrobe items.
+7. The user may accept the revised outfit or continue refining it.
+
+If a request cannot be satisfied, the system keeps the last valid outfit and explains the limitation instead of inventing a garment or silently changing a locked item.
+
+#### Failure handling
+
+| Scenario | Expected behavior |
+|---|---|
+| Insufficient wardrobe items | Explain which garment categories are missing instead of generating an invalid outfit. |
+| Conflict with a locked garment | Preserve the locked garment and explain the conflicting request. |
+| Network or recommendation failure | Keep the latest valid outfit and active constraints; provide a retry option. |
+| Missing body profile | Continue outfit recommendation using wardrobe items and other available preferences. |
+| Unavailable product recommendation | Keep wardrobe-based outfit recommendation usable without requiring a purchase. |
+
