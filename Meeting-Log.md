@@ -90,3 +90,35 @@
 ---
 
 <br>
+
+# 2026.10.12
+
+**Participants:** Hyeon U Jeong, Dongkun Moon, Kihwan Kim, Juhyeon Choi
+
+**Recommendation Algorithm and Dataset**
+- Dataset: 
+- Algorithm: use self-attention model
+
+**cf) find other dataset**
+- From Musinsa, KREAM, etc.
+- Not essential, just for improving recommendation quality.
+
+**Personalization through LLM chatting**
+- Use GEMINI API KEY for natural-language conversation, receive recommendation request via formal prompt
+- Or we can use other LLM models to save tokens
+
+**Design DB Schema and Onboarding UI**
+- Finalize DB Schema of 3 tables(user, clothes, outfit)
+- Implement total user flow UI and test
+
+**Next Feature**
+- Clothes(not in my wardrobe) recommendation
+- Clothing preview system
+- Image preprocessing(remove backgrounds, ...) when saving clothes
+
+### Action Items
+- [ ] Test Recommandation system works
+- [ ] Find other dataset for model training
+- [ ] Implement total user flow(login ~ recommendation) and finalize db schema
+- [ ] Implement total UI
+- [ ] Find other LLM models for chatting
