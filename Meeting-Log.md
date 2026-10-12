@@ -84,3 +84,9 @@
 - [ ] Download and review the K-Fashion dataset
 - [ ] Meet early next week to finalize the recommendation approach
 - [ ] Add the models used and their rationale to the Design Documentation
+
+<br>
+
+---
+
+<br>
