@@ -7,6 +7,7 @@
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page: abstract, customer, competitive landscape, and the body analysis requirements (P9, P10): user stories, non-functional requirements, wireframe. |
 | 0.2 | 2026-10-07 | Hyeon U Jeong | Added the wardrobe requirements: capture and measurement, analysis, editing, persistence, and screen flows with failure handling. |
 | 0.3 | 2026-10-09 | Juhyeon Choi | Added outfit recommendation, conversational refinement, constraint preservation, style-profile, and product-recommendation requirements, including user stories, non-functional requirements, and interface specifications. |
+| 0.4 | 2026-10-16 | Hyeon U Jeong | Added login, account isolation, manual guest-data import, style-profile editing and eight-step onboarding requirements and screen flows; updated existing body/profile and wardrobe descriptions for the implemented integration (PR #26). |
 
 ---
 
@@ -63,13 +64,13 @@ StyleMate needs the user's body measurements to recommend clothes that fit. Inst
 
 | # | Acceptance criterion |
 |---|---|
-| B1-1 | **Given** I open the app for the first time, **when** the body-analysis flow starts, **then** a capture guide explains how to take the photos: underwear or tight clothing, A-pose, full body in frame, phone at waist height, plain background. |
+| B1-1 | **Given** I choose body analysis during onboarding or later from My Profile, **when** the capture guide or photo input screen opens, **then** instructions explain how to take the photos: underwear or tight clothing, A-pose, full body in frame, phone at waist height, plain background. |
 | B1-2 | **Given** I am on the photo input screen, **when** I add a photo with 카메라 or 앨범, **then** I see its preview, and 분석하기 stays disabled until both a front and a side photo are added. |
 | B1-3 | **Given** both photos are added, **when** my height is empty or outside 100–220 cm, **then** 분석하기 stays disabled and the height field shows the allowed range. Weight (30–200 kg) and gender are optional. |
 | B1-4 | **Given** valid photos and height, **when** I tap 분석하기, **then** I see a progress screen and then the results. |
 | B1-5 | **Given** a photo with no person, several people, a cut-off body, the wrong view, or an upside-down or sideways image, **when** I tap 분석하기, **then** I return to the input screen with a specific retake hint, and my photos are kept so I can replace only the wrong one. |
 | B1-6 | **Given** I pick a file the app cannot read, **when** it fails to load, **then** a message asks me to choose another photo and my previous photo stays. |
-| B1-7 | **Given** I do not want to analyse now, **when** I tap 건너뛰기 on the capture guide, **then** I enter the main app and can start the analysis later from My Profile. |
+| B1-7 | **Given** I do not want to analyse during onboarding, **when** I tap the upper-right 건너뛰기 on the body-input step, **then** I continue to wardrobe setup without a body profile and can start analysis later from My Profile. |
 
 #### US-B2 · Review and correct my measurements
 
@@ -82,8 +83,8 @@ StyleMate needs the user's body measurements to recommend clothes that fit. Inst
 | B2-3 | **Given** the results screen, **when** I open 전체 치수 보기, **then** all measurements are listed by group, and tapping a row opens the same editor. |
 | B2-4 | **Given** I wore loose clothing in the photos, **when** the results open, **then** a warning names the affected measurements and suggests retaking in tight clothing. Results are still shown; I am never asked what I wore. |
 | B2-5 | **Given** I did not enter my weight, **when** the results open, **then** a note says circumferences become more accurate with it. |
-| B2-6 | **Given** the results screen, **when** I choose a preferred fit (slim / regular / loose) and styles, **then** I can select at most 3 styles; a 4th cannot be selected. |
-| B2-7 | **Given** I am done reviewing, **when** I tap 옷장 등록하고 시작하기, **then** the profile is confirmed and the main app opens. |
+| B2-6 | **Given** the separate body re-analysis results screen, **when** I choose a preferred fit (slim / regular / loose) and styles, **then** I can select at most 3 styles; a 4th cannot be selected. Onboarding collects fit/mood choices separately in Steps 2–3 (§4.4). |
+| B2-7 | **Given** I am done reviewing, **when** I confirm the measurements, **then** the profile is saved. 확인하고 계속하기 during onboarding moves to wardrobe setup (Step 6); 저장하기 during re-analysis returns to the main app. |
 
 #### US-B3 · Understand my body shape
 
@@ -102,9 +103,9 @@ StyleMate needs the user's body measurements to recommend clothes that fit. Inst
 
 | # | Acceptance criterion |
 |---|---|
-| B4-1 | **Given** I confirmed a profile, **when** I open the My Profile tab, **then** I see the same body figure and insights (read-only), all measurements, my basic information including the detected clothing, and a note that values are styling estimates, not medical measurements. |
-| B4-2 | **Given** My Profile, **when** I tap 체형 다시 분석하기, **then** the flow opens with my height, weight, gender and preferences pre-filled, and my old profile stays until I confirm the new one. |
-| B4-3 | **Given** My Profile, **when** I tap 체형 프로필 삭제 and confirm, **then** the profile is removed. |
+| B4-1 | **Given** I confirmed a profile, **when** I open 체형 밸런스 참고 from My Profile, **then** a separate body-details screen shows the same body figure and insights (read-only), all measurements, my basic information including the detected clothing, and a note that values are styling estimates, not medical measurements. |
+| B4-2 | **Given** the body-details screen opened from My Profile, **when** I tap 체형 다시 분석하기, **then** the flow opens with my height, weight, gender and preferences pre-filled, and my old profile stays until I confirm the new one. |
+| B4-3 | **Given** the body-details screen opened from My Profile, **when** I tap 체형 프로필 삭제 and confirm, **then** the body profile is removed while style preferences remain. |
 
 #### US-B5 · Keep my body photos private
 
@@ -120,7 +121,7 @@ StyleMate needs the user's body measurements to recommend clothes that fit. Inst
 
 The wardrobe lets users photograph their clothes, estimate garment measurements without a reference object, review the suggested information, and save the item for later use.
 
-Iteration 1 supports garment capture, measurement, analysis, editing and browsing. A body profile is not required to use the wardrobe. The current prototype has no account-based separation: devices connected to the same backend share its saved wardrobe.
+The wardrobe supports garment capture, measurement, analysis, editing and browsing without requiring a body profile. Guests save their wardrobe on the device; signed-in users access only their own account records on the backend. Login does not upload guest records automatically; manual import is specified in §4.4.
 
 #### US-W1 · Measure a garment without a reference object
 
@@ -233,6 +234,86 @@ StyleMate builds outfit recommendations using clothing items registered in the u
 
 ---
 
+### 4.4 Login and onboarding — Hyeon U Jeong
+
+Users can start StyleMate without an account, record their preferences and clothes on the device, and sign in later if they want to keep data in an account. This section describes the implemented login/onboarding flow after PR #26. Garment capture and body-measurement requirements remain in their respective sections, with the integrated account and onboarding behavior specified here.
+
+#### US-L1 · Create an account and sign in
+
+*As a user, I want to create an account with an app-specific ID and password, so that I can access my own saved information.*
+
+| # | Acceptance criterion |
+|---|---|
+| L1-1 | **Given** My Profile or the onboarding welcome screen, **when** I select 로그인, **then** a dialog provides ID, masked password, login, close, and a 회원가입 link. |
+| L1-2 | **Given** the registration screen, **when** I provide a unique ID of 4–20 lowercase English letters, digits or underscores, a password of 8–64 characters and matching confirmation, **then** registration signs me in and returns me to My Profile. No name, email or phone number is required. |
+| L1-3 | **Given** invalid credentials or registration input, **when** I submit, **then** I receive an actionable error and can correct my input. Unknown IDs and wrong passwords use the same login error. Submission is disabled while a request is running. |
+
+Social login, password recovery and account deletion are outside this feature.
+
+#### US-L2 · Keep and end my login
+
+*As a user, I want to remain signed in after reopening the app and be able to log out, so that I control when my account is used.*
+
+| # | Acceptance criterion |
+|---|---|
+| L2-1 | **Given** a valid saved login, **when** I reopen the app, **then** my account is restored without entering the password again. Login expires 30 days after issuance; ordinary use does not extend that period. |
+| L2-2 | **Given** an expired or revoked login, **when** the app checks it or an account request is rejected, **then** account screens are cleared and the app returns to guest data with a re-login notice. A temporary connection failure alone does not log me out. |
+| L2-3 | **Given** I select 로그아웃, **when** the server confirms it, **then** this login ends and guest data is shown. If logout fails because of connectivity, I remain signed in and can retry. Other devices' logins are not ended. |
+
+#### US-L3 · Keep guest and account data separate
+
+*As a user, I want to use the app before registration without mixing my device data with another account's records.*
+
+| # | Acceptance criterion |
+|---|---|
+| L3-1 | **Given** I am a guest, **when** I save preferences, reviewed body measurements, garments or outfits, **then** they remain on this device after restarting the app. The app explains that uninstalling or clearing app data can remove them. |
+| L3-2 | **Given** I sign in, sign out or switch accounts, **when** the active identity changes, **then** the displayed records belong to that identity. Login alone does not upload or replace guest records. |
+| L3-3 | **Given** an offline device, **when** I open locally available guest information or cached account profile/wardrobe metadata, **then** it can still be displayed. Login, new AI analysis and account saves require a server connection; account photos and saved outfits are not fully available offline. |
+
+#### US-L4 · Bring device data into my account
+
+*As a signed-in user, I want to choose when to import this device's information and whether to replace conflicts, so that existing account data is not overwritten unexpectedly.*
+
+| # | Acceptance criterion |
+|---|---|
+| L4-1 | **Given** I am signed in, **when** I tap the import icon beside 마이프로필, **then** a dialog shows the total and profile/garment/outfit counts with 취소 and 가져오기. It does not open automatically on login, registration or app restart. |
+| L4-2 | **Given** a matching record already exists, **when** I review conflicts, **then** the account value is kept unless I explicitly select replacement. Names alone do not make two garments the same record. |
+| L4-3 | **Given** an import is interrupted or a response is lost, **when** I retry, **then** confirmed records are not duplicated and unfinished records can be retried. Garment/outfit relationships and guest originals are retained. If an account record changes after review, I must review it again. |
+
+This is an explicit copy into the account, not continuous synchronization between devices and guest storage.
+
+#### US-L5 · Edit my style and open body details
+
+*As a user, I want my fit, mood and color choices together in My Profile, so that I can update my preferences even without a body analysis.*
+
+| # | Acceptance criterion |
+|---|---|
+| L5-1 | **Given** My Profile, **when** I toggle fit or mood choices, **then** the change is saved directly. Multiple choices are allowed; an empty confirmed fit selection uses regular. A failed account save restores the previous choice. |
+| L5-2 | **Given** a new profile, **when** I open favorite colors, **then** the list starts empty. I can explicitly save up to eight distinct colors; leaving with the back arrow discards edits. |
+| L5-3 | **Given** the 체형 밸런스 참고 card, **when** I open it, **then** a separate screen shows the existing measurements, or offers analysis if none exist. Deleting body information does not delete style preferences. |
+
+These requirements cover preference storage and editing. Recommendation behavior and conversational styling remain in §4.3.
+
+#### US-N1 · Start with optional onboarding
+
+*As a new user, I want a short setup that I can skip, so that I can enter the app before completing every profile and wardrobe detail.*
+
+| # | Acceptance criterion |
+|---|---|
+| N1-1 | **Given** incomplete onboarding, **when** I start the app, **then** I see welcome, fit, mood, optional body input/results, wardrobe setup/registration and completion in an eight-step flow. The shared header has one skip action at the upper right. |
+| N1-2 | **Given** the fit step, **when** it first opens, **then** nothing is selected and every choice can be deselected. Continuing with no selection confirms regular. Skipping body analysis also skips its result screen. |
+| N1-3 | **Given** wardrobe setup, **when** I add clothes, **then** the app shows top, bottom and shoe counts in equal-width columns with visual dividers. Two tops, two bottoms and one pair of shoes are suggestions, not completion requirements. Registration repeats through Step 7 and returns to Step 6. |
+
+#### US-N2 · Resume and finish setup
+
+*As a user, I want to continue an interrupted setup and finish without logging in, so that partial setup does not block use of the app.*
+
+| # | Acceptance criterion |
+|---|---|
+| N2-1 | **Given** I close the app partway through setup, **when** I reopen it, **then** the last saved step, selections, numeric body input, analysis result and garment-editor draft can be restored. Body photos must be selected again; a missing temporary capture requires retaking the photo. |
+| N2-2 | **Given** I skip every optional input, **when** I finish, **then** the app opens normally and does not force onboarding again. Entering outfit recommendations without body information shows the existing analysis-required guidance. |
+| N2-3 | **Given** the completion screen, **when** I continue as a guest or choose login/registration, **then** local information is retained and login stays optional. Shoes can be registered, while the existing outfit combination remains top/bottom with optional outerwear. |
+
 ## 5. Non-functional Requirements
 
 ### 5.1 Body analysis
@@ -255,7 +336,7 @@ StyleMate builds outfit recommendations using clothing items registered in the u
 | NFR-W2 | **Reviewable measurements** | Let users inspect points and correct values before saving. | Automatic and manual point selection, editable cm values and measurement-source data are implemented. Accuracy against tape measurements has not been established. |
 | NFR-W3 | **Recoverable failures** | A failed analysis or save must not silently appear successful or unnecessarily discard the current input. | Progress and error states are shown; photos or edited values remain available for retry. |
 | NFR-W4 | **Consistent interaction** | Use the same typography, spacing, cards and primary actions as body analysis. | The wardrobe reuses the shared theme and screen components. |
-| NFR-W5 | **Controlled image and credential handling** | Keep AI credentials on the backend and define how garment photos are processed and retained. | Preview frames are sent to the backend for point detection. The confirmed photo is sent to Gemini on analysis and stored on the server after successful analysis. Metadata is removed from the stored photo. User-specific access control is not implemented. |
+| NFR-W5 | **Controlled image and credential handling** | Keep AI credentials on the backend and define how garment photos are processed and retained. | Preview frames are sent to the backend for point detection. The confirmed photo is sent to Gemini on analysis. Guest drafts/photos are stored on the device; signed-in analysis stores an owner-linked draft and normalized photo on the server. Account records and photos require the owner's valid login. Metadata is removed from server-stored photos. |
 
 ### 5.3 Outfit recommendation and conversational styling
 
@@ -272,19 +353,33 @@ StyleMate builds outfit recommendations using clothing items registered in the u
 
 ---
 
+### 5.4 Login and onboarding
+
+| ID | Requirement | Target | Current status |
+|---|---|---|---|
+| NFR-L1 | **Account isolation** | Only the authenticated owner can read or modify account data; identity changes must clear previous screen state. | Owner-filtered APIs and account-scoped storage/ViewModels implemented; foreign records are hidden. |
+| NFR-L2 | **Credential handling** | Do not persist plaintext passwords or return password hashes to the app. Protect the persisted login credential. | Django password hashing, server token hashes and Android Keystore encryption implemented. |
+| NFR-L3 | **Bounded authentication attempts** | Limit repeated failures without exposing whether an ID exists. | Five failures within five minutes lock the ID for five minutes; login/registration share 20 requests per IP per minute. |
+| NFR-L4 | **Recoverable storage and network failures** | Preserve existing local files and user input on failure; avoid duplicate imports. | Atomic local file replacement, explicit errors, item-level import retry records and version checks implemented. |
+| NFR-L5 | **Consistent data retrieval** | A large account must not fail simply because its whole list exceeds one response limit. | Bounded paginated lists; replace the wardrobe cache only after every page succeeds. |
+| NFR-N1 | **Optional and resumable setup** | Setup completion is independent of body analysis, garment targets and account registration. | Separate local progress/completion state and reusable body/wardrobe screens implemented. |
+| NFR-N2 | **Consistent interaction** | Reuse the shared cream/terracotta theme, typography and header; avoid duplicate skip actions. | Shared components, one upper-right skip action and the approved Step 6 count layout implemented. |
+
 ## 6. User Interface Requirements
 
 ### 6.1 Body analysis
 
 ![Body analysis wireframe](images/body-analysis-wireframe.png)
 
+This wireframe illustrates the body-analysis subflow. The integrated eight-step onboarding and current My Profile layout are shown in §6.4; body analysis is optional during onboarding.
+
 | Screen | What it does | Allowed inputs | Not allowed / failure handling | What happens on click |
 |---|---|---|---|---|
 | **1 Capture guide** | Shows how to take the photos (front and side figures, 5 rules, privacy note). | 사진 찍으러 가기, 건너뛰기 | — | 사진 찍으러 가기 → photo input. 건너뛰기 → main app (profile can be created later). |
 | **2 Photo input** | Collects front and side photos, height, weight and gender. Says tight clothing gives the best result. | Photos from 카메라 or 앨범; height 100–220 cm; weight 30–200 kg (optional); gender 여성 / 남성 / 선택 안 함 | 분석하기 disabled without both photos and a valid height. Out-of-range values are shown in red. An unreadable photo shows a banner and keeps the previous photo (2a). | 분석하기 → analyzing. ← → capture guide. ✕ on a photo removes it. |
 | **3 Analyzing** | Progress indicator while the server analyses the photos. | — | Rejected photo → back to input with a specific hint (2b). No connection or server error → back to input with a retry message. | — |
-| **4 Results (AI가 추정한 체형)** | Body figure with 5 pinned values, tappable body parts, warnings, insight cards, full list, fit and style preferences. | Tap a body part or chip; 수정 (5–250 cm); 전체 치수 보기; fit (one of 3); styles (at most 3) | A 4th style chip is disabled. An edit outside 5–250 cm cannot be saved. | Body part → detail card (4a). 수정 → edit dialog. 다시 찍기 or ← → photo input. 옷장 등록하고 시작하기 → main app, My Profile. |
-| **5 My Profile** | The confirmed profile: figure, insights, full list, basic info, disclaimer. | 체형 다시 분석하기, 체형 프로필 삭제 | Delete asks for confirmation first. | 체형 다시 분석하기 → flow with values pre-filled. 체형 프로필 삭제 → confirm → profile removed. |
+| **4 Results (AI가 추정한 체형)** | Body figure with 5 pinned values, tappable body parts, warnings, insight cards and full measurements. Re-analysis also shows the existing fit/style controls. | Tap a body part; 수정 (5–250 cm); 전체 치수 보기. Outside onboarding: one of 3 fits and at most 3 styles. | An edit outside 5–250 cm cannot be saved. Onboarding uses the separate fit/mood steps. | Body part → detail card (4a). 수정 → edit dialog. 다시 찍기 or ← → photo input. 확인하고 계속하기 → onboarding Step 6; 저장하기 after re-analysis → main app. |
+| **5 My Profile / body details** | My Profile shows account controls and style preferences; 체형 밸런스 참고 opens the separate confirmed body profile, insights, measurements, basic information and disclaimer. | Open body details; 체형 다시 분석하기; 체형 프로필 삭제. | Delete asks for confirmation first and retains style preferences. | Body card → details. Re-analysis → flow with values pre-filled. Delete → confirm → body profile removed. |
 
 ### 6.2 Wardrobe
 
@@ -338,3 +433,24 @@ If a request cannot be satisfied, the system keeps the last valid outfit and exp
 | Missing body profile | Continue outfit recommendation using wardrobe items and other available preferences. |
 | Unavailable product recommendation | Keep wardrobe-based outfit recommendation usable without requiring a purchase. |
 
+### 6.4 Login and onboarding
+
+The following screen flows show the normal actions and recovery paths. Red branches name the failure trigger and the next recovery action.
+
+![Login, profile and import screens](images/login-account-flow.png)
+
+![Device data import and conflict recovery](images/login-import-flow.png)
+
+![Eight-step onboarding screens](images/login-onboarding-flow.png)
+
+| Screen | What it does | Allowed inputs | Not allowed / failure handling | What happens on click |
+|---|---|---|---|---|
+| **My Profile** | Shows login/account controls, fit/mood choices, favorite colors and the body-details entry. | Login/logout; fit and mood toggles; color editor; body details; manual import while signed in. | Guest data warning; account save failure restores the previous selection. | Login → dialog; colors/body → separate screen; import icon → confirmation. |
+| **Login dialog** | Accepts ID/password and links to registration. | ID, password, visibility toggle, close, login, registration. | Wrong credentials retain the dialog and show one common error. Requests and links are disabled while busy; a rate-limit countdown blocks resubmission. | Login success → My Profile; 회원가입 → registration. |
+| **Registration** | Collects only ID, password and confirmation. | Required credentials, password visibility, back, register. | ID/password rules, mismatch, duplicate ID and connectivity failures are shown without discarding the form. | Success → signed-in My Profile; back → login. |
+| **Import confirmation / conflicts** | Shows candidate counts, then replacement choices when needed. | 취소, 가져오기; explicit replacement checkboxes. | Changed account versions require re-review. Partial failures keep unfinished items retryable; closing a loading dialog prevents a late reopening. | Confirm → review/import → result; retry → unfinished imports or profile refresh. |
+| **1 Welcome** | Introduces StyleMate. | 시작하기, login link, upper-right skip. | Starting does not require an account. | Start → 2; login → dialog; skip → main app. |
+| **2 Fit / 3 Mood** | Collects multiple preferences. | Toggle choices, next, back, upper-right skip. | Fit starts unselected; continue with no fit → regular. | Continue → next step; back preserves the saved draft. |
+| **4 Body input / 5 Results** | Reuses the body-photo input and editable measurement results. | Front/side photos, height, optional weight/gender; review/edit; skip. | Analysis needs both photos and valid inputs. Invalid photos/server failures keep input for retry. Analysis in progress prevents duplicate requests and navigation. | Analyze → 5; confirm → 6; skip body → 6. Body measurement details remain in §6.1. |
+| **6 Wardrobe setup / 7 Registration** | Shows category counts and repeats garment registration. | Add top/bottom/shoes, edit a registered item, next, back, skip; existing garment editor actions. | Targets are optional. Registration failures preserve drafts; no separate lower skip action. | Add/edit → 7; save/cancel → 6; next/skip → 8. Capture/measurement details remain in §6.2. |
+| **8 Completion** | Summarizes style and registered garments. | First outfit entry, optional login/registration, back. | Missing body information leads to the existing guidance after entering the main app. | Continue → main app; login → complete local onboarding, then authentication. |

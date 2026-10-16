@@ -7,6 +7,7 @@
 | 0.1 | 2026-10-06 | Dongkun Moon | Created the page: overall system architecture, and the body analysis design (P9, P10): architecture, external libraries, decisions, API, data structures and algorithms. |
 | 0.1 | 2026-10-06 | KiHwan Kim | Added contents about the GitOps deployment infrastructure: GitHub Actions, GHCR, Argo CD, k3s, and namespace configuration (P6, P7, P15). |
 | 0.2 | 2026-10-07 | Hyeon U Jeong | Added the wardrobe architecture, API contract, data model and measurement pipeline; moved Design Patterns to section 4. |
+| 0.3 | 2026-10-16 | Hyeon U Jeong | Added login/onboarding architecture, authentication/session APIs, User/token/limit models, account ownership, local storage and manual imports; aligned existing storage/API descriptions with PR #26 and moved Design Patterns to section 5. |
 
 ---
 
@@ -56,6 +57,8 @@ flowchart LR
 | MySQL | implemented for the wardrobe | Garment attributes, measurements, memos and photo paths. |
 | Image storage | server file storage | S3-compatible object storage is planned. |
 | Outfit recommendation, conversational editing, product recommendation | planned | Will read body measurements and wardrobe items through the APIs above. |
+
+**Login/onboarding integration (PR #26):** app-specific ID/password authentication, optional eight-step onboarding, style-profile editing and explicit guest imports are implemented. MySQL now also stores User, AuthToken and AuthRateLimit records and account-owned garments/outfits. Guest data stays in app-private device storage. See §1.6 and §4.
 
 **Deployment:**  
 The current repository defines one GitOps deployment path for the backend:
@@ -234,6 +237,65 @@ flowchart LR
 
 ---
 
+### 1.6 Login and onboarding — Hyeon U Jeong
+
+Authentication is part of the existing Android/Django system. Compose screens observe account-aware ViewModels; repositories use the same backend and separate device storage by guest/account identity. Onboarding reuses the body-analysis and wardrobe flows instead of introducing another service or database.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"},"flowchart":{"curve":"stepAfter"}}}%%
+flowchart TB
+    UI["Auth screens / My Profile<br/>OnboardingRoute"]
+    VM["AuthViewModel<br/>BodyProfileViewModel<br/>GuestImportViewModel"]
+    AUTH["AuthRepository<br/>AccountAccess"]
+    IMPORT["GuestImportRepository"]
+    LOCAL["LocalUserStore<br/>guest / account scope"]
+    KEY["KeystoreSessionStore<br/>encrypted session"]
+    UI --> VM
+    VM --> AUTH
+    VM --> IMPORT
+    VM --> LOCAL
+    IMPORT --> LOCAL
+    IMPORT -->|"account-bound requests"| AUTH
+    AUTH --> KEY
+    API["users: authentication / profile / import<br/>wardrobe and outfits: protected account APIs"]
+    ANALYSIS["Existing body / garment analysis<br/>reused during optional onboarding"]
+    DB[("MySQL<br/>User / AuthToken / AuthRateLimit<br/>Garment / Outfit / OutfitItem")]
+    FILES[("Server garment photos")]
+    DEVICE[("App-private snapshot and garment photos")]
+  AUTH -->|"Bearer token"| API
+  VM --> ANALYSIS
+  API -->|"owner-scoped access"| DB
+  API --> FILES
+  LOCAL --> DEVICE
+  classDef default fill:#333333,stroke:#FFFFFF,color:#FFFFFF
+  linkStyle default stroke:#FFFFFF,color:#FFFFFF
+```
+
+[Diagram image](images/login-architecture.png)
+
+#### External libraries and services
+
+| Component | Purpose |
+|---|---|
+| Jetpack Compose, Lifecycle ViewModel and StateFlow | Render profile/authentication/onboarding state and bind it to the current identity. |
+| OkHttp and Kotlin coroutines | Execute account API requests, propagate failures and cancel stale work. |
+| Android Keystore, AES-GCM and AtomicFile | Encrypt and atomically store the login session outside backup/device transfer. |
+| Django authentication primitives and ORM | Hash/check passwords, model owners/tokens, and perform transactional updates. |
+| MySQL and existing server photo storage | Persist accounts, tokens, garment/outfit ownership and imported photos. |
+
+Body analysis, garment landmarks and Gemini analysis retain their existing roles. This feature does not add a separate authentication service or change their algorithms.
+
+#### Architectural decisions
+
+| Decision | Rationale |
+|---|---|
+| **Optional account from the start** | Users can complete or skip onboarding and save guest data without registration. |
+| **One guest/account snapshot store** | `LocalUserStore` holds the existing local data model in separate directories. No parallel legacy database or migration-only compatibility layer was added. |
+| **DB-backed opaque Bearer tokens** | The existing Django/MySQL stack supports expiration, per-token logout and shared validation without adding another session service. |
+| **Account-bound request handles** | Each `AccountAccess` is tied to the session that created it. An old request cannot overwrite or invalidate a newer login. |
+| **Explicit imports** | Login loads account data. Copying guest records requires a separate user action and conflict choice, avoiding unexpected uploads on another device. |
+| **Reuse body/wardrobe UI** | Optional setup uses the existing analyzers, editor and capture flow while keeping independent onboarding completion state. |
+
 ## 2. Design Details (body analysis)
 
 ### 2.1 API
@@ -329,7 +391,7 @@ classDiagram
 - **`MeasurementType`**: 16 values with a group (length / circumference), a Korean label and a base confidence. The server uses the same keys (`shoulder_width`, `chest`, …).
 - **`Confidence`**: `high` / `medium` / `low`. It is lowered for measurements under a detected loose garment and for low landmark visibility. *Iteration 1 only shows it in the UI; it will stay internal later.*
 - **Server types** (`body_analysis/types.py`) mirror these: `AnalysisInput`, `Measurement`, `AnalysisResult`, `ClothingAssessment`, `AnalysisError` (code → Korean hint).
-- **Storage:** the confirmed `BodyProfile` is the structure handed to the backend and storage integration. Its database model is owned by that component.
+- **Storage:** confirmed body data is persisted through `LocalBodyProfileStore` / `LocalUserStore`. Guests keep it on the device; signed-in saves also update `User.body_profile`. Fit/mood/color preferences are stored separately from body data, and onboarding completion does not require a body profile (§4.4–§4.7).
 
 ### 2.3 Measurement pipeline (algorithm)
 
@@ -400,16 +462,17 @@ All routes are under `/api/wardrobe/`.
 | Method and route | Input | Result |
 |---|---|---|
 | `POST landmarks/?garment={type}` | Raw JPEG / PNG / WebP, ≤1 MiB and ≤1 million pixels | Model identifier, garment type, normalized points, suggested measurement paths and processing time |
-| `POST analyze/` | Raw JPEG / PNG / WebP, ≤5 MiB and ≤12 million pixels | Creates an analysis draft; returns `id`, `model`, `attributes` |
+| `POST analyze-preview/` | Guest raw JPEG / PNG / WebP, ≤5 MiB and ≤12 million pixels | Returns analysis attributes/details without creating a server draft; the app stores the guest draft/photo locally |
+| `POST analyze/` | Owner Bearer token; raw JPEG / PNG / WebP, ≤5 MiB and ≤12 million pixels | Creates an owner-linked analysis draft; returns `id`, `model`, `attributes` |
 | `GET options/` | — | Allowed codes, Korean labels, color palette and measurement definitions |
-| `GET items/` | — | Saved items, newest first |
+| `GET items/` | Owner Bearer token; optional `after` cursor | Owner's saved items, newest first, with `next` pagination (§4.5) |
 | `GET items/{id}/` | Garment UUID | Current garment record, including a draft when its ID is known |
 | `PUT items/{id}/` | JSON: `attributes`, `dimensions`, `notes`; ≤16 KiB | Replaces the editable values and marks the same record as saved |
 | `GET items/{id}/image/` | Saved garment UUID | Stored JPEG |
 
 Image requests use raw image bytes, not multipart forms. Invalid input, rejected photos, busy services, missing configuration and timeouts produce error responses that the app maps to messages.
 
-`options/` and `landmarks/` do not require MySQL. Analysis and persistence do, because successful analysis creates a draft. Authentication and ownership checks are not implemented.
+`options/`, `landmarks/` and guest `analyze-preview/` do not require MySQL. `analyze/`, item reads/updates and stored-photo reads require a valid Bearer token and an owner-scoped database record. Missing/expired credentials return `401`; a foreign item ID returns `404`. Guest wardrobe reads/saves use `LocalUserStore` instead of the account persistence API.
 
 ### 3.2 Key data structures
 
@@ -534,6 +597,7 @@ Django stores one garment per row in `wardrobe_garment`.
 | Column | Type | Purpose |
 |---|---|---|
 | `id` | UUID, primary key | Stable garment identifier |
+| `user_id` | Required foreign key to User | Owning account; item and photo APIs enforce this scope |
 | `image` | FileField | Relative JPEG path |
 | `attributes` | JSON | Current garment attributes |
 | `dimensions` | JSON, nullable | Measurements and their sources |
@@ -599,18 +663,322 @@ HRNet is used without additional training or fine-tuning. It predicts landmark l
 
 | Decision | Implementation |
 |---|---|
-| **Draft before confirmation** | Successful analysis stores a normalized JPEG and a row with `saved=false`. Only `saved=true` rows appear in the wardrobe. |
-| **Update the same record** | Confirmation and later edits use `PUT` with the existing UUID. Repeating a save does not create another garment. Repeating analysis can create another draft. |
+| **Draft before confirmation** | Signed-in analysis stores a normalized JPEG and an owner-linked row with `saved=false`; guest preview analysis creates its draft/photo only in local storage. Only confirmed `saved=true` records appear in the active wardrobe. |
+| **Update the same record** | Account confirmation and edits use authenticated `PUT` with the existing UUID; guests update the same UUID locally. Repeating a save does not create another garment. Repeating analysis can create another draft. |
 | **Keep image handling explicit** | EXIF orientation is applied, metadata is removed, and the image is stored as a JPEG with a maximum long edge of 1536 pixels. |
 | **Bound preview work** | The app allows one in-flight landmark request and discards results older than 1.2 seconds or inconsistent with the current camera pose. |
 | **Bound server inference** | Landmark detection and Gemini analysis share one process-local semaphore. A busy process returns `429` instead of accumulating requests. The ONNX session is loaded lazily and reused. |
 | **Bundle the model reproducibly** | The Docker build downloads pinned source and weights, verifies checksums, exports ONNX and includes the model, manifest and license in the final image. PyTorch is used only during the build. |
 | **Keep secrets on the backend** | Gemini and MySQL credentials come from backend environment configuration. They are not embedded in the Android app. |
 
-Abandoned drafts are not automatically expired or deleted. The current implementation also has no user ownership, garment deletion or concurrent-edit conflict resolution. Photo storage must persist independently of disposable application containers.
+Abandoned drafts are not automatically expired or deleted. User ownership is enforced for account records and stored photos. Manual guest imports use version checks to detect changes after review (§4.6); ordinary garment edits do not provide general version-based conflict resolution, and garment deletion remains outside this feature. Server photo storage must persist independently of disposable application containers.
 
 ---
 
-## 4. Design Patterns
+## 4. Design Details (login and onboarding)
+
+This section documents the implemented account/guest integration, including session ownership, local storage, explicit imports and onboarding state. Body and garment analysis algorithms remain in §§2–3.
+
+### 4.1 Authentication and profile API
+
+Requests use JSON except garment-photo imports. Release builds keep cleartext traffic disabled; HTTP is enabled only in the debug manifest for local development. Protected routes require `Authorization: Bearer <token>`. Missing, expired, revoked or inactive-account credentials return `401`; another owner's detail ID returns `404`.
+
+| Method and route | Input | Result |
+|---|---|---|
+| `POST /api/auth/register/` | `username`, `password`, `password_confirmation` | `201`: token, expiry and public user data; registration also logs in. |
+| `POST /api/auth/login/` | `username`, `password` | `200`: token, expiry and public user data. |
+| `POST /api/auth/logout/` | Current Bearer token | `204`: revoke only this token. |
+| `GET /api/users/me/` | Current Bearer token | `200`: public user data. |
+| `PATCH /api/users/me/` | Any subset of `body_profile`, `preferred_fits`, `preferred_styles`, `favorite_colors` | Update supplied profile fields and return public user data. Identity and password cannot be changed here. |
+
+- IDs accept lowercase ASCII letters, digits and underscores, 4–20 characters. Password input is 8–64 characters; confirmation must match. Passwords are hashed with Django's password facilities and never included in public user responses.
+- Authentication/profile JSON is limited to 8 KiB. Unknown fields, duplicate keys, non-finite numbers and invalid nested body fields are rejected.
+- Profile lists contain distinct allowed values: up to five fits, six moods and eight colors. Empty confirmed fits become `["regular"]`; empty moods/colors are valid. Colors are normalized to uppercase `#RRGGBB`.
+- `body_profile` is nullable and accepts `height_cm`, `weight_kg`, `gender`, `measurements`, `clothing`, and `reference`. Measurements use the existing 16 type codes, a positive finite cm value, optional confidence and a user-edited flag. Body photos are not stored in this field. The existing input screen accepts height 100–220 cm; profile API validation permits 100–230 cm.
+- Error codes include `INVALID_CREDENTIALS`, `USERNAME_TAKEN`, `PASSWORD_MISMATCH`, `INVALID_PROFILE` and `BODY_TOO_LARGE`. Unknown IDs and wrong passwords share `INVALID_CREDENTIALS`.
+
+### 4.2 Session lifecycle and request limits
+
+1. Generate a cryptographically random 256-bit token on successful registration/login. Return its URL-safe text once; store only its SHA-256 hash, owner and expiration on the server.
+2. Persist the app session in `noBackupFilesDir/auth-session.enc`, encrypted with an Android Keystore AES-256-GCM key. The session contains the token, expiry and cached public profile, not the password.
+3. Bind account requests to an `AccountAccess` for that session. Validate the token on every protected server request and apply owner filters.
+4. Restore the local session at app startup and check the profile on foreground entry. Local expiry or a protected `401` clears that session and switches to guest UI. Network/server failure alone keeps the session.
+5. Logout revokes the current server token before clearing the local session. A failed logout remains retryable. Other issued tokens remain valid until their own logout or expiration.
+
+Tokens expire 30 days after issuance; there is no sliding expiry or refresh-token endpoint. `AuthRateLimit` shares counters in the DB: five failed logins for an ID within five minutes block that ID for five minutes; registration/login requests share a 20-per-minute IP limit. A successful login clears that ID's failure counter. `429` responses provide `Retry-After` and `retry_after`.
+
+The IP limit uses `REMOTE_ADDR` and does not trust client-supplied forwarded headers. Proxy address handling must be checked in the deployment environment so unrelated users do not share one proxy-address limit.
+
+### 4.3 Key data structures
+
+Only principal members are shown. The diagrams distinguish interfaces and classes; nullable/secondary members are omitted from the structural view.
+
+#### Authentication and session ownership
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","fontFamily":"Arial","fontSize":"16px"}}}%%
+classDiagram
+  direction TB
+  class AuthViewModel {
+    +state: StateFlow~AuthUiState~
+    +submit(username, password, confirmation)
+    +refreshSession()
+    +logout()
+  }
+  class AuthRepository {
+    +status: StateFlow~AuthStatus~
+    +restore()
+    +authenticate(username, password, confirmation)
+    +verify()
+    +logout()
+    +account() AccountAccess
+  }
+  class AccountAccess {
+    +userId: String
+    +json(method, path, data) JSONObject
+    +list(path, key) JSONArray
+    +patchProfile(data)
+    +upload(path, metadata, image)
+  }
+  class AuthSessionStore {
+    <<interface>>
+    +read() String
+    +write(value)
+    +clear()
+  }
+  class KeystoreSessionStore {
+    +read() String
+    +write(value)
+    +clear()
+  }
+  class AuthSession {
+    +expiresAt: Instant
+    +user: AccountUser
+  }
+  class AccountUser {
+    +id: String
+    +username: String
+    +body: JSONObject
+    +style: StyleProfile
+  }
+  AuthViewModel --> AuthRepository
+  AuthRepository --> AuthSessionStore
+  AuthSessionStore <|.. KeystoreSessionStore
+  AuthRepository --> AuthSession
+  AuthRepository ..> AccountAccess
+  AccountAccess --> AuthSession : bound to login
+  AccountAccess --> AuthRepository
+  AuthSession --> AccountUser
+```
+
+[Diagram image](images/login-auth-uml.png)
+
+#### Onboarding, local storage and imports
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","fontFamily":"Arial","fontSize":"16px"}}}%%
+classDiagram
+  direction TB
+  class BodyProfileViewModel {
+    +onboarding: StateFlow~OnboardingProgress~
+    +moveOnboarding(step)
+    +confirmOnboardingFits()
+    +startOnboardingGarment(category, id)
+    +skipSetup()
+  }
+  class BodyProfileStore {
+    <<interface>>
+    +load() BodyProfile
+    +save(profile)
+    +saveStyle(style)
+    +saveOnboarding(progress)
+  }
+  class LocalBodyProfileStore
+  class LocalUserStore {
+    +style() StyleProfile
+    +onboarding() OnboardingProgress
+    +garments() List~JSONObject~
+    +saveGarment(id, payload) JSONObject
+    +recordImport(accountId, key, fingerprint, status)
+  }
+  class OnboardingProgress {
+    +step: Int
+    +completed: Boolean
+    +draft: String
+  }
+  class GuestImportViewModel {
+    +state: StateFlow~GuestImportState~
+    +open()
+    +confirm()
+    +decide(replace)
+    +retry()
+  }
+  class GuestImportRepository {
+    +snapshot() GuestImportSnapshot
+    +preview(snapshot) GuestImportPlan
+    +importRecord(record, plan, replace) String
+  }
+  class AccountAccess
+  BodyProfileViewModel --> BodyProfileStore
+  BodyProfileStore <|.. LocalBodyProfileStore
+  LocalBodyProfileStore --> LocalUserStore
+  BodyProfileViewModel --> OnboardingProgress
+  LocalUserStore ..> OnboardingProgress
+  GuestImportViewModel --> GuestImportRepository
+  GuestImportRepository --> LocalUserStore : import receipts
+  GuestImportRepository --> AccountAccess : authenticated imports
+```
+
+[Diagram image](images/login-data-uml.png)
+
+`StyleMateApp` creates a separate ViewModel store for each active identity and disposes the previous one on a switch. `BodyProfileStore` is an interface: its local implementation adapts `LocalUserStore`; its in-memory implementation is used in tests/previews. `OnboardingProgress(step, completed, draft)` is local state independent of `BodyProfile`.
+
+### 4.4 Database changes and data contract
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","fontFamily":"Arial","fontSize":"16px"}}}%%
+erDiagram
+  User ||--o{ Garment : ""
+  User ||--o{ Outfit : ""
+  Outfit ||--o{ OutfitItem : ""
+  Garment ||--o{ OutfitItem : ""
+  User ||--o{ AuthToken : ""
+  User {
+    UUID id PK
+    string username UK
+    string password
+    JSON body_profile
+    JSON preferred_fits
+    JSON preferred_styles
+    JSON favorite_colors
+  }
+  Garment {
+    UUID id PK
+    UUID user_id FK
+    string image
+    JSON attributes
+    JSON dimensions
+    JSON labels
+    bool saved
+  }
+  Outfit {
+    UUID id PK
+    UUID user_id FK
+    string source
+    bool saved
+  }
+  OutfitItem {
+    bigint id PK
+    UUID outfit_id FK
+    UUID garment_id FK
+    string slot
+    string note
+  }
+  AuthToken {
+    string key_hash PK
+    UUID user_id FK
+    datetime expires_at
+  }
+  AuthRateLimit {
+    string key PK
+    int count
+    datetime window_started
+    datetime blocked_until
+  }
+```
+
+[Diagram image](images/login-database.png)
+
+#### User and authentication tables
+
+| Table / field | Type | Purpose |
+|---|---|---|
+| `users_user.id` | UUID, PK | Internal account identity. |
+| `username` | Char(20), unique | Exact app login ID. |
+| `password` | Char(128) | Django-encoded password hash, not plaintext input. |
+| `last_login` | DateTime, nullable | Most recent successful login. |
+| `body_profile` | JSON, nullable | Existing body measurement structure without photos. |
+| `preferred_fits` | JSON list | `oversized`, `wide`, `regular`, `tapered`, `slim`; default `["regular"]`. |
+| `preferred_styles` | JSON list | `minimal`, `cityboy`, `casual`, `street`, `classic`, `sporty`; default `[]`. |
+| `favorite_colors` | JSON list | At most eight distinct uppercase HEX colors; default `[]`. |
+| `is_active` | Boolean | Whether the account may authenticate. |
+| `created_at`, `updated_at` | DateTime | Account creation/update timestamps. |
+| `users_authtoken` | `key_hash` Char(64) PK; `user_id` FK; `created_at`; indexed `expires_at` | Per-login server credential record. |
+| `users_authratelimit` | `key` Char(64) PK; nonnegative `count`; `window_started`; nullable `blocked_until` | Hashed scope/identifier keys for shared request and failure counters. |
+
+#### Existing wardrobe/outfit relations
+
+- `wardrobe_garment.user_id` and `outfits_outfit.user_id` are required foreign keys to User. Garment attributes, measurements, labels and photo paths retain their existing structures.
+- `outfits_outfititem` continues to connect an Outfit and a Garment with `slot` and `note`. Its `(outfit_id, slot)` unique constraint is retained. Current slots are top, bottom and optional outerwear; shoes remain registrable garments rather than outfit members.
+- Neither User nor Outfit stores garment/outfit IDs as a replacement array. Small preference arrays stay in User JSON fields; relational ownership and membership use foreign keys.
+- API code enforces ownership and one top/one bottom with optional outerwear. Foreign-key existence and unique outfit slots are DB constraints; cross-record category/ownership validation is application logic.
+- Garments referenced by any stored outfit, including an unsaved recommendation, cannot change category. Ordinary saves and import replacements return `409 GARMENT_CATEGORY_IN_USE`; same-category edits remain allowed. Garment/category updates and outfit creation use the same user-row transaction lock. Recommendation results are rechecked before persistence in case a garment changed while calculating.
+- Django deletion policies cascade account removal to its garments, outfits and tokens; there is no account-deletion UI/API in this feature.
+
+**Migration:** add the User/token/limit tables, add garment/outfit owner foreign keys, remove legacy unowned garment/outfit rows, and make the foreign keys required. This intentionally approved one-time cleanup preserves owned records; it is not an ongoing deletion policy for new user data.
+
+### 4.5 Local persistence and account caching
+
+`LocalUserStore` saves private metadata under `filesDir/local-users/guest/data.json` or `filesDir/local-users/<account UUID>/data.json`. Guest garment photos are kept under that directory's `garments/<UUID>.jpg` path. The snapshot holds body/style data, onboarding progress/drafts, recommendation taste, garments/outfits and per-account import receipts.
+
+Writes use a temporary file, flush/sync and atomic replacement. Reading malformed data reports an error instead of resetting the file. The implementation uses the new store directly; it does not preserve an incompatible old database through a second storage layer.
+
+Account profile and wardrobe metadata are cached separately from guest data. Server-backed account saves require connectivity; current account photo and saved-outfit reads are online. Guest saved records are local, but new body/garment analysis and recommendation calculation still require the backend.
+
+Account garment and saved-outfit lists use `next` and `?after=<next>`. Each page contains at most 20 records and at most 128 KiB of serialized item data, leaving room under the Android 256 KiB response limit. The URL-safe cursor carries the account/list scope and the page boundary's timestamp/ID; queries always remain owner-filtered. The boundary does not move if the previous page's last record is edited or unsaved. This is not a transaction-wide snapshot of every record during concurrent edits.
+
+The app treats the cursor as opaque, validates its length/character set and rejects repeated cursors. Only a complete successful wardrobe fetch replaces its cache. Guest recommendation previews omit notes, image paths and analysis caches and use a matching 1 MiB request limit on app/server; source records remain unchanged.
+
+### 4.6 Explicit guest imports
+
+| Method and route | Input | Result |
+|---|---|---|
+| `POST /api/users/me/import/preview/` | Profile candidates and guest garment/outfit UUIDs; up to 100 IDs of each kind per batch | Existing-record conflicts and current versions. |
+| `PUT /api/users/me/import/profile/{body\|style}/` | `value`, `replace`, `expected` | Keep, confirm unchanged or import body/style. |
+| `POST /api/users/me/import/garments/{guest UUID}/` | Multipart JSON `metadata` and `image` | Import a garment and normalized photo. |
+| `PUT /api/users/me/import/outfits/{guest UUID}/` | `value`, `replace`, `expected` | Import an outfit after mapping its garments to the account. |
+
+1. Snapshot the explicit guest candidates: confirmed body/style data, saved garments/photos and saved outfits. Starting login never starts this operation.
+2. Preview conflicts and versions in bounded batches. Keep account values by default; selected conflicts opt into replacement.
+3. Map each guest garment/outfit UUID to a deterministic server UUID using UUIDv5 over the account UUID, record kind and source UUID. Equal names are not identity, and two accounts cannot share the imported row.
+4. Import profile sections and garments before outfits. Validate that every outfit member resolves to a saved garment owned by this account with the correct category/slot.
+5. Lock the user/target row in a transaction and compare the expected version. A changed account value returns `409 IMPORT_CHANGED` instead of overwriting the reviewed data. Repeating the same value after a lost response returns an unchanged result.
+6. Record successful `imported`, `unchanged` or `kept` receipts and content fingerprints locally. Failures remain pending, source data is retained, and profile-refresh failure after a successful upload can be retried without uploading it again. A later manual import may revisit records previously kept.
+
+Import JSON is bounded to 32 KiB per operation. Photos are JPEG/PNG/WebP, at most 5 MiB and 12 million pixels, and pass through the existing image-normalization path. Account-linked garments retain the category-change restriction above. Imports create no extra DB model and do not recompute recommendation results.
+
+### 4.7 Onboarding orchestration and interaction decisions
+
+| Step | State / action | Persistence and transition |
+|---|---|---|
+| 1 Welcome | Start, optional login, skip. | Start → 2; skip completes local setup. |
+| 2 Fit | Multiple choices, including an empty draft. | Persist the draft independently; next/skip confirms regular only if empty, then → 3. |
+| 3 Mood | Multiple mood choices. | Save style independently of body data; next/skip → 4. |
+| 4 Body input | Existing photo/height/optional weight/gender input. | Save numbers, never body photos. Analyze → 5; skip → 6. |
+| 5 Results | Existing result review and measurement edits. | Confirm saves the body profile and → 6 without completing onboarding. |
+| 6 Wardrobe setup | Three equal-width counts with vertical dividers; top/bottom/shoe actions. | Add/edit → 7; next/skip → 8. Suggested counts are not gates. |
+| 7 Garment registration | Existing photo capture/analysis/editor, including shoe photo registration. | Persist editor draft; save/cancel/skip → 6. Restore analyzed local photos; retake if a temporary capture was removed. |
+| 8 Completion | Style/garment summary, first outfit entry, optional login. | Mark local completion before entering the main app or authentication. |
+
+The shared header has back, StyleMate and one upper-right skip action. There is no duplicate lower skip action. My Profile toggles fits/moods directly, commits color edits explicitly and opens body results through the body-balance card. These screens reuse the existing theme and do not introduce another typography system.
+
+The first recommendation uses the existing feature: missing body information shows its analysis-required guidance, and missing suitable top/bottom garments shows its registration guidance. Onboarding stores preferences in User after account save/import, but this change does not add new recommendation rules for those fields.
+
+### 4.8 Failure handling and implementation boundaries
+
+| Condition | Handling |
+|---|---|
+| Duplicate authentication/import submission | Busy state blocks duplicate actions. |
+| Token expires or an old session responds late | Clear only the matching session; a newer identity is retained. |
+| Offline login/account save/import | Show a retryable error; preserve session/input/source data as applicable. |
+| Bad local snapshot | Report the read failure and retain the existing file. |
+| Invalid garment UUID or foreign garment in outfit creation | Return `400 INVALID_OUTFIT`; do not create an outfit. |
+| Category change would invalidate an outfit | Return `409 GARMENT_CATEGORY_IN_USE`; do not partially modify metadata/photo. |
+| Import review becomes stale | Return `409 IMPORT_CHANGED`; require review again. |
+| Account list page fails | Retain the prior cache rather than publishing a partial list. |
+
+The feature uses the existing backend, MySQL connection configuration and photo-storage deployment. Its new deployment-specific checks are applying the added migrations and verifying proxy IP handling for the new authentication request limit. Local USB forwarding is a development connection method, not a production requirement. Social authentication, password recovery, continuous guest/account synchronization and new outfit/chat algorithms are outside this change.
+
+## 5. Design Patterns
 
 > **TODO (as a team).** Candidates in body analysis: Strategy (`PoseEstimator` / `BodyAnalyzer` interfaces with real and fake implementations) and a lazily created shared pipeline in `services.py`.
