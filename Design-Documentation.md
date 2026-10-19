@@ -8,6 +8,7 @@
 | 0.1 | 2026-10-06 | KiHwan Kim | Added contents about the GitOps deployment infrastructure: GitHub Actions, GHCR, Argo CD, k3s, and namespace configuration (P6, P7, P15). |
 | 0.2 | 2026-10-07 | Hyeon U Jeong | Added the wardrobe architecture, API contract, data model and measurement pipeline; moved Design Patterns to section 4. |
 | 0.3 | 2026-10-16 | Hyeon U Jeong | Added login/onboarding architecture, authentication/session APIs, User/token/limit models, account ownership, local storage and manual imports; aligned existing storage/API descriptions with PR #26 and moved Design Patterns to section 5. |
+| 0.4 | 2026-10-19 | Dongkun Moon | Iteration 2: marked outfit recommendation and the 코디북 as implemented (PR #25), keeping conversational editing and product recommendation as the outstanding items; added the recommendation architecture (§1.7) and a Design Details section for it (§5: APIs, Outfit/OutfitItem model, garment labelling, scoring pipeline, the K-Fashion models with their FITB measurements and the P21 retraining comparison); replaced the Azure VM deployment description with the SNU course CPU server and the added `infra/apps` manifests (PR #27); corrected the Gemini model version; moved Design Patterns to section 6. |
 
 ---
 
@@ -22,41 +23,51 @@ flowchart LR
   subgraph Phone["Android app (Kotlin, Jetpack Compose)"]
     BP["Body profile<br/>onboarding · results · My Profile"]
     WR["Wardrobe<br/>list · AR capture · garment editor"]
-    PL["Home · outfit recommendation ·<br/>conversational editing · products<br/>(planned)"]
+    HM["Home · 오늘의 코디 (today's outfit)<br/>코디북 (lookbook)"]
+    CH["Conversational editing · products<br/>(planned)"]
   end
 
   subgraph Backend["Django backend (one service)"]
     BA["apps/body_profiles<br/>POST /api/body-profile/analyze/"]
     WA["apps/wardrobe<br/>analysis draft · save · edit · list"]
-    RA["recommendation / chat apps<br/>(planned)"]
+    RA["apps/outfits + recommendation<br/>recommend · 코디북 · feedback · weather"]
+    CA["chat app<br/>(planned)"]
   end
 
   subgraph AI["AI models and services"]
     MP["MediaPipe Pose<br/>(on server)"]
     HR["HRNet garment landmarks<br/>(ONNX, on server)"]
-    GM["Gemini API<br/>(name, category, color)"]
+    GM["Gemini API<br/>(name, category, color,<br/>design details)"]
+    KF["K-Fashion models<br/>(PMI statistics + masked<br/>transformer, ONNX, on server)"]
+    OM["Open-Meteo<br/>(current weather)"]
   end
 
-  DB[("MySQL<br/>garments, measurements, memos")]
+  DB[("MySQL<br/>users, garments + labels,<br/>outfits, measurements, memos")]
   FS[("Server file storage<br/>garment photos")]
 
   BP -- "HTTPS (REST, multipart)" --> BA
   WR -- "HTTPS (REST)" --> WA
-  PL -.-> RA
+  HM -- "HTTPS (REST, JSON)" --> RA
+  CH -.-> CA
   BA --> MP
   WA --> HR
   WA --> GM
   WA --> DB
   WA --> FS
+  RA --> KF
+  RA --> OM
+  RA --> DB
 ```
 
-| Component | Status (Iteration 1) | Notes |
+| Component | Status | Notes |
 |---|---|---|
 | Body profile (app + `apps/body_profiles` + `body_analysis`) | implemented | Stateless: body photos are analysed in memory and never stored. Details in §1.2–§2. |
-| Wardrobe (app + `apps/wardrobe`) | implemented | AR capture with ARCore. HRNet proposes garment points, the app computes cm on the floor plane. Gemini suggests name, category and color; the user edits and saves. Details in `docs/wardrobe/`. |
-| MySQL | implemented for the wardrobe | Garment attributes, measurements, memos and photo paths. |
-| Image storage | server file storage | S3-compatible object storage is planned. |
-| Outfit recommendation, conversational editing, product recommendation | planned | Will read body measurements and wardrobe items through the APIs above. |
+| Wardrobe (app + `apps/wardrobe`) | implemented | AR capture with ARCore. HRNet proposes garment points, the app computes cm on the floor plane. Gemini suggests name, category and colour and, since PR #25, the subcategory, styles and design details; tops and outerwear add a front photo because they are measured from the back. The user confirms the attributes and the recommendation labels and saves. Details in §1.5, §3 and `docs/wardrobe/`. |
+| MySQL | implemented | Users and authentication tokens; garment attributes, measurements, memos, photo paths and recommendation labels; outfits and their members. |
+| Image storage | server file storage | Garment photos live on a `local-path` PersistentVolumeClaim (`infra/apps/storage.yaml`) that survives Pod replacement. S3-compatible object storage remains an option, not a commitment. |
+| Outfit recommendation and 코디북 (app + `apps/outfits` + `recommendation`) | implemented (PR #25) | Outfits are built only from the user's saved garments, using the body profile and today's weather; three are returned per request, with like/dislike feedback and saving to the 코디북. Garment registration now also computes the recommendation labels. Details in §1.7 and §5. |
+| Conversational editing (chat) | planned | The one outstanding feature of this part. The home screen reserves its entry point and `POST /api/outfits/` already accepts `source=chat`, so the chat page can store the outfit it produces. |
+| Product recommendation (external shopping) | not implemented | Needs a product database or shopping API; the TA suggested treating it as an extension rather than part of the MVP. |
 
 **Login/onboarding integration (PR #26):** app-specific ID/password authentication, optional eight-step onboarding, style-profile editing and explicit guest imports are implemented. MySQL now also stores User, AuthToken and AuthRateLimit records and account-owned garments/outfits. Guest data stays in app-private device storage. See §1.6 and §4.
 
@@ -79,8 +90,12 @@ main branch
 | GitOps controller | Argo CD runs in the `argocd` namespace. |
 | Argo CD Application | `infra/argocd/team14.yaml` tracks `main` and reads manifests from `infra/apps`. |
 | Application namespace | Argo CD deploys the application resources to the `team14` namespace. |
-| Backend workload | `infra/apps/backend.yaml` defines the backend Deployment and ClusterIP Service on port `8000`. |
-| Runtime | k3s runs on the Azure VM (2 vCPU, 8 GiB). |
+| Backend workload | `infra/apps/backend.yaml` defines the backend Deployment and ClusterIP Service on port `8000`, a `migrate` init container, startup/readiness/liveness probes on `/healthz/`, and the garment-photo volume mount. |
+| Configuration | `infra/apps/config.yaml` is a ConfigMap with the non-secret backend settings (allowed hosts, MySQL host/port/database/user, media root). Credentials stay in cluster Secrets (`backend-secret`, `mysql-secret`, `ghcr-secret`), which are not in the repository. |
+| Database | `infra/apps/mysql.yaml` runs MySQL 8.4 (utf8mb4) in the cluster as a Deployment with a ClusterIP Service and `mysqladmin ping` probes. |
+| Persistence | `infra/apps/storage.yaml` claims two 8 GiB `local-path` volumes, `mysql-data` and `wardrobe-media`, in the same sync wave as the workloads that consume them. |
+| External access | `infra/apps/ingress.yaml` publishes the backend through the cluster's Traefik ingress on the course server's sslip.io host. |
+| Runtime | k3s runs on the **SNU course CPU server**. Deployment moved there from the Azure for Students VM in PR #27 (2026-10-18): the VM had to be shut down outside working hours to control cost, which the course server does not require. |
 
 Argo CD automatically reconciles the desired state in Git with the k3s cluster. The current codebase has no separate Argo CD Application or namespace for `develop`; only `main → team14` is configured.
 
@@ -134,7 +149,7 @@ flowchart LR
   K -- "measurements, warnings,<br/>clothing, reference (JSON)" --> RA
 ```
 
-Deployment (team infrastructure): GitHub Actions builds the backend Docker image and pushes it to GHCR. Argo CD deploys it to k3s on an Azure VM (2 vCPU, 8 GiB). The pose model is downloaded into the image at build time and checked against a checksum.
+Deployment (team infrastructure): GitHub Actions builds the backend Docker image and pushes it to GHCR. Argo CD deploys it to k3s on the SNU course CPU server (an Azure for Students VM until PR #27, 2026-10-18). The pose model is downloaded into the image at build time and checked against a checksum.
 
 ### 1.3 External libraries (body analysis)
 
@@ -222,7 +237,7 @@ flowchart LR
 | Django, mysqlclient | Backend | API handling, validation and MySQL persistence |
 | Pillow, NumPy, ONNX Runtime | Backend | Image preparation, coordinate processing and CPU inference |
 | GarmentIQ HRNet, pretrained on DeepFashion2 | Backend | Garment landmark heatmaps |
-| Gemini `gemini-3.1-flash-lite` | External service | Suggested name, category and representative colors |
+| Gemini `gemini-3.5-flash-lite` | External service | Suggested name, category and representative colours, and the suggested subcategory, styles and design details used for the recommendation labels (§5.3) |
 | PyTorch and ONNX | Docker build only | Exporting pretrained weights to the runtime model |
 
 #### Architectural decisions
@@ -295,6 +310,98 @@ Body analysis, garment landmarks and Gemini analysis retain their existing roles
 | **Account-bound request handles** | Each `AccountAccess` is tied to the session that created it. An old request cannot overwrite or invalidate a newer login. |
 | **Explicit imports** | Login loads account data. Copying guest records requires a separate user action and conflict choice, avoiding unexpected uploads on another device. |
 | **Reuse body/wardrobe UI** | Optional setup uses the existing analyzers, editor and capture flow while keeping independent onboarding completion state. |
+
+---
+
+### 1.7 Outfit recommendation — Dongkun Moon
+
+Outfit recommendation (PR #25) reuses the shared Android app and Django backend. The home tab asks the
+backend for today's outfits; the backend reads the user's saved garments, calls a Django-independent
+`recommendation` package, and stores the outfits it produced so that feedback and 코디북 (lookbook)
+saving can refer to them by id. The body profile and the learned taste weights stay on the device and
+are sent with each request, so the recommender itself holds no user state.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","clusterBkg":"#000000","clusterBorder":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"},"flowchart":{"curve":"stepBefore"}}}%%
+flowchart LR
+  subgraph App["Android app (Kotlin, Jetpack Compose)"]
+    HOME["홈 · 오늘의 코디<br/>HomeRoute · HomeViewModel"]
+    BOOK["코디북<br/>CodiBookRoute"]
+    REPO["OutfitRepository<br/>(account-bound REST)"]
+    TASTE[("TasteStore<br/>taste weights on the device")]
+    BODY[("BodyProfileStore<br/>body profile on the device")]
+    HOME --> REPO
+    BOOK --> REPO
+    HOME --> TASTE
+    HOME --> BODY
+  end
+
+  subgraph Server["Django backend"]
+    OUT["apps/outfits<br/>recommend · 코디북 · feedback · weather"]
+    WARD["apps/wardrobe<br/>POST labels/ · labels column"]
+    PROF["apps/body_profiles/profile.py<br/>body_from_request()"]
+    OUT --> PROF
+  end
+
+  subgraph Engine["recommendation package (pure Python)"]
+    LAB["labeling.py<br/>dimensions + body -> labels"]
+    WD["wardrobe.py<br/>garment -> K-Fashion Item"]
+    SR["search.py (mode=wardrobe)<br/>filter -> combine -> colour -> MMR"]
+    CM["compat.py · masked.py<br/>PMI + masked transformer"]
+    SUP["fit · body · body_rules · season<br/>weather · color · preference · explain"]
+    MOD[("models/<br/>stats.json · masked_model.onnx<br/>masked_vocab.json")]
+    WD --> SR
+    SR --> CM
+    SR --> SUP
+    CM --> MOD
+  end
+
+  OM["Open-Meteo<br/>current weather"]
+  DB[("MySQL<br/>Garment + labels<br/>Outfit · OutfitItem")]
+
+  REPO -- "HTTPS (REST, JSON)" --> OUT
+  WARD --> LAB
+  OUT --> LAB
+  OUT --> WD
+  OUT --> DB
+  OUT --> OM
+
+  classDef default fill:#333333,stroke:#FFFFFF,color:#FFFFFF
+  style App fill:#000000,stroke:#FFFFFF,color:#FFFFFF
+  style Server fill:#000000,stroke:#FFFFFF,color:#FFFFFF
+  style Engine fill:#000000,stroke:#FFFFFF,color:#FFFFFF
+  linkStyle default stroke:#FFFFFF,color:#FFFFFF
+```
+
+Conversational editing is **not** part of this feature. The home screen keeps the place for it
+(`HomeScreen(onChat = …)`, shown as 다른 코디 보기 until the chat page exists) and the outfit API already
+accepts an outfit assembled elsewhere (`POST /api/outfits/` with `source=chat`).
+
+#### External libraries and services
+
+| Library / service | Where | Used for |
+|---|---|---|
+| Jetpack Compose, Material 3, Lifecycle ViewModel, Kotlin Coroutines / StateFlow | Android | 오늘의 코디 and 코디북 screens, state and asynchronous requests |
+| ONNX Runtime (CPU) | Backend | Running the masked attribute transformer (`masked_model.onnx`, 1.8 MB) |
+| NumPy | Backend | Vectorised combination scoring (one array per outfit template) |
+| Django, mysqlclient | Backend | Outfit/OutfitItem persistence and the recommendation APIs |
+| Open-Meteo forecast API (free, no key) | External service | Apparent temperature and precipitation for the weather context |
+| AI Hub K-Fashion dataset | Offline only | Training the compatibility statistics and the masked model (§5.5); no image or label data ships |
+| PyTorch, scikit-learn | Offline only | Training and ONNX export (`backend/scripts/kfashion/`, `requirements-ml.txt`); not in the server image |
+
+#### Architectural decisions
+
+| Decision | Rationale |
+|---|---|
+| **`recommendation` is a pure Python package with no Django imports** | Like `body_analysis`, the same code runs in the API, in the local demo pages (`python -m recommendation.demo`) and in `pytest`. Django only validates requests and persists rows. |
+| **Our own small models on the server, not an LLM, choose the outfit** | The recommendation must be grounded in garments the user owns, repeatable and free per request. Aggregated statistics plus a 1.8 MB ONNX model run on the course CPU server in milliseconds. Gemini is used only to describe a garment at registration time. |
+| **The server stays stateless about the user's body and taste** | The body profile (`BodyProfileStore.kt`) and the taste weights (`TasteStore.kt`) live on the device and travel with each request; the server reads the body in one place (`body_from_request()`) and never stores it. Only outfits and garment labels are persisted. |
+| **Recommended outfits are persisted rows, not transient JSON** | Like/dislike and "save to 코디북" need a stable id, and a saved outfit must survive the session. `source` distinguishes `recommended`, `user` and `chat` outfits in one table. |
+| **Three outfits per request, diversified with MMR** | The TA's 10/07 feedback asked for variety rather than a single "best" answer. Returning three visibly different outfits also lets 다른 코디 보기 work without another request. |
+| **REST, not WebSocket** | One request produces one set of outfits (≈ tens of milliseconds of engine time); there is no streaming or server push. Conversational editing may revisit this when it is built. |
+| **Labels are computed on the server but confirmed by the user** | The measurements come from the phone's AR session and the body profile from a photo estimate, so both can be wrong. The user sees each label with its basis and corrects it before the garment is saved (§5.3). |
+
+---
 
 ## 2. Design Details (body analysis)
 
@@ -979,6 +1086,234 @@ The first recommendation uses the existing feature: missing body information sho
 
 The feature uses the existing backend, MySQL connection configuration and photo-storage deployment. Its new deployment-specific checks are applying the added migrations and verifying proxy IP handling for the new authentication request limit. Local USB forwarding is a development connection method, not a production requirement. Social authentication, password recovery, continuous guest/account synchronization and new outfit/chat algorithms are outside this change.
 
-## 5. Design Patterns
+## 5. Design Details (outfit recommendation)
+
+This section documents the recommendation feature as implemented in PR #25: the garment labels created
+during registration, the outfit data model, the scoring pipeline, and the models behind it with the
+measurements that led to choosing them. Test plans and test results are **not** in this page; they are in
+the Testing Documentation page. The Korean working notes are in `docs/recommendation/README.md` and
+`docs/recommendation/api.md`.
+
+### 5.1 API
+
+| Method and route | Input | Result |
+|---|---|---|
+| `POST /api/wardrobe/labels/` | Owner Bearer token; JSON ≤16 KiB: `attributes`, `dimensions`, optional `body`, optional AI `details`, optional `garment_type` | Suggested recommendation labels with the basis for each; nothing is stored. `null` for shoes |
+| `PUT /api/wardrobe/items/{id}/` | The existing editor payload plus an optional `labels` object | Saves the labels the user confirmed (`confirmed: true`). Omitting the key keeps the stored labels; changing the category to shoes clears them |
+| `POST /api/outfits/recommend/` | Owner Bearer token; JSON ≤64 KiB: `body` (required), `weather` or `temp` (required), optional `pref_fit`, `styles`, `preference`, `seen_keys`, `anchor_id`, `count` (1–5, default 3), `occasion` | `count` outfits built only from the owner's saved garments, each with a 0–100 score, its five score components, Korean reasons, the weather band and the request context. The outfits are stored with `source=recommended` |
+| `GET /api/outfits/` | Owner Bearer token; optional `after` cursor | The owner's saved outfits (코디북), most recently updated first, 20 per page with a `next` cursor |
+| `POST /api/outfits/` | `{garment_ids, source: "user"｜"chat", name?, context?}` | Saves an outfit assembled in the app or in the chat page. Exactly one saved top and one saved bottom are required, outerwear is optional. `201` |
+| `GET｜PUT /api/outfits/{id}/` | `PUT {saved?, name?}` | One outfit; `PUT` toggles 코디북 membership and renames it |
+| `POST /api/outfits/{id}/feedback/` | `{feedback: "liked"｜"disliked"｜null, preference}` | The updated outfit and the recomputed taste document, which the app stores back on the device |
+| `GET /api/weather/?lat=&lon=` | Optional coordinates (Seoul by default) | Current Open-Meteo weather and its season band. Cached for 10 minutes; `502 WEATHER_UNAVAILABLE` on failure |
+
+Every route requires a valid Bearer token and is scoped to the owner; a foreign outfit id returns `404`.
+Recommendation errors are returned as `{"error", "hint"}` with a Korean hint: `422 WARDROBE_TOO_SMALL`
+(no top and bottom that fit the body), `422 ANCHOR_NOT_FOUND`, `422 ANCHOR_TOO_SMALL`, `422 NO_MATCH`,
+`409 GARMENT_CATEGORY_CHANGED` (a garment's category changed while the outfits were being scored),
+`400 INVALID_REQUEST`, `413 BODY_TOO_LARGE`, `415 JSON_REQUIRED`.
+
+### 5.2 Data model
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"}}}%%
+erDiagram
+  USER ||--o{ GARMENT : owns
+  USER ||--o{ OUTFIT : owns
+  OUTFIT ||--|{ OUTFIT_ITEM : "2-3 members"
+  GARMENT ||--o{ OUTFIT_ITEM : "used in"
+
+  OUTFIT {
+    uuid id PK
+    bigint user_id FK
+    varchar source "recommended / user / chat"
+    bool saved "in the 코디북, indexed"
+    varchar name "<= 80, user title"
+    varchar key "sorted garment ids, indexed"
+    smallint score "0-100, null for user outfits"
+    json components "compat, body, color, season, taste"
+    json reasons "Korean explanation lines"
+    json context "temp, band, pref_fit, styles, occasion"
+    varchar feedback "liked / disliked / null"
+    datetime created_at
+    datetime updated_at
+  }
+  OUTFIT_ITEM {
+    bigint id PK
+    bigint outfit_id FK
+    uuid garment_id FK
+    varchar slot "outerwear / top / bottom"
+    varchar note "fit on this body, <= 200"
+  }
+  GARMENT {
+    uuid id PK
+    bigint user_id FK
+    json attributes "name, category, colors, ..."
+    json dimensions "measured cm with source"
+    json labels "recommendation labels (5.3)"
+    bool saved
+  }
+```
+
+| Design decision | Rationale |
+|---|---|
+| **`UniqueConstraint(fields=["outfit", "slot"], name="one_garment_per_slot")`** | An outfit is a set of garments with at most one per slot. The constraint makes "two tops in one outfit" impossible in the database rather than only in the API, and it matches the engine, which scores one candidate per slot per combination. |
+| **`key` = the sorted garment ids (`w:<id>+w:<id>`)** | The same combination must be recognisable across requests so that 다른 코디 보기 can send `seen_keys` and get different outfits, and so duplicates are visible in the 코디북. |
+| **Recommended outfits are stored, not only returned** | Feedback and saving address an outfit by id. `saved=false` rows are the recommendation history; only `saved=true` rows appear in the 코디북. |
+| **`score`, `components`, `reasons` and `context` are stored with the outfit** | The explanation shown in the app ("이 코디를 고른 이유") and the weather/preferences the outfit was made for stay attached to it, so a saved outfit still explains itself later even though the weather has changed. |
+| **Slots are the wardrobe category codes** | `outerwear`, `top`, `bottom` are the same codes the wardrobe uses, so no mapping table is needed between the two apps. The engine's internal Korean slots (아우터·상의·하의·원피스) are translated at the API boundary. |
+| **Deleting a garment deletes its outfit items** (`on_delete=CASCADE`) | An outfit must never show a garment the user no longer owns. Changing a saved garment's category is refused with `409 GARMENT_CATEGORY_IN_USE` while it is part of an outfit, because the slot would no longer match. |
+
+**Why shoes are not outfit members.** `shoes` is a wardrobe category and can be registered and browsed,
+but `OutfitItem.Slot` has no shoe slot and the engine's slots stop at outerwear/top/bottom. The
+compatibility statistics and the masked model are both trained on AI Hub K-Fashion, whose outfit labels
+contain no footwear, so any shoe pairing would be a guess with no data behind it and no way to evaluate
+it. Shoes are also excluded from the measurement pipeline (no garment dimensions). The TA's 10/07
+advice was to keep the search space small (one top, one bottom, outerwear optional), which this follows.
+A one-piece slot (원피스) exists in the engine and in the K-Fashion vocabulary but has no wardrobe
+category yet, so in `mode="wardrobe"` it never produces an outfit.
+
+### 5.3 Garment labels from measurements and the body profile
+
+K-Fashion garments come with expert labels; the user's own garments do not. `recommendation/labeling.py`
+derives the labels the recommender needs by comparing the AR-measured garment dimensions (flat half
+widths in cm) with the user's body measurements, and takes the purely visual attributes from the Gemini
+analysis that the wardrobe already performs. For tops and outerwear the measurement photo is the back of
+the garment, so PR #25 added a **front photo** whose only purpose is this analysis (neckline, pattern,
+visible details) and the wardrobe thumbnail.
+
+| Label | Computed from | Bands |
+|---|---|---|
+| `fit` (top, outerwear) | chest ease = garment half chest × 2 − body chest | 0–6 타이트, 6–12 노멀, 12–20 루즈, 20+ 오버사이즈 (outerwear: each bound +6 cm) |
+| `fit` (trousers) | hem ÷ thigh width, hip ease | > 1.0 벨보텀; ≥ 0.85 or ease ≥ 12 와이드; < 0.6 and ease < 6 스키니; otherwise 노멀 |
+| `fit` (skirt) | hip ease | < 2 스키니, > 12 루즈, otherwise 노멀 |
+| `too_small` | ease < 0, or waist half × 2 < body waist − 2 | The garment is excluded from recommendations and the reason is shown |
+| `length` | top total ÷ torso length; outerwear total ÷ height; trousers inseam ÷ inner leg; skirt total ÷ outer leg | top < 1.15 크롭, > 1.7 롱; outerwear 0.30 / 0.42 / 0.52 / 0.62; trousers 0.25 / 0.55 / 0.85 / 1.05; skirt 0.42 / 0.55 / 0.8 |
+| `sleeve` | sleeve length ÷ arm length | 0.08 / 0.2 / 0.5 / 0.85 → 민소매 · 캡 · 반팔 · 7부 · 긴팔 |
+| `drop_shoulder` | garment shoulder width > body shoulder + 4 cm | — |
+| `season` | warmth score of category, material, sleeve and length (`masked.season_token`) | 여름 · 간절기 · 겨울 |
+| `kf_colors`, `kf_category` | the first two registered `#RRGGBB` colours mapped to the nearest of the 21 K-Fashion colour names by CIELab distance; subcategory mapped to a K-Fashion category | — |
+| `prints`, `neckline`, `collar`, `design_details`, `materials` | the `details` object of the existing Gemini call (no extra request); only K-Fashion values are accepted | ≤2 prints, ≤3 details, ≤2 materials |
+
+| Design decision | Rationale |
+|---|---|
+| **The user confirms the labels before the garment is saved** | Three estimates feed each label: AR measurements, a photo-estimated body profile and an AI description. Every label is shown with its basis ("가슴 여유 20 cm · 가슴둘레 84 cm 기준") so a wrong number is visible and correctable; a user edit always wins. `confirmed: true` records that the stored labels were reviewed. |
+| **Labels are stored on the garment, not recomputed per request** | They depend on the body profile at registration time and on the user's corrections, and recomputing them for every recommendation would also mean re-deriving them from numbers the user had already fixed. A garment saved before labels existed is labelled on the fly during recommendation and that result is deliberately **not** stored, because the user has not reviewed it. |
+| **One place to choose the fit** | The old wardrobe fit fields (`attributes.fit_type`, `leg_shape`) are hidden and cleared on save; the label section is the only fit control, so the garment cannot carry two conflicting fits. |
+| **The flow degrades instead of blocking** | Without a body profile the fit, length and "too small" labels stay empty and the user picks the fit, with the previously chosen wardrobe fit and the capture type (반팔/긴팔) as defaults. Saving is blocked while labels are being computed; if the computation fails the user can retry or confirm manual values (수동 입력 완료). |
+| **Missing body measurements fall back to height ratios** | Torso 0.26, arm 0.34 and outer leg 0.6 of height, so one missing measurement does not void every length label. |
+
+### 5.4 Recommendation pipeline (algorithm)
+
+`recommendation/search.py` with `mode="wardrobe"` is the path the app uses: it builds outfits only from
+the user's own garments. The request may pin one owned garment with `anchor_id`, and every outfit then
+contains it (`422 ANCHOR_TOO_SMALL` / `ANCHOR_NOT_FOUND` when it cannot); the home screen does not expose
+this yet. The other modes (`new`, `anchor`) pick K-Fashion catalog garments and are used only by the
+local demo pages.
+
+1. **Per-garment filters.** Garments that are too small for the body, marked "다시 보지 않기", or wrong for
+   today's weather band are dropped. If a required slot would end up empty, the weather filter is relaxed
+   with a 0.25 penalty and a note explains it. Unlike catalog garments, the user's own garments are never
+   dropped for gender or for the opposite preferred fit — they only score lower.
+2. **Per-garment scores.** `body` = 0.6 × preferred-fit match + 0.4 × body-shape silhouette rules
+   (`fit.py`, table-driven rules with sources in `rules/body_shapes.json`); `taste` = 0.65 × learned
+   attribute weights + 0.35 × profile style match (a garment whose K-Fashion styles match a profile chip
+   scores 1.0 against 0.3 for one that does not). The top 36 candidates per slot plus 8 random others
+   (exploration) go forward, so the result is not always the same three outfits.
+3. **Combination scoring.** For each outfit template of the weather band (top+bottom, outer+top+bottom, …)
+   all remaining combinations are scored as NumPy arrays:
+   `total = 0.30 compat + 0.25 body/fit + 0.15 colour + 0.15 season + 0.15 taste`, minus penalties.
+   `compat` is the mean of the PMI pair score and the masked model's pair score, each converted into
+   "the share of real K-Fashion outfits this pair beats" so that two different scales can be averaged
+   (§5.5). `season` is a Gaussian on the distance between the outfit's total warmth and the band's target.
+4. **Colour harmony.** Each template keeps its best 150 combinations, and the best 450 of those overall
+   are re-scored with the colour rules in `color.py`: neutrals (including denim blue) go with anything, at most one or two accents, accents
+   should be analogous in hue or muted, tone-on-tone reads as intentional — checked against the
+   colour-pair PMI learned from K-Fashion. Rain and snow penalise materials such as suede and linen.
+5. **Diversity.** Outfits already shown (`seen_keys`) lose 0.5, and MMR (λ = 0.5) picks the final three so
+   that they differ from each other; similarity counts shared garments fully and the same kind or colour
+   of garment partly.
+6. **Explanation.** `explain.py` turns the winning components into Korean lines ("이 코디를 고른 이유") and
+   each item gets a note describing how it fits this body. Wording about the body is styling-only by
+   policy: no weight or health judgements.
+
+With a six-garment wardrobe one request takes about 10 ms of engine time on a laptop CPU
+(onnxruntime, models loaded once per process via `lru_cache`). End-to-end latency on the course server
+has not been benchmarked.
+
+### 5.5 Models and why these models
+
+The TA asked on 2026-10-07 that the models we use and the reasoning behind them be recorded here.
+
+**The alternative we started from.** The team compared a *slot-based* baseline — group garments into
+slots, let the user lock items, fill the empty slots and score the combination with hand-written rules —
+against a *data-driven* approach that learns what goes together from real outfits. The baseline is
+simple and predictable, but every "what matches what" judgement would be our own opinion, it has no
+answer for garments the rules do not mention, and it cannot be measured against anything. We kept its
+structure (slots, templates, locking, hand-written fit/colour/weather rules, which are explainable and
+cheap) and replaced only the compatibility judgement with two models learned from data, so that part can
+be evaluated numerically and improved.
+
+**Data.** AI Hub K-Fashion: about 1.2 million photos with expert labels (category, fit, style); each
+photo is one outfit styled by a shopping mall. Mostly women's wear, and it carries no numeric garment
+dimensions, only fit classes such as 루즈 — which is why the user's own garments need the labelling step
+in §5.3. After de-duplication (product file name without the cut number, plus the per-slot category,
+colour and fit) about 352,000 training and 95,000 validation outfits remain. A rule-based season token is
+added per garment from category, material, sleeve and length. The dataset contains no footwear, hence
+§5.2.
+
+| Model | What it is | Why |
+|---|---|---|
+| **PMI compatibility statistics** (`compat.py`, `models/stats.json`, 277 KB) | For every slot pair and attribute pair, a shrunk pointwise mutual information from co-occurrence across the training outfits, plus a logistic regression over the averaged pair features, trained on real outfits versus outfits with one garment swapped. This applies the Style2Vec idea to attributes instead of photos. | Transparent, tiny, no inference cost, and it covers rare combinations gracefully. "Same value" pairs are capped (`SETUP_CAP = 0.3`) because malls sell matching sets, which would otherwise make set-ups crowd out every styled combination. |
+| **Masked attribute transformer** (`masked.py`, `models/masked_model.onnx`, 1.8 MB) | A garment is a set of `[slot, key, value]` tokens; an outfit is the union of its garments' tokens plus one `[스타일, value]` token. Each token is a 128-d vector (slot + key + value embeddings), and a 2-layer, 4-head Transformer encoder **without positional encodings** (an outfit is a set, not a sequence) predicts masked values among the values of that token's key. Vocabulary: 5 slots, 13 attribute keys, 221 values; fixed input length 64. Training masks 15 % of value tokens in half the multi-garment outfits and one whole slot in the other half — the second case is exactly "fill the empty slot". | It models a garment's attributes jointly and in context, which the pairwise statistics cannot do, and the whole-slot masking objective is the recommendation task itself. Serving it as ONNX on CPU keeps it free per request. |
+
+**Measurement: fill-in-the-blank (FITB).** One slot of a held-out validation outfit is hidden and the
+model must pick the real garment among four candidates; chance is 25 %. 5,000 validation outfits.
+
+| Scorer | All slots | Top+bottom outfits |
+|---|---|---|
+| PMI statistics only | 44.8 % | 44.5 % |
+| Masked model only | 45.4 % | 42.8 % |
+| Masked model, style token removed | 38.7 % | — |
+| Masked + PMI (log-probability combination) | **50.1 %** | 48.2 % |
+| What the app computes (pair score + PMI percentile average) | — | **48.8 %** |
+
+Two conclusions were used: the two models are complementary — combining them gains about 5 points over
+either alone, which is why `compat` averages both (`MASKED_SHARE = 0.5`) — and the style token matters
+(removing it costs 6.7 points), which is why the profile's style chips are fed into the model as context
+rather than used only as a filter. Because the two scores live on different scales, each is converted
+into a percentile against the distribution of real K-Fashion outfits (`pair_calibration` per slot pair,
+`calibration` for the logistic score) before they are averaged.
+
+**P21: retraining on top+bottom outfits only.** Since the app never produces one-piece outfits and most
+outfits are a top and a bottom, we retrained the masked model on the 105,066 outfits that contain both a
+top and a bottom (`train_masked.py --require 상의,하의`) and evaluated both models on the same top+bottom
+FITB set. The retrained model was slightly worse on every metric — app score 48.5 % vs **48.8 %**, masked
+only 42.3 % vs 42.8 %, masked + PMI 47.9 % vs 48.2 % — so **the model trained on all outfits was kept**.
+The reading is that one-piece and outerwear outfits still teach useful relationships between upper and
+lower garments, and that the larger training set outweighs the closer match to the target distribution.
+Only the quantile calibration of the pair score the app uses (`pair_calibration`) was added.
+
+`models/` contains aggregated statistics, weights and vocabulary only; no K-Fashion image or label data
+is in the repository or the deployed image, which AI Hub's terms require. Recommendation requests carry
+body numbers but no photos, and the server stores no body data.
+
+### 5.6 Implementation decisions
+
+| Decision | Implementation |
+|---|---|
+| **Models are loaded once per process** | `lru_cache` around `Catalog.load_models()`; the ONNX session and the PMI tables are shared by all requests in the worker. |
+| **The wardrobe is read twice per recommendation** | Scoring runs outside the transaction for latency, then the owner row is locked and the garments are re-read. If a garment's category changed in between, the request fails with `409 GARMENT_CATEGORY_CHANGED` instead of storing an outfit whose slots no longer match. |
+| **Request limits are explicit** | 64 KiB body, `count` ≤ 5, ≤ 100 `seen_keys`, ≤ 1,000 taste weights, each clipped to the allowed range, so a device-held taste document cannot grow without bound or skew scores. |
+| **Unknown vocabulary is tolerated** | Values outside the model vocabulary are logged and ignored rather than raising; whitespace (including NBSP) is normalised before lookup. |
+| **Weather is a separate endpoint** | `GET /api/weather/` is cached for 10 minutes and its result is passed back into the recommendation request, so a weather outage degrades to a plain temperature instead of blocking recommendations. |
+| **Feedback changes the device's taste document, not a server profile** | `POST /api/outfits/{id}/feedback/` stores `liked`/`disliked` on the outfit and returns recomputed attribute weights for every garment in it; the app persists them in `TasteStore`. A dislike therefore lowers every similar garment, not just that outfit. |
+
+Garment deletion, shoe recommendation, occasion-aware scoring (`occasion` is recorded only) and
+conversational editing are outside this iteration.
+
+---
+
+## 6. Design Patterns
 
 > **TODO (as a team).** Candidates in body analysis: Strategy (`PoseEstimator` / `BodyAnalyzer` interfaces with real and fake implementations) and a lazily created shared pipeline in `services.py`.
