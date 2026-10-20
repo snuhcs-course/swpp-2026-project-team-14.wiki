@@ -552,7 +552,7 @@ or server failure.
 
 ### 6.4 Login and onboarding
 
-The following screen flows show the normal actions and recovery paths. Red branches name the failure trigger and the next recovery action. The three images were drawn for PR #26 and still show the optional-login entry: a login dialog over the running app, and a login link on the welcome and completion screens. The table states the current `origin/main` flow where it differs from them.
+The following screen flows show the normal actions and recovery paths. Red branches name the failure trigger and the next recovery action. The login and onboarding images were drawn for PR #26 and still show the optional-login entry: a login dialog over 마이프로필 with a close action, the guest 마이프로필 card, and the login link on the welcome screen. The import image is unaffected. The table states the current `origin/main` flow where it differs from them.
 
 ![Login, profile and import screens](images/login-account-flow.png)
 
