@@ -8,6 +8,7 @@
 | 0.2 | 2026-10-07 | Hyeon U Jeong | Added the wardrobe requirements: capture and measurement, analysis, editing, persistence, and screen flows with failure handling. |
 | 0.3 | 2026-10-09 | Juhyeon Choi | Added outfit recommendation, conversational refinement, constraint preservation, style-profile, and product-recommendation requirements, including user stories, non-functional requirements, and interface specifications. |
 | 0.4 | 2026-10-16 | Hyeon U Jeong | Added login, account isolation, manual guest-data import, style-profile editing and eight-step onboarding requirements and screen flows; updated existing body/profile and wardrobe descriptions for the implemented integration (PR #26). |
+| 0.6 | 2026-10-20 | Dongkun Moon | Iteration 2: replaced the optional-account requirements with the login-required app that PR #27 produced. Added the implementation status of every US-L and US-N story in §4.4 and a new NFR-L6 (authentication required for every service feature); rewrote the acceptance criteria that described guest wardrobes, guest drafts and a guest return state, keeping the user stories themselves unchanged; narrowed US-L4 to the legacy on-device snapshot that is still importable; updated the §4.2 wardrobe paragraph, NFR-W5, NFR-N1 and the §6.4 screen table. Named the branch wherever `origin/main` and `origin/develop` differ. |
 | 0.5 | 2026-10-19 | Dongkun Moon | Iteration 2: aligned the outfit-recommendation requirements with the implemented feature (PR #25). Added the implementation status of every US-O story, criteria for three outfits per request and the weather context, and new stories US-O6 (like/dislike feedback), US-O7 (코디북) and US-W6 (confirming the body-based garment labels); described the two-photo registration flow in §4.2; replaced the Today's Outfit / AI / Wardrobe / My Style navigation in §6.3 with the implemented 홈 / 옷장 / 코디북 / 마이프로필 tabs and their failure handling; updated the recommendation non-functional requirements and the server description (PR #27). |
 
 ---
@@ -122,7 +123,7 @@ StyleMate needs the user's body measurements to recommend clothes that fit. Inst
 
 The wardrobe lets users photograph their clothes, estimate garment measurements without a reference object, review the suggested information, and save the item for later use.
 
-The wardrobe supports garment capture, measurement, analysis, editing and browsing without requiring a body profile. Guests save their wardrobe on the device; signed-in users access only their own account records on the backend. Login does not upload guest records automatically; manual import is specified in §4.4.
+The wardrobe supports garment capture, measurement, analysis, editing and browsing without requiring a body profile. A wardrobe always belongs to an account: since PR #27 every wardrobe screen is reachable only after signing in, each garment and its photo are stored in that account's backend records, and the device keeps only a cache of that account's wardrobe metadata plus the garment-editor draft. A wardrobe left on a device by a build older than PR #27 can still be imported into an account by hand, as specified in §4.4.
 
 #### US-W1 · Measure a garment without a reference object
 
@@ -307,7 +308,19 @@ recommendation.*
 
 ### 4.4 Login and onboarding — Hyeon U Jeong
 
-Users can start StyleMate without an account, record their preferences and clothes on the device, and sign in later if they want to keep data in an account. This section describes the implemented login/onboarding flow after PR #26. Garment capture and body-measurement requirements remain in their respective sections, with the integrated account and onboarding behavior specified here.
+An account is required to use StyleMate. The app restores its encrypted session at startup; when there is none it shows only the login screen with a link to registration, and onboarding, the wardrobe, outfit recommendation and 마이프로필 are all reached after signing in. Garment capture and body-measurement requirements remain in their respective sections, with the integrated account and onboarding behavior specified here.
+
+PR #26 (merged 2026-10-16) introduced accounts as *optional*, beside a guest mode that kept a wardrobe and a body profile on the device. PR #27 (merged 2026-10-18) removed that guest mode. **The requirements below describe `origin/main`**, which is what is deployed and what APK v0.1.0 was built from. `origin/develop` still carries the guest scope, because PR #27 has not been back-merged; where the two branches differ, the difference is stated. Device data a user kept as a guest is not deleted: it remains readable as a legacy snapshot that a signed-in user can import by hand (US-L4), and no service screen reads or writes it.
+
+| Story | Implementation status (`origin/main`) |
+|---|---|
+| US-L1 Create an account and sign in | Implemented. Login is the app's entry point; the login dialog of PR #26 became a full screen with no dismiss action. |
+| US-L2 Keep and end my login | Implemented. Expiry, revocation and logout return the app to the login screen instead of to guest data. |
+| US-L3 Keep guest and account data separate | Account isolation implemented; guest *use* of the app is no longer offered, so the separation now protects only the legacy snapshot of US-L4. |
+| US-L4 Bring device data into my account | Implemented, for the legacy snapshot only. The import APIs are unchanged, and `GuestImportRepository` and `LocalUserStore.legacyGuestForContext` remain on `main`. |
+| US-L5 Edit my style and open body details | Implemented. The login card and the guest-storage warning were removed from 마이프로필. |
+| US-N1 Start with optional onboarding | Implemented, inside the signed-in account. The welcome screen no longer offers a login link. |
+| US-N2 Resume and finish setup | Implemented, except that setup can no longer be finished without an account. |
 
 #### US-L1 · Create an account and sign in
 
@@ -315,8 +328,8 @@ Users can start StyleMate without an account, record their preferences and cloth
 
 | # | Acceptance criterion |
 |---|---|
-| L1-1 | **Given** My Profile or the onboarding welcome screen, **when** I select 로그인, **then** a dialog provides ID, masked password, login, close, and a 회원가입 link. |
-| L1-2 | **Given** the registration screen, **when** I provide a unique ID of 4–20 lowercase English letters, digits or underscores, a password of 8–64 characters and matching confirmation, **then** registration signs me in and returns me to My Profile. No name, email or phone number is required. |
+| L1-1 | **Given** no valid saved login, **when** I start the app, **then** the login screen is the only screen available and provides ID, masked password, login and a 회원가입 link. It has no close action, because the app cannot be used without an account. |
+| L1-2 | **Given** the registration screen, **when** I provide a unique ID of 4–20 lowercase English letters, digits or underscores, a password of 8–64 characters and matching confirmation, **then** registration signs me in and continues to onboarding, or to 홈 if this account has already finished setup. No name, email or phone number is required. |
 | L1-3 | **Given** invalid credentials or registration input, **when** I submit, **then** I receive an actionable error and can correct my input. Unknown IDs and wrong passwords use the same login error. Submission is disabled while a request is running. |
 
 Social login, password recovery and account deletion are outside this feature.
@@ -328,18 +341,20 @@ Social login, password recovery and account deletion are outside this feature.
 | # | Acceptance criterion |
 |---|---|
 | L2-1 | **Given** a valid saved login, **when** I reopen the app, **then** my account is restored without entering the password again. Login expires 30 days after issuance; ordinary use does not extend that period. |
-| L2-2 | **Given** an expired or revoked login, **when** the app checks it or an account request is rejected, **then** account screens are cleared and the app returns to guest data with a re-login notice. A temporary connection failure alone does not log me out. |
-| L2-3 | **Given** I select 로그아웃, **when** the server confirms it, **then** this login ends and guest data is shown. If logout fails because of connectivity, I remain signed in and can retry. Other devices' logins are not ended. |
+| L2-2 | **Given** an expired or revoked login, **when** the app checks it or an account request is rejected, **then** account screens are cleared and the app returns to the login screen with a re-login notice. A temporary connection failure alone does not log me out. |
+| L2-3 | **Given** I select 로그아웃, **when** the server confirms it, **then** this login ends and the app returns to the login screen. If logout fails because of connectivity, I remain signed in and can retry. Other devices' logins are not ended. |
 
 #### US-L3 · Keep guest and account data separate
 
 *As a user, I want to use the app before registration without mixing my device data with another account's records.*
 
+**Status:** the first half of this story no longer holds. PR #27 removed guest use of the app, so there is no pre-registration mode left to separate. What survives is account isolation and the one-way import of US-L4. The story is kept unchanged rather than deleted, because that isolation guarantee is the part being tested; the criteria below are the current ones.
+
 | # | Acceptance criterion |
 |---|---|
-| L3-1 | **Given** I am a guest, **when** I save preferences, reviewed body measurements, garments or outfits, **then** they remain on this device after restarting the app. The app explains that uninstalling or clearing app data can remove them. |
-| L3-2 | **Given** I sign in, sign out or switch accounts, **when** the active identity changes, **then** the displayed records belong to that identity. Login alone does not upload or replace guest records. |
-| L3-3 | **Given** an offline device, **when** I open locally available guest information or cached account profile/wardrobe metadata, **then** it can still be displayed. Login, new AI analysis and account saves require a server connection; account photos and saved outfits are not fully available offline. |
+| L3-1 | **Given** I am signed in, **when** I save preferences, reviewed body measurements, garments or outfits, **then** they are stored in my account on the backend, so they survive reinstalling the app and are not lost when device data is cleared. On `origin/develop` this criterion still reads as originally written: a guest's records stay on the device and the app warns that uninstalling or clearing app data can remove them. |
+| L3-2 | **Given** I sign in, sign out or switch accounts, **when** the active identity changes, **then** the displayed records belong to that identity and the previous identity's screen state and ViewModels are discarded. Signing in alone does not upload or replace the legacy device snapshot. |
+| L3-3 | **Given** an offline device, **when** I open the cached profile, wardrobe metadata or garment-editor options of the account I am signed in to, **then** they can still be displayed. Login, new AI analysis and account saves require a server connection; account photos and saved outfits are not available offline. |
 
 #### US-L4 · Bring device data into my account
 
@@ -347,11 +362,11 @@ Social login, password recovery and account deletion are outside this feature.
 
 | # | Acceptance criterion |
 |---|---|
-| L4-1 | **Given** I am signed in, **when** I tap the import icon beside 마이프로필, **then** a dialog shows the total and profile/garment/outfit counts with 취소 and 가져오기. It does not open automatically on login, registration or app restart. |
+| L4-1 | **Given** I am signed in and this device holds a legacy snapshot, **when** I tap the import icon beside 마이프로필, **then** a dialog shows the total and profile/garment/outfit counts with 취소 and 가져오기. It does not open automatically on login, registration or app restart. |
 | L4-2 | **Given** a matching record already exists, **when** I review conflicts, **then** the account value is kept unless I explicitly select replacement. Names alone do not make two garments the same record. |
-| L4-3 | **Given** an import is interrupted or a response is lost, **when** I retry, **then** confirmed records are not duplicated and unfinished records can be retried. Garment/outfit relationships and guest originals are retained. If an account record changes after review, I must review it again. |
+| L4-3 | **Given** an import is interrupted or a response is lost, **when** I retry, **then** confirmed records are not duplicated and unfinished records can be retried. Garment/outfit relationships and the snapshot originals are retained. If an account record changes after review, I must review it again. |
 
-This is an explicit copy into the account, not continuous synchronization between devices and guest storage.
+This is an explicit copy into the account, not continuous synchronization between devices. "This device's information" means the snapshot that a build older than PR #27 wrote under `filesDir/local-users/guest/`: since PR #27 it is the only guest data the app reads, nothing writes to it any more, and a device that never ran such a build has nothing to import.
 
 #### US-L5 · Edit my style and open body details
 
@@ -371,19 +386,19 @@ These requirements cover preference storage and editing. Recommendation behavior
 
 | # | Acceptance criterion |
 |---|---|
-| N1-1 | **Given** incomplete onboarding, **when** I start the app, **then** I see welcome, fit, mood, optional body input/results, wardrobe setup/registration and completion in an eight-step flow. The shared header has one skip action at the upper right. |
+| N1-1 | **Given** incomplete onboarding, **when** I sign in, **then** I see welcome, fit, mood, optional body input/results, wardrobe setup/registration and completion in an eight-step flow. The shared header has one skip action at the upper right. |
 | N1-2 | **Given** the fit step, **when** it first opens, **then** nothing is selected and every choice can be deselected. Continuing with no selection confirms regular. Skipping body analysis also skips its result screen. |
 | N1-3 | **Given** wardrobe setup, **when** I add clothes, **then** the app shows top, bottom and shoe counts in equal-width columns with visual dividers. Two tops, two bottoms and one pair of shoes are suggestions, not completion requirements. Registration repeats through Step 7 and returns to Step 6. |
 
 #### US-N2 · Resume and finish setup
 
-*As a user, I want to continue an interrupted setup and finish without logging in, so that partial setup does not block use of the app.*
+*As a user, I want to continue an interrupted setup and finish it without filling in every detail, so that partial setup does not block use of the app.*
 
 | # | Acceptance criterion |
 |---|---|
 | N2-1 | **Given** I close the app partway through setup, **when** I reopen it, **then** the last saved step, selections, numeric body input, analysis result and garment-editor draft can be restored. Body photos must be selected again; a missing temporary capture requires retaking the photo. |
 | N2-2 | **Given** I skip every optional input, **when** I finish, **then** the app opens normally and does not force onboarding again. Entering outfit recommendations without body information shows the existing analysis-required guidance. |
-| N2-3 | **Given** the completion screen, **when** I continue as a guest or choose login/registration, **then** local information is retained and login stays optional. Shoes can be registered, while the existing outfit combination remains top/bottom with optional outerwear. |
+| N2-3 | **Given** the completion screen, **when** I continue into the app, **then** what I entered is retained in my account and onboarding is not shown again. Shoes can be registered, while the existing outfit combination remains top/bottom with optional outerwear. |
 
 ## 5. Non-functional Requirements
 
@@ -407,7 +422,7 @@ These requirements cover preference storage and editing. Recommendation behavior
 | NFR-W2 | **Reviewable measurements** | Let users inspect points and correct values before saving. | Automatic and manual point selection, editable cm values and measurement-source data are implemented. Accuracy against tape measurements has not been established. |
 | NFR-W3 | **Recoverable failures** | A failed analysis or save must not silently appear successful or unnecessarily discard the current input. | Progress and error states are shown; photos or edited values remain available for retry. |
 | NFR-W4 | **Consistent interaction** | Use the same typography, spacing, cards and primary actions as body analysis. | The wardrobe reuses the shared theme and screen components. |
-| NFR-W5 | **Controlled image and credential handling** | Keep AI credentials on the backend and define how garment photos are processed and retained. | Preview frames are sent to the backend for point detection. The confirmed photo is sent to Gemini on analysis. Guest drafts/photos are stored on the device; signed-in analysis stores an owner-linked draft and normalized photo on the server. Account records and photos require the owner's valid login. Metadata is removed from server-stored photos. |
+| NFR-W5 | **Controlled image and credential handling** | Keep AI credentials on the backend and define how garment photos are processed and retained. | Preview frames are sent to the backend for point detection. The confirmed photo is sent to Gemini on analysis. Analysis requires a signed-in account and stores an owner-linked draft and a normalized photo on the server; the device stores no garment photo of its own. Account records and photos require the owner's valid login. Metadata is removed from server-stored photos. |
 
 ### 5.3 Outfit recommendation and conversational styling
 
@@ -436,7 +451,8 @@ These requirements cover preference storage and editing. Recommendation behavior
 | NFR-L3 | **Bounded authentication attempts** | Limit repeated failures without exposing whether an ID exists. | Five failures within five minutes lock the ID for five minutes; login/registration share 20 requests per IP per minute. |
 | NFR-L4 | **Recoverable storage and network failures** | Preserve existing local files and user input on failure; avoid duplicate imports. | Atomic local file replacement, explicit errors, item-level import retry records and version checks implemented. |
 | NFR-L5 | **Consistent data retrieval** | A large account must not fail simply because its whole list exceeds one response limit. | Bounded paginated lists; replace the wardrobe cache only after every page succeeds. |
-| NFR-N1 | **Optional and resumable setup** | Setup completion is independent of body analysis, garment targets and account registration. | Separate local progress/completion state and reusable body/wardrobe screens implemented. |
+| NFR-L6 | **Authentication required for every service feature** | No screen or API may serve wardrobe, body, recommendation or profile data without a valid account token. | Implemented on `origin/main` (PR #27): without a session the app shows only login/registration, and every `/api/` route except `auth/register/`, `auth/login/` and `/healthz/` requires a Bearer token. `origin/develop` still routes the guest endpoints. |
+| NFR-N1 | **Optional and resumable setup** | Setup completion is independent of body analysis and garment targets. | Separate per-account local progress/completion state and reusable body/wardrobe screens implemented. Since PR #27 setup runs inside an account, so it is no longer independent of registration. |
 | NFR-N2 | **Consistent interaction** | Reuse the shared cream/terracotta theme, typography and header; avoid duplicate skip actions. | Shared components, one upper-right skip action and the approved Step 6 count layout implemented. |
 
 ## 6. User Interface Requirements
@@ -536,7 +552,7 @@ or server failure.
 
 ### 6.4 Login and onboarding
 
-The following screen flows show the normal actions and recovery paths. Red branches name the failure trigger and the next recovery action.
+The following screen flows show the normal actions and recovery paths. Red branches name the failure trigger and the next recovery action. The three images were drawn for PR #26 and still show the optional-login entry: a login dialog over the running app, and a login link on the welcome and completion screens. The table states the current `origin/main` flow where it differs from them.
 
 ![Login, profile and import screens](images/login-account-flow.png)
 
@@ -546,12 +562,12 @@ The following screen flows show the normal actions and recovery paths. Red branc
 
 | Screen | What it does | Allowed inputs | Not allowed / failure handling | What happens on click |
 |---|---|---|---|---|
-| **My Profile** | Shows login/account controls, fit/mood choices, favorite colors and the body-details entry. | Login/logout; fit and mood toggles; color editor; body details; manual import while signed in. | Guest data warning; account save failure restores the previous selection. | Login → dialog; colors/body → separate screen; import icon → confirmation. |
-| **Login dialog** | Accepts ID/password and links to registration. | ID, password, visibility toggle, close, login, registration. | Wrong credentials retain the dialog and show one common error. Requests and links are disabled while busy; a rate-limit countdown blocks resubmission. | Login success → My Profile; 회원가입 → registration. |
-| **Registration** | Collects only ID, password and confirmation. | Required credentials, password visibility, back, register. | ID/password rules, mismatch, duplicate ID and connectivity failures are shown without discarding the form. | Success → signed-in My Profile; back → login. |
-| **Import confirmation / conflicts** | Shows candidate counts, then replacement choices when needed. | 취소, 가져오기; explicit replacement checkboxes. | Changed account versions require re-review. Partial failures keep unfinished items retryable; closing a loading dialog prevents a late reopening. | Confirm → review/import → result; retry → unfinished imports or profile refresh. |
-| **1 Welcome** | Introduces StyleMate. | 시작하기, login link, upper-right skip. | Starting does not require an account. | Start → 2; login → dialog; skip → main app. |
+| **마이프로필** | Shows the signed-in ID and logout, fit/mood choices, favorite colors and the body-details entry. | Logout; fit and mood toggles; color editor; body details; import of a legacy snapshot. | There is no login card and no guest-storage warning; an account save failure restores the previous selection. | Logout → login screen; colors/body → separate screen; import icon → confirmation. |
+| **Login screen** | The app's entry point when there is no session: accepts ID/password and links to registration. | ID, password, visibility toggle, login, registration. | There is no close and no guest action. Wrong credentials keep the screen and show one common error. Requests and links are disabled while busy; a rate-limit countdown blocks resubmission. | Login success → onboarding, or 홈 for an account that finished setup; 회원가입 → registration. |
+| **Registration** | Collects only ID, password and confirmation. | Required credentials, password visibility, back, register. | ID/password rules, mismatch, duplicate ID and connectivity failures are shown without discarding the form. | Success → signed in, then onboarding; back → login screen. |
+| **Import confirmation / conflicts** | Shows the legacy snapshot's candidate counts, then replacement choices when needed. | 취소, 가져오기; explicit replacement checkboxes. | Changed account versions require re-review. Partial failures keep unfinished items retryable; closing a loading dialog prevents a late reopening. | Confirm → review/import → result; retry → unfinished imports or profile refresh. |
+| **1 Welcome** | Introduces StyleMate, after signing in. | 시작하기, upper-right skip. | The login link was removed; onboarding is reached only with an account. | Start → 2; skip → main app. |
 | **2 Fit / 3 Mood** | Collects multiple preferences. | Toggle choices, next, back, upper-right skip. | Fit starts unselected; continue with no fit → regular. | Continue → next step; back preserves the saved draft. |
 | **4 Body input / 5 Results** | Reuses the body-photo input and editable measurement results. | Front/side photos, height, optional weight/gender; review/edit; skip. | Analysis needs both photos and valid inputs. Invalid photos/server failures keep input for retry. Analysis in progress prevents duplicate requests and navigation. | Analyze → 5; confirm → 6; skip body → 6. Body measurement details remain in §6.1. |
 | **6 Wardrobe setup / 7 Registration** | Shows category counts and repeats garment registration. | Add top/bottom/shoes, edit a registered item, next, back, skip; existing garment editor actions. | Targets are optional. Registration failures preserve drafts; no separate lower skip action. | Add/edit → 7; save/cancel → 6; next/skip → 8. Capture/measurement details remain in §6.2. |
-| **8 Completion** | Summarizes style and registered garments. | First outfit entry, optional login/registration, back. | Missing body information leads to the existing guidance after entering the main app. | Continue → main app; login → complete local onboarding, then authentication. |
+| **8 Completion** | Summarizes style and registered garments, and states that they are saved in the account. | First outfit entry, back. | No login or registration action remains here. Missing body information leads to the existing guidance after entering the main app. | Continue → main app. |
