@@ -67,7 +67,7 @@ The following 16 selected entries focus on requirements, implementation and real
 
 The 48 entries below cover the recommendation work, the real-phone test for the demo video and the documentation. The groundwork on 10-07 and 10-08 is included because it fed directly into P20 and is not part of the Iteration 1 report. Claude Code worked in the local repository: it could read and edit files, run tests and scripts, build the app, and drive the emulator and my phone over USB. It drafted every issue and PR, and I read each one before it was posted.
 
-> **Note:** my prompts below are rewritten in a structured form (context, task, constraints, output). Each row matches one prompt I sent at that time; the request and the outcome are unchanged. The original wording is kept in the Claude Code session records. Also omitted: questions about the schedule sheet and the midterm slides, and the API key I configured.
+> **Note:** Each row matches one prompt I sent at that time; the request and the outcome are unchanged. Also omitted: questions about the schedule sheet and the midterm slides, and the API key I configured.
 
 ### Groundwork (10-07 – 10-08, before Iteration 2)
 
