@@ -117,7 +117,7 @@
 - Image preprocessing(remove backgrounds, ...) when saving clothes
 
 ### Action Items
-- [ ] Test Recommandation system works
+- [ ] Test Recommendation system works
 - [ ] Find other dataset for model training
 - [ ] Implement total user flow(login ~ recommendation) and finalize db schema
 - [ ] Implement total UI
