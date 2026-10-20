@@ -130,12 +130,12 @@ Backend tests, container checks, Android JVM unit tests and the debug APK build 
 
 | Component / Layer | Target | Actual | Date | Command / Report |
 | --- | --- | --- | --- | --- |
-| Backend authentication/profile/import logic | [TO FILL: target] | [TO FILL] | — | [TO FILL: report] |
-| Backend wardrobe/outfit application logic | [TO FILL: target] | [TO FILL] | — | [TO FILL: report] |
-| Recommendation business logic | [TO FILL: target] | [TO FILL] | — | [TO FILL: report] |
-| Android data/repository layer | [TO FILL: target] | [TO FILL] | — | [TO FILL: report] |
-| Android ViewModels | [TO FILL: target] | [TO FILL] | — | [TO FILL: report] |
-| Android UI | [TO FILL: target] | [TO FILL] | — | [TO FILL: report] |
+| Backend authentication/profile/import logic | [TO FILL: target] | [TO FILL] | [TO FILL] | [TO FILL: report] |
+| Backend wardrobe/outfit application logic | [TO FILL: target] | [TO FILL] | [TO FILL] | [TO FILL: report] |
+| Recommendation business logic | [TO FILL: target] | [TO FILL] | [TO FILL] | [TO FILL: report] |
+| Android data/repository layer | [TO FILL: target] | [TO FILL] | [TO FILL] | [TO FILL: report] |
+| Android ViewModels | [TO FILL: target] | [TO FILL] | [TO FILL] | [TO FILL: report] |
+| Android UI | [TO FILL: target] | [TO FILL] | [TO FILL] | [TO FILL: report] |
 
 **Coverage report screenshots:** [TO FILL: attach coverage report screenshots.]
 
