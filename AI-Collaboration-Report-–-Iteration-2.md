@@ -5,6 +5,7 @@
 | Version | Date | Author | Changes |
 |---|---|---|---|
 | 0.1 | 2026-10-16 | Hyeon U Jeong | Created the Iteration 2 report for login, account-scoped storage, guest imports, My Profile and onboarding, with prompt revisions, observed errors and human decisions. |
+| 0.2 | 2026-10-20 | Dongkun Moon | Added the outfit recommendation report (P20, P21): where AI was used, prompts, results, errors, prompt revisions and decisions. |
 
 ---
 
@@ -97,3 +98,108 @@ Implementation corrections in this recorded workflow were made through Codex fol
 ### Next Iteration
 
 Test the real response contract early, agree on guest/account and import rules before polishing screens, and include large lists, interrupted requests and account changes in integration checks. Keep implementation status and review scope explicit in shared documentation. See [[Iteration 2 – Prompt Log]] for the selected requests and outcomes.
+
+---
+
+## Outfit recommendation (P20, P21) — Dongkun Moon
+
+| | |
+|---|---|
+| **Scope** | P20 integrate the recommendation model for outfit suggestions · P21 retrain the model on top+bottom outfits |
+| **Tool / model** | Claude Code (Anthropic), Claude Opus 5.5, used as a coding agent in the local repository |
+| **Period** | 2026-10-07 ~ 2026-10-20 (groundwork on 10-07 and 10-08, just before Iteration 2 started) |
+| **Merged work** | [PR #25](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/25), merged as [b3acbc5](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/b3acbc5) |
+| **Full prompt log** | [[Iteration 2 – Prompt Log]] (entries R01–R48) |
+
+### a) Where AI was used
+
+| Area | Files | Evidence |
+|---|---|---|
+| Recommendation engine: candidate checks, scoring (compatibility 30 %, body/fit 25 %, colour, weather and taste 15 % each) and ranking | `backend/recommendation/search.py` ([L39](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/b3acbc5d2d62fbae96b790dd05b41c3ac76b1a0c/backend/recommendation/search.py#L39)), `compat.py`, `masked.py`, `weather.py` | [9c85272](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/9c85272) |
+| K-Fashion pipeline: reading 1,088,781 labels, removing repeated product shots (352,673 training outfits), PMI statistics, the team-proposed masked attribute transformer exported to ONNX, FITB evaluation | `backend/scripts/kfashion/`, `backend/recommendation/models/` | [9c85272](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/9c85272) |
+| P21: training on outfits with both a top and a bottom, and the comparison on the same questions | `train_masked.py` ([L230–239](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/b3acbc5d2d62fbae96b790dd05b41c3ac76b1a0c/backend/scripts/kfashion/train_masked.py#L230-L239)), `eval_masked.py` | [9c85272](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/9c85272) |
+| Garment labels from the garment's measurements and the user's body, labels API and `labels` column | `backend/recommendation/labeling.py`, `backend/apps/wardrobe/` | [c7b3d99](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/c7b3d99) |
+| Outfit tables and APIs: recommend, 코디북, feedback, weather | `backend/apps/outfits/` | [cf3a4a1](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/cf3a4a1) |
+| Android: home "오늘의 코디", 코디북 tab, "내 몸 기준 라벨" review | `ui/home/`, `ui/wardrobe/GarmentLabels.kt` | [1e62f20](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/1e62f20) |
+| Registration: front photo for tops and outerwear, one Gemini call that also suggests subcategory, styles, details and visible materials, a single fit control, the AR garment type passed on | `apps/wardrobe/analysis.py`, `ui/wardrobe/FrontPhoto.kt`, `GarmentEditor.kt`, `data/wardrobe/CaptureType.kt` | [eefd936](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/eefd936), [3982c35](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/3982c35) |
+| Documents: `docs/recommendation/`, wiki Requirements and Specifications (0.5, 0.6) and Design Documentation (0.4, 0.5) | | [f3a46cf](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f3a46cf); wiki 12afc81, 9e3692d |
+| Real-phone test of the integrated app for the demo video (Galaxy S22 over USB, local server) | local settings outside the repository | Prompt Log R29–R44 |
+| Men's training data feasibility test | kept outside the repository (AI Hub data) | Prompt Log R28 |
+
+Android paths are relative to `frontend/app/src/main/java/com/swpp/stylemate/`. Every new code file in PR #25 carries an `AI-generated with Claude Code … reviewed by Dongkun Moon` header.
+
+**Deliberately not done by AI**
+- **Product decisions:** recommend only from the user's own wardrobe and use K-Fashion only for training; require a front photo for tops and outerwear; keep one fit control; keep the full-data model after P21; keep the K-Fashion terms as they are (no display names); no care-label photo.
+- **Review and merge:** Hyeon U reviewed PR #25, fixed the label-to-model mismatches in [28942eb](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/28942eb) and merged it.
+- **Checks on a real device:** I registered garments with AR capture and the front photo on my phone (10-17).
+- **Publishing:** I read every issue and PR text before it was posted.
+
+### b) Prompt history
+
+Representative prompts, as recorded in the [[Iteration 2 – Prompt Log]]:
+
+| Date | Stage | Prompt |
+|---|---|---|
+| 10-12 | Integration (R16) | "Context: Iteration 2 has started … Task: move the model from our test server into the app on a new branch. Constraints: K-Fashion is training data only; recommendations come from the garments the user has registered; label each new garment from its measurements and the body profile and let the user review the labels before saving; reuse Hyeon U's registration screen; follow the attached mock-up's style; leave chat out." |
+| 10-12 | Registration (R21) | "Implement now and tell Hyeon U afterwards: (1) add a front photo; (2) let the same Gemini call suggest the subcategory, styles and details; (3) merge the two fit controls into one; (4) pass on the garment type chosen during AR capture instead of discarding it; (5) finally, verify the whole app for errors." |
+| 10-13 | Men's data (R28) | "Context: our model is trained only on women's clothing. Task: as a separate test, check whether men's clothing can be learned from labelled data in the same way. First check whether crawling, preprocessing and labelling Musinsa data is feasible; if not, find another source our model can learn from." |
+
+### c) What AI did well
+
+| Case | Evidence | Effect |
+|---|---|---|
+| **Turned 1.09 M K-Fashion labels into a trained, evaluated model.** It read the labels straight from the zips, removed repeated shots of one product, trained the team-proposed masked transformer and measured it with a fill-in-the-blank test (hide the top or the bottom, pick it back among 4). | `backend/scripts/kfashion/`; `masked_vocab.json` (`fitb_top_bottom`) | App score 48.8 % vs PMI alone 44.5 % vs chance 25 %, on 5,000 validation outfits |
+| **Ran P21 as a controlled experiment.** The top+bottom retraining ran in the background while other work continued, and both models answered the same 5,000 questions. | `eval_masked.py`; table in [PR #25](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/25) | 48.5 % vs 48.8 %, so the existing model stayed; about 1 h of work against 3 h planned |
+| **Delivered P20 across backend, app and docs in one PR, with tests.** | [PR #25](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/25), 7 commits | 135 pytest, 54 Django, 60 Android unit and 23 UI tests passed; CI green on the first run |
+| **Checked Gemini's new fields against ground truth before shipping.** It ran the extended prompt on 4 K-Fashion photos with known labels. | 10-12 session (R21) | Subcategory 4/4; one neckline error (a V-neck read as round) found before users saw it |
+| **Diagnosed the real-phone setup from logs.** "Analysis fails" had four separate causes: the HRNet model missing locally (it is created only at Docker build), Gemini timeouts and 503 "high demand", a dropped USB link, and a stopped server. | Prompt Log R35–R44 | Demo recorded the same day; local timeout 30 → 40 s and local model `gemini-3.5-flash-lite` (1.7–2.8 s instead of 3.4–5.7 s), team code unchanged |
+
+### d) Hallucinations and errors
+
+| What the AI asserted | Why it was wrong | How it was caught | Cost |
+|---|---|---|---|
+| Three label and UI rules: the label editor could keep its state between visits; palette colours map to K-Fashion colours by nearest Lab distance; a top longer than 1.6× the torso is "롱". | Unsaved edits leaked into the next garment; the palette's green became 카키; ordinary T-shirts were labelled long. | My emulator checks (10-12) | Fixed before the PR: a fresh state per visit ([`GarmentLabels.kt` L121–126](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/b3acbc5d2d62fbae96b790dd05b41c3ac76b1a0c/frontend/app/src/main/java/com/swpp/stylemate/ui/wardrobe/GarmentLabels.kt#L121-L126)), the palette's own mapping first ([`labeling.py` L82–85](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/b3acbc5d2d62fbae96b790dd05b41c3ac76b1a0c/backend/recommendation/labeling.py#L82-L85)), threshold 1.7 ([L136](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/b3acbc5d2d62fbae96b790dd05b41c3ac76b1a0c/backend/recommendation/labeling.py#L136)) |
+| The saved labels match the model's input. | Five mismatches: sub-colour order, the confirmed season ignored, 하운즈 투스 written with a no-break space in K-Fashion, the category not validated, saving allowed while labels were still being computed. | Hyeon U's review | Fixed by Hyeon U in [28942eb](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/28942eb) before the merge |
+| A labelling schema with one shape per garment slot (about 700 values) would work with Gemini. | Gemini rejected it as "invalid argument", and also rejected `maxItems` on a list of objects. | A test request with a drawn picture, then narrowing it down | About 20 min; one shared garment shape |
+| "Enter a weight such as 55 kg" for the demo body photos. | The synthetic demo bodies have no true weight, and weight changes the correction. | My follow-up question (R34) | Corrected in the next answer: leave it empty |
+| "Put the pictures in my wardrobe and my gallery" meant copying them to the gallery. | Copying photos does not register garments. | I saw an empty 옷장 (R43) | One more round trip; 49 garments then registered through the API |
+| A back-merge of `main` into `develop` was needed. | It relied on a note an earlier session had written, not on a team decision. | I asked whether it had checked our team chat (R46) | Proposal dropped; no change made |
+
+### e) Prompt revisions
+
+**1. What the recommendation picks from**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (10-08, R04) | "… the K-Fashion dataset (AI Hub) will be the garment database. Task: decide what criteria each garment should be scored on …" | A prototype that recommended K-Fashion catalogue garments (20,000 cut-outs) |
+| **After** (10-12, R16 and R17) | "Constraints: K-Fashion is training data only; recommendations come from the garments the user has registered … Correction: recommending from the user's own wardrobe was always the goal." | Wardrobe-only engine with label review at registration ([PR #25](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/25)) |
+
+**Why it worked:** it separated the training data from what the user sees. My first prompt mixed the two because I had misread the team's goal.
+
+**2. Registration changes**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (10-12, R17–R18) | "Which attributes should be checked when the photo is taken? Must the user enter them by hand?" | Explanations and options, but no change |
+| **After** (10-12, R21) | "Implement now: (1) add a front photo; (2) … (3) merge the two fit controls into one; (4) pass on the garment type chosen during AR capture; (5) verify the whole app." | All four changes in one pass, after three clarifying questions ([eefd936](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/eefd936), [3982c35](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/3982c35)) |
+
+**Why it worked:** each numbered item was a decision that could be checked, so the agent only had to ask about the details left open.
+
+### f) Manual fixes and why
+
+I did not edit code by hand this iteration. Every problem above could be shown on the emulator, the phone or in tests, so prompting with that evidence was faster than editing. The one hand-made fix was Hyeon U's review commit [28942eb](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/28942eb). My own work was the decisions:
+
+| What I decided | Why |
+|---|---|
+| Recommend only from the user's wardrobe; K-Fashion is for training only | The product goal; recommending outside garments stays an optional later feature |
+| Keep the full-data model after P21 | The retrained model was not better on any measure (48.5 % vs 48.8 %) |
+| Front photo for tops and outerwear; one fit control | The back photo hides necklines and prints, and two fit controls showed conflicting values |
+| No display names for K-Fashion terms; no care-label photo | The saved values must stay identical to the training vocabulary; a care-label photo adds a step for little gain |
+| AI Hub data and the men's-data test stay outside git | AI Hub forbids redistribution and the repository is public |
+
+### Takeaways for Iteration 3
+
+- **State what is training data and what the user sees in the first prompt,** and have the agent restate the goal before it builds.
+- **Test the hand-off between features**, here saved labels → model input, with a test that loads a saved garment into the model.
+- **Run the whole flow on a real phone before opening the PR,** not after the merge: the missing HRNet model and Gemini latency only showed up there.
+- **Prepare the Iteration 3 AI evaluation now:** a frozen set of at least 30 cases with thresholds committed before results.
