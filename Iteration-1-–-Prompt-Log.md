@@ -12,7 +12,6 @@ Full prompt log for the [[AI Collaboration Report – Iteration 1]] (2026-09-21 
 
 All work was done in one Claude Code session in the local repository. Claude Code could read and edit files, run tests, build the app and drive the emulator. It prepared every issue and PR, and I read each one before it was posted.
 
-> **Note:** my prompts below are rewritten in a structured form (context, task, constraints, output). Each row matches one prompt I sent on that date; the request and the outcome are unchanged. The original wording is kept in the Claude Code session record.
 
 ### Planning and design
 
