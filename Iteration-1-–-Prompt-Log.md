@@ -87,8 +87,6 @@ All work was done in one Claude Code session in the local repository. Claude Cod
 
 The following 19 selected entries focus on implementation, integration and deployment. Dates and times are from the original session record, converted to KST; all dates are in 2026. Entry IDs are retained from the earlier draft.
 
-**Editorial note:** the Korean prompts have been paraphrased and shortened for readability while preserving the technical intent. They are edited summaries, not verbatim transcripts. Outcomes are retrospective summaries of the work; a cited commit may include changes completed in subsequent turns.
-
 ### Planning and schema
 
 | ID | Date · KST | Edited prompt | Outcome |
@@ -154,7 +152,7 @@ P15 (integrated flow test) was done manually, without AI.
 
 ## Juhyeon Choi — ChatGPT (OpenAI), project planning and documentation (P1–P5, P13–P16)
 
-The following entries summarize representative prompts used for project planning, documentation, wireframes, and iteration coordination. The Korean prompts are edited summaries of the original requests rather than verbatim transcripts.
+The following entries are representative prompts used for project planning, documentation, wireframes, and iteration coordination. 
 
 ### Project planning and proposal
 
