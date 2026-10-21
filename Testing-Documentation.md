@@ -8,8 +8,10 @@
 | --- | --- |
 | Authentication, profile and legacy-data import | Ki Hwan Kim |
 | Wardrobe analysis and labels | Hyeon U Jung, Dongkun Moon |
-| Recommendation and outfit APIs | Dongkun Moon |
+| Recommendation and outfit APIs, and their Android screens (home, Codibook (코디북), garment labels, front photo) | Dongkun Moon |
+| Body analysis: pose pipeline, measurement API and Android client | Dongkun Moon |
 | Android client | Hyeon U Jung, Juhyeon Choi |
+| Coverage configuration and CI coverage reports | Dongkun Moon |
 
 **Policy for new code:** The author of each new feature writes its tests and submits them in the same PR as the implementation. Relevant tests are updated whenever the feature changes.
 
@@ -18,6 +20,10 @@
 Backend CI runs on PRs affecting backend paths and on pushes to `main` affecting those paths. It runs pytest, Django application tests, a migration check and container/model/health checks.
 
 Frontend CI runs on PRs affecting frontend paths and on pushes to `main` affecting those paths. It runs Android JVM unit tests and builds the debug APK.
+
+Both workflows also measure coverage on every run (from PR #30). Backend CI writes statement and branch coverage per component to the run summary and uploads the HTML report as the `backend-coverage` artifact. Frontend CI does the same per Android layer for the JVM unit tests (`android-unit-coverage`). In Iteration 2 coverage is reported, not enforced: a run does not fail when a number is below its target.
+
+Device (instrumented) tests need an emulator or a phone, so they do not run in CI. They are run locally (section 2.1, device-test command).
 
 **Additional test execution schedule:** Both CI workflows support manual execution through `workflow_dispatch`.
 
@@ -31,21 +37,27 @@ Frontend CI runs on PRs affecting frontend paths and on pushes to `main` affecti
 
 | Component | Test frameworks / Mocking libraries | Coverage tool |
 | --- | --- | --- |
-| Authentication, profile and legacy-data import | Django TestCase/TransactionTestCase, unittest.mock | [TO FILL: coverage tool] |
-| Wardrobe and outfit APIs | Django TestCase/SimpleTestCase/TransactionTestCase, unittest.mock | [TO FILL: coverage tool] |
-| Recommendation logic | pytest 9.1.1, fixtures, monkeypatch | [TO FILL: coverage tool] |
-| Android data and presentation layers | JUnit 4.13.2, MockWebServer 4.12.0; AndroidX Test and Compose UI Test for device tests | [TO FILL: coverage tool] |
+| Authentication, profile and legacy-data import | Django TestCase/TransactionTestCase, unittest.mock | coverage.py 7.16.2 (statements and branches), run around the Django test runner |
+| Wardrobe and outfit APIs | Django TestCase/SimpleTestCase/TransactionTestCase, unittest.mock | coverage.py 7.16.2, run around the Django test runner |
+| Recommendation logic | pytest 9.1.1, fixtures, monkeypatch | coverage.py 7.16.2 through pytest-cov 7.1.0 |
+| Body analysis (pipeline and measurement API) | pytest 9.1.1; `FakeEstimator` and `FakeDetector` replace MediaPipe and the clothing detector; synthetic mannequin poses (`tests/synthetic.py`) | coverage.py 7.16.2 through pytest-cov 7.1.0 |
+| Android data and presentation layers | JUnit 4.13.2, MockWebServer 4.12.0; AndroidX Test and Compose UI Test for device tests | JaCoCo 0.8.14 through the Android Gradle Plugin 9.1.1 (`enableUnitTestCoverage`; `enableAndroidTestCoverage` with `-PandroidTestCoverage`) |
+
+pytest and the Django test runner write to one coverage data file, so each backend number includes every backend test that reaches that code.
 
 #### Coverage goals by architectural pattern
 
+Targets are statement or line coverage (C0) and branch coverage (C1). Each target counts all automated tests of that component together: pytest and the Django tests on the backend, and JVM unit tests and device tests merged on Android. The levels follow the reference points from the lecture (60 % acceptable, 75 % commendable, 90 % exemplary): highest for business logic, lowest for UI.
+
 | Architectural component / layer | Target | Reason for target |
 | --- | --- | --- |
-| Backend authentication/profile/import logic | [TO FILL: team target] | [TO FILL: rationale] |
-| Backend wardrobe/outfit application logic | [TO FILL: team target] | [TO FILL: rationale] |
-| Recommendation business logic | [TO FILL: team target] | [TO FILL: rationale] |
-| Android data/repository layer | [TO FILL: team target] | [TO FILL: rationale] |
-| Android ViewModels | [TO FILL: team target] | [TO FILL: rationale] |
-| Android UI | [TO FILL: team target] | [TO FILL: rationale] |
+| Backend authentication/profile/import logic | C0 ≥ 90 %, C1 ≥ 80 % | Security-critical: token checks, account isolation and import conflicts. Pure server logic that the Django test client reaches completely with an in-memory database. |
+| Backend wardrobe/outfit application logic | C0 ≥ 85 %, C1 ≥ 75 % | Mostly request validation and storage around external calls (Gemini, the landmark model, weather). Those calls are mocked, so some of their failure branches stay uncovered by design. |
+| Recommendation business logic | C0 ≥ 90 %, C1 ≥ 80 % | The core of the outfit feature. Given labels and the shipped model it is deterministic, so every rule and filter can be unit tested. A mistake here gives wrong outfits instead of a crash, so tests are the main safety net. |
+| Backend body analysis | C0 ≥ 90 %, C1 ≥ 80 % | The core of the body profile. Deterministic geometry and measurement code, testable with synthetic mannequins and fake pose estimators. Wrong measurements do not crash either. |
+| Android data/repository layer | C0 ≥ 75 %, C1 ≥ 50 % | Network contracts, JSON parsing and account-scoped storage, all testable on the JVM with MockWebServer. Kotlin adds compiler-generated null-check and `when` branches that tests cannot reach in a meaningful way, so the branch target is lower. |
+| Android ViewModels | C0 ≥ 60 %, C1 ≥ 40 % | Screen state and user actions. Coroutines and the Android lifecycle make some paths costly to unit test, so the target is the "acceptable" level. |
+| Android UI | C0 ≥ 40 %, no branch target | Compose screens are checked by device tests of the key flows and by manual runs on a phone. The Compose compiler adds `$changed`/`$default` bitmask branches to every composable, so branch coverage there mostly measures generated code. AR capture needs ARCore, which the emulator does not have. |
 
 #### Scope & exclusions
 
@@ -54,11 +66,19 @@ Frontend CI runs on PRs affecting frontend paths and on pushes to `main` affecti
 | Authentication, profile and legacy-data import | Registration/login/logout, token validation, account isolation, profile validation and import conflicts/retries |
 | Wardrobe and outfit APIs | Garment validation and label persistence; own-wardrobe recommendations, outfit save/list/feedback and error handling |
 | Recommendation logic | Label calculation, rules, filtering, search and model-input contracts |
+| Body analysis | Keypoints to measurements, the regression and clothing corrections, request validation, image limits and error responses of the analysis API; on Android, response parsing, insights, figure geometry and the stored profile |
 | Android data and presentation layers | Authenticated requests, response handling, account-scoped state, onboarding and changed home/wardrobe flows |
 
 Tests added in this iteration include `backend/apps/users/tests.py`, `test_security.py`, `test_imports.py`, `test_migrations.py`, `backend/apps/outfits/tests.py`, and `backend/tests/recommendation/`. Existing wardrobe/API tests were modified. Android additions include `AuthRepositoryTest.kt`, `BodyProfileStoreTest.kt`, `GuestImportRepositoryTest.kt`, `LocalUserStoreTest.kt` and `OutfitRepositoryTest.kt`. Device-test additions cover authentication, onboarding, home, front-photo and garment-label flows.
 
-**Coverage exclusions and reasons:** [TO FILL: excluded paths and reasons.]
+**Coverage exclusions and reasons:**
+
+- **Backend** (`backend/.coveragerc`): only `apps/`, `body_analysis/` and `recommendation/` are measured.
+  - Not measured: `config/` (settings and URL wiring) and `scripts/` (offline benchmark, dataset and K-Fashion training scripts). The scripts need the AI Hub data and are evaluated as AI modules from Iteration 3.
+  - Left out because they are not app code: migrations, test files, the local test page `recommendation/demo/` and the command-line tool `body_analysis/cli.py`.
+  - `recommendation/stylist.py`, `decision.py`, `intent.py`, `tryon.py` and `gemini.py` are used only by that test page and offline scripts, not by any API of the app. They go back into the measured set once the app uses them (the chat feature in PR #28 imports `stylist.py`).
+  - Lines `if __name__ == "__main__":` and `raise NotImplementedError` are not counted.
+- **Android** (`frontend/scripts/coverage_by_layer.py`): the generated classes `BuildConfig`, `R` and `ComposableSingletons` are left out. Every other class under `com.swpp.stylemate` counts. The data layer is `com.swpp.stylemate.data.*`, the ViewModel layer is every class with `ViewModel` in its name, and the UI layer is the rest (screens, `MainActivity`, theme).
 
 Django application tests use an isolated in-memory SQLite database through `config.test_settings`. Relevant external service calls are patched or replaced with test doubles. Local model contract/inference tests use the required local model files.
 
@@ -71,6 +91,20 @@ Django application tests use an isolated in-memory SQLite database through `conf
 - Android repository tests use MockWebServer, in-memory session stores and temporary directories instead of the production API and persistent account files.
 - Regression pipeline tests use synthetic mannequin inputs and fake estimators/detectors where applicable. The MediaPipe model-load smoke test uses the real pose model and is conditionally skipped if that file is absent.
 
+#### Integration tests
+
+Unit tests check one module with its neighbours replaced. The tests below check that two parts work together across a boundary.
+
+| Boundary | Test |
+| --- | --- |
+| Android app ↔ body analysis API | `ServerContractTest` parses recorded responses of the real server; `backend/tests/test_api.py` sends photos through the whole pipeline behind the API |
+| Saved garment labels ↔ recommendation model | `backend/tests/recommendation/test_model_contract.py`: every value the label editor can save is a token the model was trained on, and saved labels run through the shipped ONNX model |
+| Outfit API ↔ database and wardrobe | `backend/apps/outfits/tests.py`: recommend, save to Codibook, feedback and ownership checks through the Django test client |
+| Android repositories ↔ backend API contracts | `AuthRepositoryTest`, `GuestImportRepositoryTest`, `OutfitRepositoryTest` and `RemoteBodyAnalyzerTest` against MockWebServer with the server's request and response formats |
+| Screens ↔ ViewModels ↔ local stores | Device tests (`OnboardingTest`, `HomeScreenTest`, `FrontPhotoTest`, `GarmentLabelFlowTest`, `WardrobeScreenTest` and others) |
+| Backend ↔ production image | Backend CI `image` job: the pose, garment-landmark and recommendation models load and the server answers health checks inside the Docker image |
+| Whole app on a phone | Manual run of the full flow at the end of the iteration (sign-in, body profile, AR capture, front photo, labels, home outfits, Codibook), because AR capture needs ARCore and a real camera |
+
 #### Reproducible commands
 
 | Environment item | Value |
@@ -78,7 +112,7 @@ Django application tests use an isolated in-memory SQLite database through `conf
 | Operating system | GitHub-hosted Ubuntu runner (`ubuntu-latest`) |
 | Python version | Python 3.12 selected by Backend CI; dependencies are pinned in `backend/requirements-dev.txt` and `backend/requirements.txt` |
 | JDK version | Temurin JDK 21 selected by Frontend CI |
-| Android SDK / device / emulator | App compile/target SDK 36, minimum SDK 26; Gradle wrapper 9.3.1. Frontend CI executes JVM tests without a device/emulator. |
+| Android SDK / device / emulator | App compile/target SDK 36, minimum SDK 26; Gradle wrapper 9.3.1. Frontend CI executes JVM tests without a device/emulator. Device tests were run on the Android Emulator (Medium Phone, Android 16 / API 36, Google Play x86_64 image). |
 | Required environment variables and model files | pytest sets `DJANGO_SETTINGS_MODULE=config.test_settings` through `tests/conftest.py`; the Django command selects the same settings explicitly. Those settings use in-memory SQLite and an empty Gemini API key. Recommendation model-contract tests require the committed files in `backend/recommendation/models/`. The optional real MediaPipe pytest smoke test requires `backend/models/pose_landmarker_heavy.task`; without it, that check is skipped. |
 
 Backend commands, executed from `backend/` in the prepared Python environment:
@@ -96,7 +130,7 @@ Android unit-test command, executed from `frontend/` with the required JDK and A
 ./gradlew --no-daemon testDebugUnitTest
 ```
 
-On Windows, use `gradlew.bat` instead of `./gradlew`.
+On Windows, use `gradlew.bat` instead of `./gradlew`. If the project path contains non-ASCII characters, map it to a drive letter first (for example `subst X: <project path>`); otherwise Gradle unit tests fail with `ClassNotFoundException`.
 
 Backend CI first installs `default-libmysqlclient-dev` and `pkg-config` through apt so that the pinned Python dependencies can be built. To include the optional MediaPipe pytest smoke test, download the pose model before running pytest:
 
@@ -107,19 +141,69 @@ curl -L -o models/pose_landmarker_heavy.task https://storage.googleapis.com/medi
 
 Frontend CI also runs `./gradlew --no-daemon assembleDebug`. Additional Android checks use `:app:compileDebugAndroidTestKotlin` and `:app:lintDebug`.
 
-**Device-test command and required setup:** [TO FILL: device/emulator setup and execution command.]
+**Device-test command and required setup:** Start an emulator (or connect a phone with USB debugging) so that `adb devices` lists it, then run from `frontend/`:
 
-**Coverage tool versions, configuration, exact collection commands and report paths:** [TO FILL]
+```bash
+./gradlew --no-daemon connectedDebugAndroidTest
+```
+
+- `local.properties` needs `sdk.dir`. `stylemate.apiBaseUrl` is optional: the device tests replace the server with fakes, except the live tests below.
+- Three tests are opt-in because they talk to a real server, and they are skipped otherwise:
+  - `AuthScreensTest.liveServerRegistrationAfterMismatchRestoresAndLogsInOnPhone` needs `-Pandroid.testInstrumentationRunnerArguments.authTestUsername=<unused username>` and a running development server.
+  - `GuestImportTest.liveServerImportResumesMapsClothesAndKeepsOriginalsOnPhone` needs `-Pandroid.testInstrumentationRunnerArguments.importTestUsername=<unused username>` and a running development server.
+  - `GarmentLandmarksTest.localModelAcceptsAnAndroidEncodedFrame` needs `-Pandroid.testInstrumentationRunnerArguments.landmarkServer=true` and an account signed in on the device.
+- The live tests create accounts, so they are never pointed at the shared school server.
+
+**Coverage tool versions, configuration, exact collection commands and report paths:**
+
+| | Backend | Android |
+| --- | --- | --- |
+| Tool | coverage.py 7.16.2 through pytest-cov 7.1.0 (pinned in `requirements-dev.txt`) | JaCoCo 0.8.14 through the Android Gradle Plugin 9.1.1 |
+| Configuration | `backend/.coveragerc`: `branch = True`, measured packages and exclusions | `frontend/app/build.gradle.kts`, `debug` build type: `enableUnitTestCoverage = true`; `enableAndroidTestCoverage` only with `-PandroidTestCoverage`, because it instruments the debug APK itself |
+| Per-component table | `backend/scripts/coverage_by_component.py` | `frontend/scripts/coverage_by_layer.py` |
+| CI | Backend CI: run summary and `backend-coverage` artifact | Frontend CI: run summary and `android-unit-coverage` artifact (JVM unit tests only) |
+
+Backend, from `backend/` (`pytest --cov` starts a new data file, so it runs first):
+
+```bash
+python -m pytest -q --cov --cov-report=
+python -m coverage run --append manage.py test apps.users apps.wardrobe apps.outfits --settings=config.test_settings --noinput
+python -m coverage report
+python -m coverage html
+python -m coverage json -o coverage.json
+python scripts/coverage_by_component.py coverage.json
+```
+
+The HTML report is `backend/htmlcov/index.html`. The last command prints the per-component table used in 2.2.
+
+Android, from `frontend/`:
+
+```bash
+# JVM unit tests only (what CI runs)
+./gradlew --no-daemon createDebugUnitTestCoverageReport
+python scripts/coverage_by_layer.py app/build/reports/coverage/test/debug/report.xml
+
+# JVM unit tests and device tests, merged (needs a running emulator or phone)
+./gradlew --no-daemon -PandroidTestCoverage createAggregatedCoverageReport
+python scripts/coverage_by_layer.py app/build/intermediates/aggregated_code_coverage_data/global/collectDebugAggregatedCoverage/debugAppAggregatedXmlReport.xml
+```
+
+| Android report | Path under `frontend/app/build/` |
+| --- | --- |
+| JVM unit tests | `reports/coverage/test/debug/index.html` |
+| Device tests | `reports/coverage/androidTest/debug/connected/index.html` (`-PandroidTestCoverage createDebugAndroidTestCoverageReport`) |
+| Merged | `reports/aggregated_code_coverage_html_report/global/index.html` |
 
 ### 2.2 Results
 
 #### Test date, commit hash (or tag), and command used
 
-| Item | Value |
-| --- | --- |
-| Test date | 2026-10-18, approximately 16:39–16:43 KST (07:39–07:43 UTC) |
-| Tested commit hash or tag | `7e905fa71f969d504ca541a74324554e628fdd67` for both Backend CI and Frontend CI |
-| Commands used | Backend: `python -m pytest -q`; `python manage.py makemigrations --check --dry-run --settings=config.test_settings`; `python manage.py test apps.users apps.wardrobe apps.outfits --settings=config.test_settings --noinput`. Frontend: `./gradlew --no-daemon testDebugUnitTest`, followed by `./gradlew --no-daemon assembleDebug`. |
+| Item | CI run | Local run with coverage |
+| --- | --- | --- |
+| Test date | 2026-10-18, approximately 16:39–16:43 KST (07:39–07:43 UTC) | 2026-10-22 KST |
+| Tested commit hash or tag | `7e905fa71f969d504ca541a74324554e628fdd67` for both Backend CI and Frontend CI | [`f4b15b3`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f4b15b3) (PR #30): `main` at `0a3a216` plus the coverage configuration. The application code is the same as `0a3a216`. |
+| Environment | GitHub-hosted Ubuntu runner | Windows 11, Python 3.11.9, JDK 21.0.10 (Android Studio JBR), Android Emulator Medium Phone (Android 16 / API 36) |
+| Commands used | Backend: `python -m pytest -q`; `python manage.py makemigrations --check --dry-run --settings=config.test_settings`; `python manage.py test apps.users apps.wardrobe apps.outfits --settings=config.test_settings --noinput`. Frontend: `./gradlew --no-daemon testDebugUnitTest`, followed by `./gradlew --no-daemon assembleDebug`. | The coverage commands in 2.1 (backend; Android JVM unit tests; Android merged with device tests) |
 
 Backend tests, container checks, Android JVM unit tests and the debug APK build passed. Container checks included pose-model loading, wardrobe-model inference, recommendation-model loading and server health checks.
 
@@ -128,38 +212,94 @@ Backend tests, container checks, Android JVM unit tests and the debug APK build 
 
 #### Coverage per component compared against the target
 
-| Component / Layer | Target | Actual | Date | Command / Report |
-| --- | --- | --- | --- | --- |
-| Backend authentication/profile/import logic | [TO FILL: target] | [TO FILL] | [TO FILL] | [TO FILL: report] |
-| Backend wardrobe/outfit application logic | [TO FILL: target] | [TO FILL] | [TO FILL] | [TO FILL: report] |
-| Recommendation business logic | [TO FILL: target] | [TO FILL] | [TO FILL] | [TO FILL: report] |
-| Android data/repository layer | [TO FILL: target] | [TO FILL] | [TO FILL] | [TO FILL: report] |
-| Android ViewModels | [TO FILL: target] | [TO FILL] | [TO FILL] | [TO FILL: report] |
-| Android UI | [TO FILL: target] | [TO FILL] | [TO FILL] | [TO FILL: report] |
+| Component / Layer | Frameworks | Target (C0 / C1) | Actual C0 | Actual C1 | Met | Date | Command / Report |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Backend authentication/profile/import logic | Django test runner, unittest.mock, coverage.py | 90 % / 80 % | 94.7 % (637/673) | 86.7 % (196/226) | Yes | 2026-10-22 | Backend coverage commands; `backend/htmlcov/index.html` |
+| Backend wardrobe/outfit application logic | Django test runner, unittest.mock, coverage.py | 85 % / 75 % | 91.4 % (811/887) | 82.9 % (189/228) | Yes | 2026-10-22 | same |
+| Recommendation business logic | pytest, pytest-cov | 90 % / 80 % | 94.8 % (1215/1281) | 87.8 % (360/410) | Yes | 2026-10-22 | same |
+| Backend body analysis | pytest, pytest-cov | 90 % / 80 % | 96.3 % (759/788) | 85.1 % (126/148) | Yes | 2026-10-22 | same |
+| Android data/repository layer | JUnit, MockWebServer, JaCoCo | 75 % / 50 % | 79.1 % (967/1223) | 54.8 % (533/973) | Yes | 2026-10-22 | `-PandroidTestCoverage createAggregatedCoverageReport`; merged report |
+| Android ViewModels | JUnit, Compose UI Test, JaCoCo | 60 % / 40 % | 31.8 % (193/607) | 28.7 % (109/380) | **No** | 2026-10-22 | same |
+| Android UI | Compose UI Test, JaCoCo | 40 % / – | 45.8 % (1463/3197) | 32.0 % (694/2170) | Yes | 2026-10-22 | same |
 
-**Coverage report screenshots:** [TO FILL: attach coverage report screenshots.]
+Backend in total: 94.3 % of statements and 86.1 % of branches.
+
+On Android, JVM unit tests and device tests reach different layers. The merged numbers above are what the targets compare against:
+
+| Android layer | JVM unit tests only (C0 / C1) | Device tests only (C0 / C1) | Merged (C0 / C1) |
+| --- | --- | --- | --- |
+| data | 72.6 % / 48.3 % | 33.8 % / 18.3 % | 79.1 % / 54.8 % |
+| ViewModel | 7.2 % / 10.3 % | 31.3 % / 27.6 % | 31.8 % / 28.7 % |
+| UI | 2.2 % / 2.5 % | 45.4 % / 30.8 % | 45.8 % / 32.0 % |
+
+**Coverage report screenshots:**
+
+Backend (coverage.py HTML report, pytest and Django tests together):
+
+![Backend coverage report](images/testing-backend-coverage.png)
+
+Android, JVM unit tests (JaCoCo):
+
+![Android unit-test coverage report](images/testing-android-unit-coverage.png)
+
+Android, device tests (JaCoCo):
+
+![Android device-test coverage report](images/testing-android-device-coverage.png)
+
+Android, unit and device tests merged (overview; the per-layer numbers come from `coverage_by_layer.py`):
+
+![Android merged coverage report](images/testing-android-merged-coverage.png)
 
 #### Test counts, failures/skips, and follow-up actions
 
 **Local test run:**
 
-- Test date: [TO FILL]
-- Tested commit: [TO FILL]
+- Test date: 2026-10-22 KST
+- Tested commit: [`f4b15b3`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f4b15b3) (application code of `main` at `0a3a216`)
 
 | Test suite | Total | Passed | Failed | Skipped | Report / Screenshot |
 | --- | --- | --- | --- | --- | --- |
-| Django users/wardrobe/outfit suites combined | [TO FILL: total including skips] | 110 | [TO FILL] | [TO FILL] | [Test results](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/0a3a216eadfb9647dfb774c1da2d27bb524217a2/docs/login/VALIDATION.md) |
-| Backend pytest | [TO FILL: total including skips] | 142 | [TO FILL] | [TO FILL] | [Test results](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/0a3a216eadfb9647dfb774c1da2d27bb524217a2/docs/login/VALIDATION.md) |
-| Android JVM unit tests | 95 | 95 | 0 | 0 | [Test results](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/0a3a216eadfb9647dfb774c1da2d27bb524217a2/docs/login/VALIDATION.md) |
-| Android UI/instrumentation tests | Not run | — | — | — | ADB initialization and Gradle-cache permission errors |
+| Django users/wardrobe/outfit suites combined | 110 | 110 | 0 | 0 | Backend coverage report above; [validation notes](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/0a3a216eadfb9647dfb774c1da2d27bb524217a2/docs/login/VALIDATION.md) |
+| Backend pytest | 142 | 142 | 0 | 0 | same (in CI, without the pose model: 141 passed, 1 skipped) |
+| Android JVM unit tests | 95 | 95 | 0 | 0 | Android unit-test coverage report above |
+| Android UI/instrumentation tests | 42 | 38 | 1 | 3 | Android device-test coverage report above; JUnit XML in `frontend/app/build/outputs/androidTest-results/connected/debug/` |
+
+Tests per component (same run):
+
+| Component | Backend tests | Android JVM unit tests | Android device tests |
+| --- | --- | --- | --- |
+| Authentication, profile and legacy-data import | 50 (Django, `apps.users`) | 32: `AuthRepositoryTest` 17, `GuestImportRepositoryTest` 9, `LocalUserStoreTest` 6 | 13: `AuthScreensTest` 6, `GuestImportTest` 3, `AuthenticationFlowTest` 2, `OnboardingTest` 2 |
+| Wardrobe analysis and labels | 48 (Django, `apps.wardrobe`, including the label endpoints) | 9: `MeasurementGeometryTest` | 23: `AppNavigationTest` 5, `GarmentLandmarksTest` 4, `WardrobeScreenTest` 4, `CaptureFilesTest` 3, `GarmentEditorTest` 3, `GarmentLabelFlowTest` 2, `WardrobeColorTest` 2 |
+| Recommendation and outfit APIs | 56 (pytest, `tests/recommendation/`) + 12 (Django, `apps.outfits`) | 15: `OutfitRepositoryTest` 6, `GarmentLabelsTest` 6, `CaptureTypeTest` 3 | 6: `HomeScreenTest` 3, `FrontPhotoTest` 3 |
+| Body analysis | 86 (pytest, `tests/test_*.py`; 3 of them check the service endpoints) | 39: `RemoteBodyAnalyzerTest` 9, `BodyMeasurementsTest` 8, `InsightsTest` 7, `BodyProfileStoreTest` 5, `BodyFigureGeometryTest` 4, `ReferenceAccuracyTest` 3, `ServerContractTest` 3 | Body analysis screens are reached through `OnboardingTest` |
+| **Total** | 142 pytest + 110 Django | 95 | 42 |
 
 **Known failing, skipped or unexecuted tests and reasons:**
 
-- Device UI tests were not run because ADB could not initialize its settings directory and instrumentation packaging encountered a Gradle-cache permission error.
-- The MediaPipe model-load smoke test is skipped when the pose model file is absent.
+- **Failing:** `OnboardingTest.accountOnboardingSavesPreferencesResumesDraftAndCanSkipOptionalBodyAndClothes`. The test was rewritten for the login-required app (PR #27) and looks for a text field labelled `키 (cm)`, but the label on the screen is `키 (cm) *` and the field sits below the fold. With the label `키 (cm) *` and `performScrollTo()`, the same test passes on the same emulator (checked locally on 2026-10-22, both tests of the class passing). The test, not the app, needs the fix; it goes to the owner of authentication and onboarding (Ki Hwan Kim).
+- **Flaky on Windows:** `apps.users.test_imports.GuestImportTests.test_conflict_can_keep_or_replace_and_changed_version_cannot_overwrite` failed in 2 of 5 local runs under coverage (`200 != 409`). It passed in every run without coverage and in CI. The import version is the row's `updated_at` timestamp. On Windows, Python 3.11 reads the clock in steps of a few milliseconds, so a second save inside the same step keeps the same version and the conflict is not detected. The Linux CI runner and the server keep microseconds, so the app is not affected in practice. The numbers in this page come from a run where all 110 Django tests passed. Follow-up for the owner (Ki Hwan Kim): make the test independent of clock resolution (for example, set `updated_at` explicitly), or use a version counter instead of the timestamp.
+- **Skipped (device):** the three opt-in live tests listed under the device-test command (`AuthScreensTest` and `GuestImportTest` live-server tests, `GarmentLandmarksTest.localModelAcceptsAnAndroidEncodedFrame`). They need a development server, an unused username or a signed-in account, and were not enabled in this run.
+- **Skipped (backend, CI only):** the MediaPipe model-load smoke test is skipped when the pose model file is absent. CI does not download it; the Backend CI `image` job loads the same model inside the Docker image instead.
 - External Gemini responses and production MySQL were not tested in the mocked/local suite.
-- [TO FILL: remaining failing/skipped tests and reasons.]
+- The AR measurement screens (`ui.wardrobe.capture`, 0 % on Android) need ARCore and a real camera, so no automated test covers them. They were checked by hand on a phone.
 
-**Results below the coverage targets, reasons and corrective actions:**  [TO FILL: target shortfalls and corrective actions after measurement.] 아래 문단은 임시로 채운 문단입니다. Coverage measurement is pending. Set component targets, configure coverage collection and exclusions, run the coverage commands, and attach reports/screenshots. Resolve the device-test environment errors and execute the UI tests.
+**Results below the coverage targets, reasons and corrective actions:**
 
-**Changes to previously submitted targets, if any:** [TO FILL: original target, revised target and reason for the change, or None.]
+- **Android ViewModels: 31.8 % / 28.7 % against 60 % / 40 %.**
+  - Reason: ViewModels are reached only through device UI tests, and four have no test of their own: `WardrobeViewModel`, `GarmentAnalysisViewModel` and `CodiBookViewModel` (0 %), and `HomeViewModel` (16.9 %). The project also has no coroutine test library yet.
+  - Corrective action (Iteration 3): add `kotlinx-coroutines-test` and JVM unit tests for each ViewModel with fake repositories, written by the owner of each screen, starting with the four above. Re-measure at the end of Iteration 3.
+- The other six components meet their targets.
+
+**Changes to previously submitted targets, if any:** None. These are the first coverage targets of the project.
+
+## 3. AI Module Testing
+
+To be completed in Iteration 3.
+
+## 4. Acceptance Testing
+
+To be completed in Iteration 3 (plan) and Iteration 4 (results).
+
+## 5. Alpha & Beta Testing
+
+To be completed in Iteration 5.
