@@ -10,6 +10,7 @@
 | 0.4 | 2026-10-16 | Hyeon U Jeong | Added login, account isolation, manual guest-data import, style-profile editing and eight-step onboarding requirements and screen flows; updated existing body/profile and wardrobe descriptions for the implemented integration (PR #26). |
 | 0.5 | 2026-10-19 | Dongkun Moon | Iteration 2: aligned the outfit-recommendation requirements with the implemented feature (PR #25). Added the implementation status of every US-O story, criteria for three outfits per request and the weather context, and new stories US-O6 (like/dislike feedback), US-O7 (코디북) and US-W6 (confirming the body-based garment labels); described the two-photo registration flow in §4.2; replaced the Today's Outfit / AI / Wardrobe / My Style navigation in §6.3 with the implemented 홈 / 옷장 / 코디북 / 마이프로필 tabs and their failure handling; updated the recommendation non-functional requirements and the server description (PR #27). |
 | 0.6 | 2026-10-20 | Dongkun Moon | Iteration 2: replaced the optional-account requirements with the login-required app that PR #27 produced. Added the implementation status of every US-L and US-N story in §4.4 and a new NFR-L6 (authentication required for every service feature); rewrote the acceptance criteria that described guest wardrobes, guest drafts and a guest return state, keeping the user stories themselves unchanged; narrowed US-L4 to the legacy on-device snapshot that is still importable; updated the §4.2 wardrobe paragraph, NFR-W5, NFR-N1 and the §6.4 screen table. Named the branch wherever `origin/main` and `origin/develop` differ. |
+| 0.7 | 2026-10-22 | Dongkun Moon | Removed member names from the section headings. |
 
 ---
 
@@ -49,7 +50,7 @@ O = supported, X = not supported, △ = partly. Based on publicly described feat
 
 ## 4. Functional Requirements
 
-### 4.1 Body analysis (owner: Dongkun Moon · P9 screen, P10 AI integration)
+### 4.1 Body analysis
 
 StyleMate needs the user's body measurements to recommend clothes that fit. Instead of asking for a tape measure, the user takes two photos (front and side) and enters their height. The app then returns 16 garment measurements, which the user can check and correct.
 
@@ -119,7 +120,7 @@ StyleMate needs the user's body measurements to recommend clothes that fit. Inst
 | B5-2 | **Given** an analysis request, **when** the server processes it, successfully or not, **then** the photos are handled in memory only and never written to disk, storage or logs. |
 | B5-3 | **Given** an analysis, **when** it runs, **then** the photos are not sent to any third-party AI service. |
 
-### 4.2 Wardrobe — Hyeon U Jeong
+### 4.2 Wardrobe
 
 The wardrobe lets users photograph their clothes, estimate garment measurements without a reference object, review the suggested information, and save the item for later use.
 
@@ -306,7 +307,7 @@ recommendation.*
 
 ---
 
-### 4.4 Login and onboarding — Hyeon U Jeong
+### 4.4 Login and onboarding
 
 An account is required to use StyleMate. The app restores its encrypted session at startup; when there is none it shows only the login screen with a link to registration, and onboarding, the wardrobe, outfit recommendation and 마이프로필 are all reached after signing in. Garment capture and body-measurement requirements remain in their respective sections, with the integrated account and onboarding behavior specified here.
 

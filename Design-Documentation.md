@@ -11,6 +11,7 @@
 | 0.4 | 2026-10-19 | Dongkun Moon | Iteration 2: marked outfit recommendation and the 코디북 as implemented (PR #25), keeping conversational editing and product recommendation as the outstanding items; added the recommendation architecture (§1.7) and a Design Details section for it (§5: APIs, Outfit/OutfitItem model, garment labelling, scoring pipeline, the K-Fashion models with their FITB measurements and the P21 retraining comparison); replaced the Azure VM deployment description with the SNU course CPU server and the added `infra/apps` manifests (PR #27); corrected the Gemini model version; moved Design Patterns to section 6. |
 | 0.5 | 2026-10-20 | Dongkun Moon | Iteration 2: brought the login/onboarding design in line with the login-required app of PR #27. Removed `POST /api/wardrobe/analyze-preview/` from the §3.1 API table and recorded that every wardrobe route now needs an owner token; rewrote the guest descriptions in §1.1, §1.6 (text, diagram and architectural decisions), §2.2, §3.4, §4.2, §4.5 and §4.7; retitled §4.6 as the import of the legacy device snapshot, which is the only guest data the app still reads. Named the branch wherever `origin/main` and `origin/develop` differ. |
 | 0.6 | 2026-10-21 | Ki Hwan Kim | Remove old API Information. |
+| 0.7 | 2026-10-22 | Dongkun Moon | Removed member names from the section headings. Redrew all twelve diagrams as light PNG images that read the same in light and dark mode and in PDF exports; each keeps its Mermaid source in a collapsible block (now without fixed dark colours). |
 
 ---
 
@@ -19,6 +20,10 @@
 ### 1.1 Overall
 
 StyleMate is a **client–server** system: one Android app and one Django backend, deployed with a GitOps pipeline. Each feature is a separate Django app with its own API under `/api/`, and a separate screen package in the Android app.
+
+![Overall system architecture](images/system-architecture.png)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart LR
@@ -60,6 +65,8 @@ flowchart LR
   RA --> OM
   RA --> DB
 ```
+
+</details>
 
 | Component | Status | Notes |
 |---|---|---|
@@ -110,12 +117,16 @@ Argo CD automatically reconciles the desired state in Git with the k3s cluster. 
 | Models run on the server, external LLM only where needed | Pose and garment-landmark models are bundled in the image (no per-request cost). Gemini is used for open-ended description of garments. |
 | GitOps (GHCR + Argo CD) | Every merge to `main` is deployed the same reproducible way; the cluster state is versioned in `infra/`. |
 
-### 1.2 Body analysis (owner: Dongkun Moon)
+### 1.2 Body analysis
 
 A **client–server** design. The Android app uses **MVVM**: Compose screens observe a ViewModel, which calls a `BodyAnalyzer` interface. The server is a Django endpoint that delegates to a framework-independent Python package, `body_analysis`.
 
+![Body analysis architecture](images/body-analysis-architecture.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph App["Android app (Kotlin, Jetpack Compose)"]
     UI["Screens<br/>CaptureGuide · PhotoInput · Analyzing<br/>Review · MyProfile · BodyFigure"]
     VM["BodyProfileViewModel<br/>SetupState / AppState (StateFlow)"]
@@ -151,6 +162,8 @@ flowchart LR
   K -- "measurements, warnings,<br/>clothing, reference (JSON)" --> RA
 ```
 
+</details>
+
 Deployment (team infrastructure): GitHub Actions builds the backend Docker image and pushes it to GHCR. Argo CD deploys it to k3s on the SNU course CPU server (an Azure for Students VM until PR #27, 2026-10-18). The pose model is downloaded into the image at build time and checked against a checksum.
 
 ### 1.3 External libraries (body analysis)
@@ -181,12 +194,16 @@ Deployment (team infrastructure): GitHub Actions builds the backend Docker image
 
 ---
 
-### 1.5 Wardrobe — Hyeon U Jeong
+### 1.5 Wardrobe
 
 The wardrobe uses the shared Android app and Django backend. Compose screens and ViewModels manage browsing, analysis and editing. A separate capture activity manages the AR session and frozen camera frame.
 
+![Wardrobe architecture](images/wardrobe-architecture.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","flowchart":{"curve":"stepBefore","nodeSpacing":36,"rankSpacing":55,"htmlLabels":true},"themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","clusterBkg":"#000000","clusterBorder":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"}}}%%
+%%{init: {"flowchart": {"curve": "stepBefore", "nodeSpacing": 36, "rankSpacing": 55, "htmlLabels": true}}}%%
 flowchart LR
   subgraph App["Android app (Kotlin, Jetpack Compose)"]
     UI["Wardrobe screens + ViewModels<br/>list · analysis · editor"]
@@ -218,16 +235,9 @@ flowchart LR
   API -->|"analyze photo"| GM
   API -->|"read / write"| DB
   API -->|"read / write"| FS
-
-  classDef default fill:#333333,stroke:#FFFFFF,color:#FFFFFF
-  style App fill:#000000,stroke:#FFFFFF,color:#FFFFFF
-  style Server fill:#000000,stroke:#FFFFFF,color:#FFFFFF
-  style AI fill:#000000,stroke:#FFFFFF,color:#FFFFFF
-  style Storage fill:#000000,stroke:#FFFFFF,color:#FFFFFF
-  linkStyle default stroke:#FFFFFF,color:#FFFFFF
 ```
 
-[Diagram image](images/wardrobe-architecture.png)
+</details>
 
 #### External libraries and services
 
@@ -254,12 +264,16 @@ flowchart LR
 
 ---
 
-### 1.6 Login and onboarding — Hyeon U Jeong
+### 1.6 Login and onboarding
 
 Authentication is part of the existing Android/Django system and, since PR #27, its entry point: `StyleMateApp` renders the login or registration screen whenever `AuthRepository.account()` is `null`, and builds the service ViewModel store only for a signed-in account. Compose screens observe account-aware ViewModels; every repository request carries that account's Bearer token, and device storage is scoped by account UUID. Onboarding reuses the body-analysis and wardrobe flows instead of introducing another service or database.
 
+![Login and onboarding architecture](images/login-architecture.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"},"flowchart":{"curve":"stepAfter"}}}%%
+%%{init: {"flowchart": {"curve": "stepAfter"}}}%%
 flowchart TB
     UI["Login / registration screen<br/>마이프로필 · OnboardingRoute"]
     VM["AuthViewModel<br/>BodyProfileViewModel<br/>GuestImportViewModel"]
@@ -285,9 +299,9 @@ flowchart TB
   API -->|"owner-scoped access"| DB
   API --> FILES
   LOCAL --> DEVICE
-  classDef default fill:#333333,stroke:#FFFFFF,color:#FFFFFF
-  linkStyle default stroke:#FFFFFF,color:#FFFFFF
 ```
+
+</details>
 
 #### External libraries and services
 
@@ -314,7 +328,7 @@ Body analysis, garment landmarks and Gemini analysis retain their existing roles
 
 ---
 
-### 1.7 Outfit recommendation — Dongkun Moon
+### 1.7 Outfit recommendation
 
 Outfit recommendation (PR #25) reuses the shared Android app and Django backend. The home tab asks the
 backend for today's outfits; the backend reads the user's saved garments, calls a Django-independent
@@ -322,9 +336,13 @@ backend for today's outfits; the backend reads the user's saved garments, calls 
 saving can refer to them by id. The learned taste weights stay on the device and
 are sent with each request, so the recommender itself holds no user state.
 
+![Outfit recommendation architecture](images/recommendation-architecture.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","clusterBkg":"#000000","clusterBorder":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"},"flowchart":{"curve":"stepBefore"}}}%%
-flowchart LR
+%%{init: {"flowchart": {"curve": "stepBefore"}}}%%
+flowchart TB
   subgraph App["Android app (Kotlin, Jetpack Compose)"]
     HOME["홈 · 오늘의 코디<br/>HomeRoute · HomeViewModel"]
     BOOK["코디북<br/>CodiBookRoute"]
@@ -357,22 +375,21 @@ flowchart LR
     CM --> MOD
   end
 
-  OM["Open-Meteo<br/>current weather"]
-  DB[("MySQL<br/>Garment + labels<br/>Outfit · OutfitItem")]
+  subgraph Ext["Storage and services"]
+    DB[("MySQL<br/>Garment + labels<br/>Outfit · OutfitItem")]
+    OM["Open-Meteo<br/>current weather"]
+    DB ~~~ OM
+  end
 
   REPO -- "HTTPS (REST, JSON)" --> OUT
   WARD --> LAB
   OUT --> LAB
   OUT --> WD
-  OUT --> DB
-  OUT --> OM
-
-  classDef default fill:#333333,stroke:#FFFFFF,color:#FFFFFF
-  style App fill:#000000,stroke:#FFFFFF,color:#FFFFFF
-  style Server fill:#000000,stroke:#FFFFFF,color:#FFFFFF
-  style Engine fill:#000000,stroke:#FFFFFF,color:#FFFFFF
-  linkStyle default stroke:#FFFFFF,color:#FFFFFF
+  OUT -- "read / write" --> DB
+  OUT -. "weather (HTTP)" .-> OM
 ```
+
+</details>
 
 Conversational editing is **not** part of this feature. The home screen keeps the place for it
 (`HomeScreen(onChat = …)`, shown as 다른 코디 보기 until the chat page exists) and the outfit API already
@@ -428,6 +445,10 @@ Responses:
 Warning codes: `loose_top`, `loose_bottom`, `no_weight`, `arms_touching_body`, `crotch_not_found`. The app maps each to a Korean message.
 
 ### 2.2 Key data structures
+
+![Body analysis class diagram](images/body-analysis-uml.png)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 classDiagram
@@ -494,6 +515,8 @@ classDiagram
   BodyProfileViewModel --> BodyAnalyzer
   BodyProfileViewModel --> BodyProfile
 ```
+
+</details>
 
 - **`MeasurementType`**: 16 values with a group (length / circumference), a Korean label and a base confidence. The server uses the same keys (`shoulder_width`, `chest`, …).
 - **`Confidence`**: `high` / `medium` / `low`. It is lowered for measurements under a detected loose garment and for low landmark visibility. *Iteration 1 only shows it in the UI; it will stay internal later.*
@@ -588,8 +611,11 @@ The diagrams show the main classes and modules used by the wardrobe. Nullability
 
 #### Registration and persistence
 
+![Wardrobe registration and persistence class diagram](images/wardrobe-registration-uml.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"}}}%%
 classDiagram
   direction LR
   %% Key members only. Nullability is omitted from this structural summary.
@@ -650,10 +676,15 @@ classDiagram
   WardrobeViews ..> Garment : creates / queries / updates
 ```
 
+</details>
+
 #### Capture and measurement
 
+![Wardrobe capture and measurement class diagram](images/wardrobe-capture-uml.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"}}}%%
 classDiagram
   direction LR
   %% Key members only. Nullability is omitted from this structural summary.
@@ -696,7 +727,7 @@ classDiagram
   LandmarkPath --> LandmarkPoint : points
 ```
 
-[UML diagram image](images/wardrobe-uml.png)
+</details>
 
 #### Database and data contract
 
@@ -823,8 +854,11 @@ Only principal members are shown. The diagrams distinguish interfaces and classe
 
 #### Authentication and session ownership
 
+![Authentication and session class diagram](images/login-auth-uml.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","fontFamily":"Arial","fontSize":"16px"}}}%%
 classDiagram
   direction TB
   class AuthViewModel {
@@ -879,12 +913,15 @@ classDiagram
   AuthSession --> AccountUser
 ```
 
-[Diagram image](images/login-auth-uml.png)
+</details>
 
 #### Onboarding, local storage and imports
 
+![Onboarding, local storage and import class diagram](images/login-data-uml.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","fontFamily":"Arial","fontSize":"16px"}}}%%
 classDiagram
   direction TB
   class BodyProfileViewModel {
@@ -937,14 +974,17 @@ classDiagram
   GuestImportRepository --> AccountAccess : authenticated imports
 ```
 
-[Diagram image](images/login-data-uml.png)
+</details>
 
 `StyleMateApp` creates a separate ViewModel store for each active identity and disposes the previous one on a switch. `BodyProfileStore` is an interface: its local implementation adapts `LocalUserStore`; its in-memory implementation is used in tests/previews. `OnboardingProgress(step, completed, draft)` is local state independent of `BodyProfile`.
 
 ### 4.4 Database changes and data contract
 
+![Account database schema (ER diagram)](images/login-database.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","fontFamily":"Arial","fontSize":"16px"}}}%%
 erDiagram
   User ||--o{ Garment : ""
   User ||--o{ Outfit : ""
@@ -995,7 +1035,7 @@ erDiagram
   }
 ```
 
-[Diagram image](images/login-database.png)
+</details>
 
 #### User and authentication tables
 
@@ -1118,8 +1158,11 @@ Recommendation errors are returned as `{"error", "hint"}` with a Korean hint: `4
 
 ### 5.2 Data model
 
+![Recommendation data model (ER diagram)](images/recommendation-data-model.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"}}}%%
 erDiagram
   USER ||--o{ GARMENT : owns
   USER ||--o{ OUTFIT : owns
@@ -1157,6 +1200,8 @@ erDiagram
     bool saved
   }
 ```
+
+</details>
 
 | Design decision | Rationale |
 |---|---|
