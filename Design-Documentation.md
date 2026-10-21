@@ -10,6 +10,7 @@
 | 0.3 | 2026-10-16 | Hyeon U Jeong | Added login/onboarding architecture, authentication/session APIs, User/token/limit models, account ownership, local storage and manual imports; aligned existing storage/API descriptions with PR #26 and moved Design Patterns to section 5. |
 | 0.4 | 2026-10-19 | Dongkun Moon | Iteration 2: marked outfit recommendation and the 코디북 as implemented (PR #25), keeping conversational editing and product recommendation as the outstanding items; added the recommendation architecture (§1.7) and a Design Details section for it (§5: APIs, Outfit/OutfitItem model, garment labelling, scoring pipeline, the K-Fashion models with their FITB measurements and the P21 retraining comparison); replaced the Azure VM deployment description with the SNU course CPU server and the added `infra/apps` manifests (PR #27); corrected the Gemini model version; moved Design Patterns to section 6. |
 | 0.5 | 2026-10-20 | Dongkun Moon | Iteration 2: brought the login/onboarding design in line with the login-required app of PR #27. Removed `POST /api/wardrobe/analyze-preview/` from the §3.1 API table and recorded that every wardrobe route now needs an owner token; rewrote the guest descriptions in §1.1, §1.6 (text, diagram and architectural decisions), §2.2, §3.4, §4.2, §4.5 and §4.7; retitled §4.6 as the import of the legacy device snapshot, which is the only guest data the app still reads. Named the branch wherever `origin/main` and `origin/develop` differ. |
+| 0.6 | 2026-10-21 | Ki Hwan Kim | Remove old API Information. |
 
 ---
 
@@ -70,7 +71,7 @@ flowchart LR
 | Conversational editing (chat) | planned | The one outstanding feature of this part. The home screen reserves its entry point and `POST /api/outfits/` already accepts `source=chat`, so the chat page can store the outfit it produces. |
 | Product recommendation (external shopping) | not implemented | Needs a product database or shopping API; the TA suggested treating it as an extension rather than part of the MVP. |
 
-**Login/onboarding integration (PR #26, PR #27):** app-specific ID/password authentication, the eight-step onboarding and style-profile editing are implemented. PR #26 introduced accounts *beside* a guest mode; PR #27 (2026-10-18) removed that guest mode, so on `origin/main` the app shows only the login or registration screen until a session exists, and every `/api/` route other than `auth/register/`, `auth/login/` and `/healthz/` requires a Bearer token. MySQL stores User, AuthToken and AuthRateLimit records and account-owned garments and outfits; the device holds only a per-account cache, the onboarding draft and the recommendation taste weights. A snapshot left by a pre-PR #27 build is still importable by hand (§4.6) and is the only guest data the app reads. `origin/develop` has not been back-merged and still contains the guest endpoints and the guest app scope. See §1.6 and §4.
+**Login/onboarding integration (PR #26, PR #27):** app-specific ID/password authentication, the eight-step onboarding and style-profile editing are implemented. On `origin/main` the app shows only the login or registration screen until a session exists, and every `/api/` route other than `auth/register/`, `auth/login/` and `/healthz/` requires a Bearer token. MySQL stores User, AuthToken and AuthRateLimit records and account-owned garments and outfits; the device holds only a per-account cache, the onboarding draft and the recommendation taste weights. A snapshot left by a pre-PR #27 build is still importable by hand (§4.6) and is the only guest data the app reads. See §1.6 and §4.
 
 **Deployment:**  
 The current repository defines one GitOps deployment path for the backend:
@@ -288,8 +289,6 @@ flowchart TB
   linkStyle default stroke:#FFFFFF,color:#FFFFFF
 ```
 
-[Diagram image](images/login-architecture.png) — rendered for PR #26, when the account was optional; the Mermaid source above is current.
-
 #### External libraries and services
 
 | Component | Purpose |
@@ -320,7 +319,7 @@ Body analysis, garment landmarks and Gemini analysis retain their existing roles
 Outfit recommendation (PR #25) reuses the shared Android app and Django backend. The home tab asks the
 backend for today's outfits; the backend reads the user's saved garments, calls a Django-independent
 `recommendation` package, and stores the outfits it produced so that feedback and 코디북 (lookbook)
-saving can refer to them by id. The body profile and the learned taste weights stay on the device and
+saving can refer to them by id. The learned taste weights stay on the device and
 are sent with each request, so the recommender itself holds no user state.
 
 ```mermaid
@@ -397,7 +396,6 @@ accepts an outfit assembled elsewhere (`POST /api/outfits/` with `source=chat`).
 |---|---|
 | **`recommendation` is a pure Python package with no Django imports** | Like `body_analysis`, the same code runs in the API, in the local demo pages (`python -m recommendation.demo`) and in `pytest`. Django only validates requests and persists rows. |
 | **Our own small models on the server, not an LLM, choose the outfit** | The recommendation must be grounded in garments the user owns, repeatable and free per request. Aggregated statistics plus a 1.8 MB ONNX model run on the course CPU server in milliseconds. Gemini is used only to describe a garment at registration time. |
-| **The server stays stateless about the user's body and taste** | The body profile (`BodyProfileStore.kt`) and the taste weights (`TasteStore.kt`) live on the device and travel with each request; the server reads the body in one place (`body_from_request()`) and never stores it. Only outfits and garment labels are persisted. |
 | **Recommended outfits are persisted rows, not transient JSON** | Like/dislike and "save to 코디북" need a stable id, and a saved outfit must survive the session. `source` distinguishes `recommended`, `user` and `chat` outfits in one table. |
 | **Three outfits per request, diversified with MMR** | The TA's 10/07 feedback asked for variety rather than a single "best" answer. Returning three visibly different outfits also lets 다른 코디 보기 work without another request. |
 | **REST, not WebSocket** | One request produces one set of outfits (≈ tens of milliseconds of engine time); there is no streaming or server push. Conversational editing may revisit this when it is built. |
@@ -553,10 +551,10 @@ A marker was chosen over image matching because two benchmark bodies differ by o
 | Topic | Decision |
 |---|---|
 | **Concurrency** | MediaPipe's landmarker is not thread-safe. Each process holds one pipeline, created on first use (the model takes ~1 s to load), and analyses run under a lock. |
-| **Memory** | ~340 MiB per process after the first analysis. The Kubernetes limit is 1 Gi (it was OOM-killed at 256 Mi). |
+| **Memory** | ~340 MiB per process after the first analysis. |
 | **Non-ASCII paths** | The model is loaded from bytes (`model_asset_buffer`), because MediaPipe's loader cannot open paths with Korean characters. |
 | **Photo handling in the app** | Photos are decoded at most 1280 px on the long side and rotated upright using EXIF, then re-encoded as JPEG, which drops metadata such as location. They are cleared from the ViewModel as soon as the analysis succeeds. A photo that cannot be read keeps the previous one and shows a message instead of crashing. |
-| **Network** | OkHttp timeouts: 10 s connect, 60 s read and write (the first request loads the model). The base URL comes from `BuildConfig.BODY_API_BASE_URL`. |
+| **Network** | OkHttp timeouts: 10 s connect, 60 s read and write (the first request loads the model). |
 | **Error contract** | The server owns all user-facing retake hints (Korean `hint` in 422 responses), so new rejection reasons need no app update. |
 | **Model files** | Learned models are versioned JSON in the repository (`clothing-1`, `ridge-2`). The pose model is downloaded and checksum-pinned at image build time. `pipeline_version` records which models produced a result. |
 
@@ -580,9 +578,9 @@ All routes are under `/api/wardrobe/`.
 
 Image requests use raw image bytes, not multipart forms. Invalid input, rejected photos, busy services, missing configuration and timeouts produce error responses that the app maps to messages.
 
-Every route requires a valid Bearer token (PR #27). `options/` and `landmarks/` do not read MySQL; `analyze/`, item reads/updates and stored-photo reads additionally need an owner-scoped database record. Missing, expired or revoked credentials return `401`; a foreign item ID returns `404`.
+Every route requires a valid Bearer token (PR #27). `analyze/`, item reads/updates and stored-photo reads additionally need an owner-scoped database record. Missing, expired or revoked credentials return `401`; a foreign item ID returns `404`.
 
-There is no unauthenticated wardrobe path any more. `POST analyze-preview/`, which returned attributes and details without creating a server draft so that a guest could keep the draft and the photo on the device, was removed from `backend/apps/wardrobe/urls.py` in PR #27; `requestAnalysis` in the app now always calls `analyze/`. The route is still present on `origin/develop`, which has not been back-merged. The wardrobe is read and written only through the account API, and `LocalUserStore` holds a cache of it (§4.5).
+`requestAnalysis` in the app now always calls `analyze/`. The wardrobe is read and written only through the account API, and `LocalUserStore` holds a cache of it (§4.5).
 
 ### 3.2 Key data structures
 
@@ -727,7 +725,7 @@ Django stores one garment per row in `wardrobe_garment`.
 | `fit_type` | Optional garment design fit |
 | `leg_shape`, `rise_type`, `skirt_shape` | Optional, category-dependent details |
 
-Gemini supplies only `name`, `category` and `colors`. Other fields start as `null` or empty arrays and can be set by the user. Pattern, relative length, material and wearing properties are not stored as attributes.
+Pattern, relative length, material and wearing properties are not stored as attributes.
 
 `dimensions` uses cm and stores each available measurement with its source and method. For example:
 
@@ -787,7 +785,7 @@ Abandoned drafts are not automatically expired or deleted. User ownership is enf
 
 ## 4. Design Details (login and onboarding)
 
-This section documents the implemented account integration, including session ownership, local caching, the import of a legacy device snapshot and onboarding state. It describes `origin/main` after PR #27, where an account is required; `origin/develop` still carries the optional-account scope of PR #26. Body and garment analysis algorithms remain in §§2–3.
+This section documents the implemented account integration, including session ownership, local caching, the import of a legacy device snapshot and onboarding state. It describes `origin/main` after PR #27, where an account is required. Body and garment analysis algorithms remain in §§2–3.
 
 ### 4.1 Authentication and profile API
 
@@ -1037,7 +1035,7 @@ The account cache is a cache, not a system of record: every save goes to the ser
 
 Account garment and saved-outfit lists use `next` and `?after=<next>`. Each page contains at most 20 records and at most 128 KiB of serialized item data, leaving room under the Android 256 KiB response limit. The URL-safe cursor carries the account/list scope and the page boundary's timestamp/ID; queries always remain owner-filtered. The boundary does not move if the previous page's last record is edited or unsaved. This is not a transaction-wide snapshot of every record during concurrent edits.
 
-The app treats the cursor as opaque, validates its length/character set and rejects repeated cursors. Only a complete successful wardrobe fetch replaces its cache. The device no longer sends a wardrobe in a recommendation request: PR #27 removed `POST /api/outfits/preview/` and `preview/feedback/`, which had scored a device wardrobe without reading or writing the database under a 1 MiB request limit, so `OutfitRepository` now calls `/api/outfits/recommend/` only. Both routes are still present on `origin/develop`. The taste weights stay on the device and are sent per request, as §5 describes.
+The app treats the cursor as opaque, validates its length/character set and rejects repeated cursors. Only a complete successful wardrobe fetch replaces its cache. `OutfitRepository` now calls `/api/outfits/recommend/`. The taste weights stay on the device and are sent per request, as §5 describes.
 
 ### 4.6 Explicit import of the legacy device snapshot
 
@@ -1070,7 +1068,7 @@ Import JSON is bounded to 32 KiB per operation. Photos are JPEG/PNG/WebP, at mos
 | 5 Results | Existing result review and measurement edits. | Confirm saves the body profile and → 6 without completing onboarding. |
 | 6 Wardrobe setup | Three equal-width counts with vertical dividers; top/bottom/shoe actions. | Add/edit → 7; next/skip → 8. Suggested counts are not gates. |
 | 7 Garment registration | Existing photo capture/analysis/editor, including shoe photo registration. | Persist editor draft; save/cancel/skip → 6. Restore analyzed local photos; retake if a temporary capture was removed. |
-| 8 Completion | Style/garment summary, first outfit entry. The login action and the "saved on this device" note were removed in PR #27. | Mark this account's completion before entering the main app. |
+| 8 Completion | Style/garment summary, first outfit entry. | Mark this account's completion before entering the main app. |
 
 Onboarding runs inside the signed-in account, and its progress and editor draft are stored under that account's directory, so a second account on the same device starts its own setup. The shared header has back, StyleMate and one upper-right skip action. There is no duplicate lower skip action. My Profile toggles fits/moods directly, commits color edits explicitly and opens body results through the body-balance card. These screens reuse the existing theme and do not introduce another typography system.
 
@@ -1089,7 +1087,7 @@ The first recommendation uses the existing feature: missing body information sho
 | Import review becomes stale | Return `409 IMPORT_CHANGED`; require review again. |
 | Account list page fails | Retain the prior cache rather than publishing a partial list. |
 
-The feature uses the existing backend, MySQL connection configuration and photo-storage deployment. Its new deployment-specific checks are applying the added migrations and verifying proxy IP handling for the new authentication request limit. Local USB forwarding is a development connection method, not a production requirement. Social authentication, password recovery, continuous device/account synchronization and new outfit/chat algorithms are outside this change. PR #27 removed `/api/wardrobe/analyze-preview/`, `/api/outfits/preview/`, `/api/outfits/preview/feedback/` and the unused `/api/hello/` without changing the shared analysis and recommendation algorithms, and without editing an existing migration or deleting user data.
+The feature uses the existing backend, MySQL connection configuration and photo-storage deployment. Its new deployment-specific checks are applying the added migrations and verifying proxy IP handling for the new authentication request limit. Local USB forwarding is a development connection method, not a production requirement. Social authentication, password recovery, continuous device/account synchronization and new outfit/chat algorithms are outside this change.
 
 ## 5. Design Details (outfit recommendation)
 
@@ -1301,7 +1299,7 @@ Only the quantile calibration of the pair score the app uses (`pair_calibration`
 
 `models/` contains aggregated statistics, weights and vocabulary only; no K-Fashion image or label data
 is in the repository or the deployed image, which AI Hub's terms require. Recommendation requests carry
-body numbers but no photos, and the server stores no body data.
+body numbers but no photos.
 
 ### 5.6 Implementation decisions
 
