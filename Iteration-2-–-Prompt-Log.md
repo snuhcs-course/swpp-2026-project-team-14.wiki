@@ -171,10 +171,16 @@ The 63 entries below cover the recommendation work, the real-phone test for the 
 
 Codex was used for the PR #27 infrastructure and the PR #30 test fixes. On 10-22 the Codex session ran out of tokens, and the work continued in Claude Code.
 
+### Infrastructure
+
 | ID | Date · KST | Prompt | Outcome |
 |---|---|---|---|
 | K01 | 10-17 | "학교 서버에 K3s랑 ArgoCD 설치하는 명령어 알려줘." | Asked for hardware details first and sent inspection commands |
 | K02 | 10-17 | "아니 자꾸 왜 서버 사양을 확인하려 하는거야... 텅빈 서버인데 k3s / argoCD 연동하는 명령어만 알려줘. 서버 사양 확인하는 명령어 말고, 설치하는 명령어만 줘." | Still mixed in inspection commands; I stopped and installed by hand |
+
+### Testing Follow-Up
+| ID | Date · KST | Prompt | Outcome |
+|---|---|---|---|
 | K03 | 10-22 11:00 | "현재 추가된 Testing Coverage 관련 항목을 재실행해서 수치 맞는지 확인해주고, 또 카톡으로 담당자가 애뮬레이터로 기기 테스트를 돌려보니 OnboardingTest가 라벨 차이(키 (cm) *)라서 실패한다고 하는데, 이러한 테스트 충돌 부분에 대해서 알려주고 어떻게 재구성하면 될지 파일 수정 후 변경사항 나에게 보고해. 내가 보고 커밋할게." | Label `키 (cm) *` with `performScrollTo()`; `updated_at` set explicitly in the import test; exact-name filter for `R`/`BuildConfig`; committed as [bfe69cd](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bfe69cd) (Codex) |
 | K04 | 10-22 13:19 | "코드리뷰에서 backend-ci.yaml을 어떻게 수정하길 바라는거야?""모든 별개의 step으로 분류하라는 내용이야? 그렇다면, 새로운 backend-ci.yaml 을 적절한 job의 분리로 다시 구성해줘." | One `test` job kept (pytest and Django share one coverage file); tests and report split into steps with `!cancelled()` conditions; pushed as [886a814](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/886a814) |
 | K05 | 10-22 13:30 | "28번 PR이랑 30번PR(맞나?) 둘이 origin 상태가 다른것 같은데, 맞아? 확인해주고 어떻게 해결해야 할지 알려줘." | Yes: PR #28 from the old `develop` (#26), PR #30 from `main` after #27; 4 conflicting files and a leftover guest path; merge order PR #30 → `develop`, sync #28, `develop` → `main` |
