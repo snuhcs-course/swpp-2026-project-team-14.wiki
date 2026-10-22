@@ -11,7 +11,7 @@
 | 0.5 | 2026-10-19 | Dongkun Moon | Iteration 2: aligned the outfit-recommendation requirements with the implemented feature (PR #25). Added the implementation status of every US-O story, criteria for three outfits per request and the weather context, and new stories US-O6 (like/dislike feedback), US-O7 (코디북) and US-W6 (confirming the body-based garment labels); described the two-photo registration flow in §4.2; replaced the Today's Outfit / AI / Wardrobe / My Style navigation in §6.3 with the implemented 홈 / 옷장 / 코디북 / 마이프로필 tabs and their failure handling; updated the recommendation non-functional requirements and the server description (PR #27). |
 | 0.6 | 2026-10-20 | Dongkun Moon | Iteration 2: replaced the optional-account requirements with the login-required app that PR #27 produced. Added the implementation status of every US-L and US-N story in §4.4 and a new NFR-L6 (authentication required for every service feature); rewrote the acceptance criteria that described guest wardrobes, guest drafts and a guest return state, keeping the user stories themselves unchanged; narrowed US-L4 to the legacy on-device snapshot that is still importable; updated the §4.2 wardrobe paragraph, NFR-W5, NFR-N1 and the §6.4 screen table. Named the branch wherever `origin/main` and `origin/develop` differ. |
 | 0.7 | 2026-10-22 | Dongkun Moon | Removed member names from the section headings. |
-| 0.8 | 2026-10-22 | Juhyeon Choi | Added an implementation note for conversational outfit editing in PR #28. |
+| 0.8 | 2026-10-22 | Juhyeon Choi | Updated conversational editing requirements, implementation status, screen flows and lock semantics to match PR #28 on `develop`. |
 
 ---
 
@@ -205,18 +205,17 @@ judgement, so that outfit recommendations use the fit, length, sleeve and season
 StyleMate builds outfit recommendations using clothing items registered in the user's wardrobe.
 Recommendations may consider saved fit and style preferences, body-profile information when available,
 and current context such as weather or occasion. Users can refine outfits through natural-language
-conversation while preserving selected garments and previously specified constraints.
+conversation while preserving garments they lock by tapping them.
 
-**Implementation status after Iteration 2 (PR #25).** Wardrobe-based recommendation is implemented;
-conversational editing and external product recommendation are not. The user stories are kept as the
-agreed scope of the project, and this table states where each one stands so that the specification
-cannot be read as a description of the current app.
+**Implementation status on `develop`.** Wardrobe-based recommendation and conversational
+editing are implemented. External product recommendation is not implemented. This table distinguishes
+the current `develop` implementation from the remaining project scope.
 
-| Story | Status after Iteration 2 | Notes |
+| Story | Status on `develop` | Notes |
 |---|---|---|
 | US-O1 · Outfit from my own wardrobe | **implemented** | 홈 (home) returns three outfits built only from saved garments, for the current weather and the body profile. O1-3 (an outfit around a chosen garment) is implemented in the API (`anchor_id`) but is not yet reachable from a screen. |
-| US-O2 · Refine an outfit through conversation | **not implemented** | Planned for a later iteration. The home screen reserves the entry point and the API already accepts an outfit assembled by the chat page (`source=chat`). |
-| US-O3 · Keep selected garments fixed | **not implemented** | Depends on US-O2. The engine's `anchor_id` is the mechanism a locked garment would use. |
+| US-O2 · Refine an outfit through conversation | **implemented** | 대화로 수정하기 opens from the current home outfit. Text or direction buttons revise it through `POST /api/outfits/chat/`; explicit save uses `source=chat`. |
+| US-O3 · Keep selected garments fixed | **implemented** | Tapping an outfit item toggles a persistent lock. A text request to keep an item applies only to the current edit and does not create a lock; the chat API supports multiple `locked_ids`. |
 | US-O4 · Manage my style preferences | **implemented** | Preferred fit, styles and favourite colours are edited in 마이프로필 (My Profile) and are applied to every recommendation; body-aware scoring runs whenever a body profile exists. A separate on/off switch for body-aware styling is not implemented: recommendations work with or without a body profile. |
 | US-O5 · Product recommendations for wardrobe gaps | **not implemented** | Needs a product database or shopping API. The TA suggested treating external shopping as an extension rather than part of the MVP, so this story is a candidate for descoping before the UAT stories are frozen. |
 | US-O6 · Tell StyleMate what I think of an outfit | **implemented** | Like/dislike per outfit, applied to the taste weights kept on the device. |
@@ -247,7 +246,7 @@ training data contains no footwear (Design Documentation §5.2).
 |---|---|
 | O2-1 | **Given** I have a current outfit, **when** I request a change such as "Make it more casual," **then** the system returns a revised outfit reflecting the request. |
 | O2-2 | **Given** I ask to change only one part of an outfit, **when** the outfit is revised, **then** unrelated garments remain unchanged whenever possible. |
-| O2-3 | **Given** I make multiple consecutive requests, **when** each request is processed, **then** the system preserves the latest outfit, previous constraints, and relevant styling context. |
+| O2-3 | **Given** I make multiple consecutive requests in an active chat, **when** each request is processed, **then** the system preserves the latest outfit, my tapped locks, and relevant conversation context. A text-only keep applies to the current edit only. |
 | O2-4 | **Given** a requested change cannot be satisfied using registered garments, **when** I submit the request, **then** the current outfit remains available and the system explains the limitation. |
 
 #### US-O3 · Keep selected garments fixed
@@ -256,29 +255,27 @@ training data contains no footwear (Design Documentation §5.2).
 
 | # | Acceptance criterion |
 |---|---|
-| O3-1 | **Given** a recommended outfit, **when** I lock a garment or explicitly ask to keep it, **then** that garment becomes a fixed constraint for subsequent revisions. |
-| O3-2 | **Given** one or more garments are locked, **when** I request another outfit modification, **then** the locked garments remain unchanged unless I explicitly unlock or replace them. |
-| O3-3 | **Given** a new request conflicts with a locked garment, **when** both constraints cannot be satisfied, **then** the system explains the conflict rather than silently replacing the locked garment. |
+| O3-1 | **Given** a recommended outfit, **when** I tap a garment to lock it, **then** it stays fixed for subsequent revisions until I unlock it. Asking in text to keep a garment preserves it for that edit only and does not turn on the lock. |
+| O3-2 | **Given** one or more garments are locked, **when** I request another outfit modification, **then** the locked garments remain unchanged unless I explicitly unlock them, including confirming an unlock before a requested replacement. |
+| O3-3 | **Given** a new request conflicts with a locked garment, **when** both constraints cannot be satisfied, **then** the system asks before unlocking it rather than silently replacing the locked garment. |
 
-#### Conversational editing implementation note (PR #28)
+#### Conversational editing implementation note
 
-PR #28 implements US-O2 and US-O3 and was merged into `develop` on 2026-10-22. The
-implementation-status table above predates this PR. The flow added by this PR
+Conversational editing implements US-O2 and US-O3 on `develop`. The flow
 starts from the current outfit on 홈 through 대화로 수정하기 and keeps a separate in-memory conversation
 for each home outfit. It shows the current outfit, requests and responses, changed garments, and the
 revised outfit. Users can select a direction button, type a request, undo a revision, or explicitly
 save a result to 코디북. Loading and retry actions are shown for requests and saves.
 
-The distinction between two kinds of “keep” is important for O3-1. In the original criterion above,
-asking in text to keep an item is described as a constraint for subsequent revisions. **The PR #28
-implementation applies a text-only keep request to the current edit only.** For example, “바지는 그대로,
+The distinction between two kinds of “keep” is important for O3-1. **A text-only keep request applies
+to the current edit only.** For example, “바지는 그대로,
 상의만 밝게” keeps the pants for that edit but does not lock them for the next turn. A user **taps the
 garment card to lock it persistently** and taps again to unlock it. If a later request would change a
 locked garment, the app asks for explicit unlock confirmation; it never silently adds or removes a
 lock based on the model's interpretation. This behavior follows the chat UI decision made during
-implementation and is covered by the PR #28 tests.
+implementation and is covered by the chat tests.
 
-| Area | Behavior in PR #28 |
+| Area | Behavior |
 |---|---|
 | Quick changes | Direction buttons such as brighter, warmer and more formal use the existing recommendation engine without a language-model call. |
 | Free text | The backend uses Gemini or OpenRouter, selected by server configuration, to structure the current request into change/keep slots and styling directions. Model credentials stay on the backend. |
@@ -454,18 +451,18 @@ These requirements cover preference storage and editing. Recommendation behavior
 
 ### 5.3 Outfit recommendation and conversational styling
 
-| ID | Requirement | Target | Status after Iteration 2 |
+| ID | Requirement | Target | Status on `develop` |
 |---|---|---|---|
 | NFR-O1 | **Wardrobe grounding** | Every garment presented as owned must reference a saved wardrobe item. The system must not fabricate unregistered garments. | Implemented: outfits are assembled from the owner's `saved=true` garments only, each outfit member is a foreign key to a garment row, and a request whose garments changed category while being scored is rejected (`409`) instead of stored. |
-| NFR-O2 | **Constraint preservation** | Explicitly locked garments must remain unchanged until the user unlocks or replaces them. Requests targeting one outfit slot should not unnecessarily modify other slots. | Not implemented (US-O2/O3). The engine can pin one garment (`anchor_id`), which is the mechanism locking will use. |
-| NFR-O3 | **Conversation continuity** | The latest outfit, fixed garments, and relevant constraints must remain available throughout an active refinement session. | Not implemented (US-O2). Decided for the design: chat history stays on the device and is not stored in the server database. |
+| NFR-O2 | **Constraint preservation** | Tapped locks must remain unchanged until the user explicitly unlocks them. A request targeting one outfit slot should not unnecessarily modify other slots; text-only keep must not create a persistent lock. | Implemented: `locked_ids` constrain candidate selection and outfit construction; a conflicting change asks for unlock confirmation. Text keep applies to one edit. |
+| NFR-O3 | **Conversation continuity** | The latest outfit, tapped locks, and relevant context must remain available throughout an active refinement session. | Implemented: chat sessions are kept per home outfit in app memory across navigation and rotation. They are not stored in the server database or restored after app process termination. |
 | NFR-O4 | **Response latency** | A normal outfit recommendation or refinement request should complete within 10 seconds under stable network conditions. | Engine time is about 10 ms for a six-garment wardrobe on a laptop CPU, excluding the weather call and the network. End-to-end latency on the course server has not been benchmarked. |
-| NFR-O5 | **Recoverable failures** | Failed recommendation requests must preserve the last valid outfit and active constraints, allowing the user to retry. | Implemented for recommendation, feedback and saving: the outfit on screen is kept, the failure is explained in Korean and the action can be retried (§6.3). |
+| NFR-O5 | **Recoverable failures** | Failed recommendation or chat requests must preserve the last valid outfit and active constraints, allowing the user to retry. | Implemented for recommendation, feedback, saving and chat: the outfit on screen is kept and failures are explained with a retry action (§6.3). |
 | NFR-O6 | **Preference consistency** | Saved fit, style, and body-profile settings should be applied consistently unless overridden by an explicit request. | Implemented: the preferred fit and styles from 마이프로필 and the body profile are sent with every request and enter the score directly (fit match, silhouette rules, style context for the model). |
 | NFR-O7 | **Purchase restraint** | Outfit recommendations must remain usable without purchasing new items. Product suggestions should appear only for meaningful wardrobe gaps. | Implemented by construction: nothing outside the user's wardrobe is ever recommended. Product suggestions do not exist yet (US-O5). |
 | NFR-O8 | **Variety** | Repeated requests must not return the same outfits, and the outfits of one response must differ from each other. | Implemented: the outfits already shown are sent back as `seen_keys` and penalised, and the final three are chosen by MMR so they differ from each other. |
 | NFR-O9 | **Explainability** | A recommendation must state why it was chosen and how each garment fits, without judging the user's body. | Implemented: each outfit carries a 0–100 score with its five components, Korean reasons and a per-garment fit note; wording about the body is styling-only, which unit tests check. |
-| NFR-O10 | **No per-request model cost and no body data at rest** | Recommendation must not depend on a paid model call, and body measurements must not be stored on the server. | Implemented: the compatibility statistics and the 1.8 MB ONNX model run on the server's CPU, and the body profile and taste weights are sent from the device per request and never persisted. |
+| NFR-O10 | **Base recommendation cost** | Ordinary outfit recommendation must not depend on a paid language-model call. | Implemented: compatibility statistics and the 1.8 MB ONNX model run on the server's CPU. Free-text chat interpretation is a separate model call; direction buttons do not call a language model. The signed-in user's body profile is stored as account data, while chat previews are not saved as outfits. |
 
 
 ---
@@ -479,7 +476,7 @@ These requirements cover preference storage and editing. Recommendation behavior
 | NFR-L3 | **Bounded authentication attempts** | Limit repeated failures without exposing whether an ID exists. | Five failures within five minutes lock the ID for five minutes; login/registration share 20 requests per IP per minute. |
 | NFR-L4 | **Recoverable storage and network failures** | Preserve existing local files and user input on failure; avoid duplicate imports. | Atomic local file replacement, explicit errors, item-level import retry records and version checks implemented. |
 | NFR-L5 | **Consistent data retrieval** | A large account must not fail simply because its whole list exceeds one response limit. | Bounded paginated lists; replace the wardrobe cache only after every page succeeds. |
-| NFR-L6 | **Authentication required for every service feature** | No screen or API may serve wardrobe, body, recommendation or profile data without a valid account token. | Implemented on `origin/main` (PR #27): without a session the app shows only login/registration, and every `/api/` route except `auth/register/`, `auth/login/` and `/healthz/` requires a Bearer token. `origin/develop` still routes the guest endpoints. |
+| NFR-L6 | **Authentication required for every service feature** | No screen or API may serve wardrobe, body, recommendation or profile data without a valid account token. | Implemented on `develop`: without a session the app shows only login/registration, and every `/api/` route except `auth/register/`, `auth/login/` and `/healthz/` requires a Bearer token. The guest service endpoints have been removed. |
 | NFR-N1 | **Optional and resumable setup** | Setup completion is independent of body analysis and garment targets. | Separate per-account local progress/completion state and reusable body/wardrobe screens implemented. Since PR #27 setup runs inside an account, so it is no longer independent of registration. |
 | NFR-N2 | **Consistent interaction** | Reuse the shared cream/terracotta theme, typography and header; avoid duplicate skip actions. | Shared components, one upper-right skip action and the approved Step 6 count layout implemented. |
 
@@ -515,25 +512,24 @@ The wireframe shows garment capture, review, analysis and saving. Red branches s
 
 ### 6.3 Outfit recommendation and conversational styling
 
-The implemented styling interface lets users receive outfit recommendations from their registered
-wardrobe, give feedback on them and keep the ones they like. Conversational refinement and product
-suggestions are specified here as the agreed target but are **not implemented** (§4.3); their screens are
-marked accordingly.
+The styling interface lets users receive outfit recommendations from their registered wardrobe,
+give feedback on them, keep the ones they like and refine an outfit through conversation.
+External product suggestions remain unimplemented (§4.3).
 
 The primary navigation is a four-tab bottom bar: **홈** (home · 오늘의 코디), **옷장** (wardrobe),
-**코디북** (lookbook) and **마이프로필** (My Profile). Conversational editing, when it exists, is opened
-from the home tab rather than becoming a fifth tab.
+**코디북** (lookbook) and **마이프로필** (My Profile). Conversational editing opens from the home tab
+rather than becoming a fifth tab.
 
 #### Screen descriptions
 
 | Screen | What it does | Allowed inputs | Not allowed / failure handling | What happens on click |
 |---|---|---|---|---|
-| **1 홈 · 오늘의 코디** (implemented) | Shows one of three recommended outfits made from registered garments, with the weather line for today, the outfit score, the garments with how each fits my body, and 이 코디를 고른 이유. | 좋아요, 별로예요, 코디북에 저장, 다른 코디 보기, refresh, 옷장 shortcut, profile setup shortcut. | Without a body profile the card offers to create one instead of recommending. Without a top and a bottom that fit, the screen explains what is missing (e.g. 몸에 맞는 상의와 하의가 한 벌씩은 있어야 해요) instead of showing an outfit. A failed request keeps the outfit on screen and shows a retryable message. Garments that are too small are listed as excluded with the reason. | 다른 코디 보기 → the next outfit of the set, then a new set that avoids the outfits already shown. 좋아요/별로예요 → feedback recorded (별로예요 moves to the next outfit). 코디북에 저장 → saved, the label becomes 저장됨. |
+| **1 홈 · 오늘의 코디** (implemented) | Shows one of three recommended outfits made from registered garments, with the weather line for today, the outfit score, the garments with how each fits my body, and 이 코디를 고른 이유. | 좋아요, 별로예요, 코디북에 저장, 대화로 수정하기, 다른 코디 icon, refresh, 옷장 shortcut, profile setup shortcut. | Without a body profile the card offers to create one instead of recommending. Without a top and a bottom that fit, the screen explains what is missing (e.g. 몸에 맞는 상의와 하의가 한 벌씩은 있어야 해요) instead of showing an outfit. A failed request keeps the outfit on screen and shows a retryable message. Garments that are too small are listed as excluded with the reason. | 다른 코디 → the next outfit of the set, then a new set that avoids the outfits already shown. 대화로 수정하기 → chat for the current outfit. 좋아요/별로예요 → feedback recorded (별로예요 moves to the next outfit). 코디북에 저장 → saved, the label becomes 저장됨. |
 | **2 옷장** (implemented) | The wardrobe list and garment registration, including the label-confirmation step (§4.2, §6.2). | See §6.2. | See §6.2. | 촬영하기 → capture; a card → the garment editor. |
 | **3 코디북** (implemented) | Lists the saved outfits as cards — the garment photos, the outfit name (or its garment names) and the date — most recently updated first, with the number saved. | 코디북에서 분리기 on a card, 다시 불러오기 after an error. | An empty 코디북 points back to the home tab. A load failure shows the error with 다시 불러오기 and keeps the previous list. A per-outfit detail screen is not implemented. | 코디북에서 분리기 → the outfit leaves the 코디북; the garments stay in the wardrobe. |
 | **4 마이프로필** (implemented) | Account controls, preferred fit, moods/styles, favourite colours and the entry to the body profile. | Edit preferences and save; open body details; 체형 다시 분석하기; 체형 프로필 삭제; logout; manual import. | A failed save restores the previous selection. Deleting the body profile asks for confirmation and keeps style preferences. | Save → the preference is used by the next recommendation. Body card → body details (§6.1). |
-| **5 대화로 수정하기 (AI conversation)** | **Not implemented.** Target: modify the current outfit through natural-language instructions while keeping the latest outfit and the constraints already given. | Enter text, select quick actions, request garment replacements, lock or unlock items. | Locked garments cannot be replaced without explicit permission. Impossible or conflicting requests display an explanation. | Send → revised outfit. Lock/unlock → update active constraints. |
-| **6 Refined outfit** | **Not implemented.** Target: show the updated combination and explain which items changed. | Accept the revised outfit or continue editing. | Unknown garment IDs, invalid combinations and unauthorized changes to locked items cannot be accepted. A revised outfit is kept by saving it to the 코디북. | Confirm → save the revised outfit. Continue → AI conversation. |
+| **5 대화로 수정하기 (AI conversation)** (implemented) | Shows the current outfit and conversation. Users can tap garments to toggle persistent locks and request changes by direction button, text or both. | Lock/unlock an item; choose direction buttons; enter text; send, retry or undo. | All items locked disables sending. A conflicting change asks for unlock confirmation. Model or network failure keeps the current outfit and offers retry; impossible or ambiguous requests explain the limitation or ask for clarification. | Send → revised outfit or explanation. Tap an item → update locks. 되돌리기 → previous outfit. |
+| **6 Refined outfit** (implemented) | Shows the updated combination and changed garments within the conversation; the revised outfit becomes the basis for the next request. | Continue editing, undo or 코디북에 저장. | Invalid or foreign garment IDs and unauthorized changes to locked items are rejected. A revision preview is not saved automatically; failed saves stay retryable. | 코디북에 저장 → `POST /api/outfits/` with `source=chat`; retry uses the same save ID. Continue → another chat request. |
 | **7 Product suggestion** | **Not implemented** (extension candidate, §4.3). Target: optional product recommendations when a meaningful wardrobe gap is identified. | View a recommendation or dismiss it. | External products must not be presented as garments already owned. Purchasing is never required. | View → product details when supported. Dismiss → return to styling. |
 
 #### Outfit recommendation flow (implemented)
@@ -555,14 +551,18 @@ limitation in Korean instead of inventing a garment: too few garments that fit, 
 today's weather in a slot (in which case the closest garment is used and the app says so), or a network
 or server failure.
 
-#### Planned conversational flow (not implemented)
+#### Conversational flow (implemented)
 
 1. The user opens 대화로 수정하기 from the home tab with the current outfit as the starting point.
-2. The user asks for a change such as "Make it more casual" or "Keep these jeans".
-3. StyleMate revises only the permitted parts, validates the result against registered garments, and
-   keeps locked items and earlier constraints.
-4. The user accepts the revised outfit, which is stored through the existing outfit API with
-   `source=chat`, or continues refining it.
+2. The user taps garments to lock them, selects a direction button, types a request or combines both.
+   A button-only request does not call a language model.
+3. For free text, the backend structures the current request into changes, one-edit keep constraints
+   and styling directions. The recommendation engine selects only registered garments while keeping
+   every tapped lock. A request targeting a locked garment asks for unlock confirmation.
+4. The revised outfit and changed garments appear in the conversation. The user can continue editing,
+   undo to the previous outfit or explicitly save the revision to 코디북.
+5. Save uses `POST /api/outfits/` with `source=chat` and a stable `chat_save_id` so retrying after a lost
+   response does not create a duplicate.
 
 #### Failure handling
 
@@ -575,7 +575,10 @@ or server failure.
 | A garment's category changed while outfits were being scored | Reject the request rather than storing an outfit whose slots no longer match. | implemented |
 | Network or recommendation failure | Keep the latest valid outfit; provide a retry option. | implemented |
 | Feedback or save request fails | Keep the previous state of that outfit and show a message. | implemented |
-| Conflict with a locked garment | Preserve the locked garment and explain the conflicting request. | with US-O2/O3 |
+| Conflict with a locked garment | Preserve the locked garment and ask before removing its lock; proceed only after explicit confirmation. | implemented |
+| Chat model or network failure | Keep the current outfit and tapped locks, show an error and allow retrying the request. | implemented |
+| Chat request with no suitable registered garment | Keep the current outfit and explain that no matching change can be made. | implemented |
+| Chat save fails or its response is lost | Keep the revised outfit available and retry with the same `chat_save_id` to avoid duplicates. | implemented |
 | Unavailable product recommendation | Keep wardrobe-based outfit recommendation usable without requiring a purchase. | with US-O5 |
 
 ### 6.4 Login and onboarding

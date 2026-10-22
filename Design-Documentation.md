@@ -32,7 +32,7 @@ StyleMate is a **client–server** system: one Android app and one Django backen
 | MySQL | implemented | Users and authentication tokens; garment attributes, measurements, memos, photo paths and recommendation labels; outfits and their members. |
 | Image storage | server file storage | Garment photos live on a `local-path` PersistentVolumeClaim (`infra/apps/storage.yaml`) that survives Pod replacement. S3-compatible object storage remains an option, not a commitment. |
 | Outfit recommendation and 코디북 (app + `apps/outfits` + `recommendation`) | implemented (PR #25) | Outfits are built only from the user's saved garments, using the body profile and today's weather; three are returned per request, with like/dislike feedback and saving to the 코디북. Garment registration now also computes the recommendation labels. Details in §1.7 and §5. |
-| Conversational editing (chat) | in progress (PR #28) | The one outstanding feature of this part. The home screen reserves its entry point and `POST /api/outfits/` already accepts `source=chat`, so the chat page can store the outfit it produces. |
+| Conversational editing (chat) | implemented on `develop` | The home screen opens chat for the current outfit. `POST /api/outfits/chat/` previews a revision with tapped locks and text or direction inputs; an explicit `POST /api/outfits/` with `source=chat` saves it. |
 | Product recommendation (external shopping) | not implemented | Needs a product database or shopping API; the TA suggested treating it as an extension rather than part of the MVP. |
 
 **Login/onboarding integration (PR #26, PR #27):** app-specific ID/password authentication, the eight-step onboarding and style-profile editing are implemented. On `origin/main` the app shows only the login or registration screen until a session exists, and every `/api/` route other than `auth/register/`, `auth/login/` and `/healthz/` requires a Bearer token. MySQL stores User, AuthToken and AuthRateLimit records and account-owned garments and outfits; the device holds only a per-account cache, the onboarding draft and the recommendation taste weights. A snapshot left by a pre-PR #27 build is still importable by hand (§4.6) and is the only guest data the app reads. See §1.6 and §4.
@@ -267,9 +267,9 @@ are sent with each request, so the recommender itself holds no user state.
 
 <sub>Diagram source: [recommendation-architecture.svg](images/recommendation-architecture.svg)</sub>
 
-Conversational editing is **not** part of this feature. The home screen keeps the place for it
-(`HomeScreen(onChat = …)`, shown as 다른 코디 보기 until the chat page exists) and the outfit API already
-accepts an outfit assembled elsewhere (`POST /api/outfits/` with `source=chat`).
+Conversational editing connects `HomeScreen(onChat = …)` to the chat screen on `develop`.
+The chat API previews revisions; the existing outfit API
+persists only the results the user explicitly saves (`POST /api/outfits/` with `source=chat`).
 
 #### External libraries and services
 
@@ -288,10 +288,10 @@ accepts an outfit assembled elsewhere (`POST /api/outfits/` with `source=chat`).
 | Decision | Rationale |
 |---|---|
 | **`recommendation` is a pure Python package with no Django imports** | Like `body_analysis`, the same code runs in the API, in the local demo pages (`python -m recommendation.demo`) and in `pytest`. Django only validates requests and persists rows. |
-| **Our own small models on the server, not an LLM, choose the outfit** | The recommendation must be grounded in garments the user owns, repeatable and free per request. Aggregated statistics plus a 1.8 MB ONNX model run on the course CPU server in milliseconds. Gemini is used only to describe a garment at registration time. |
+| **Our own small models on the server, not an LLM, choose the outfit** | The recommendation must be grounded in garments the user owns and repeatable. Aggregated statistics plus a 1.8 MB ONNX model run on the course CPU server. Free-text chat uses Gemini or OpenRouter to structure requests, while direction buttons call no language model; outfit selection still uses the recommendation engine. |
 | **Recommended outfits are persisted rows, not transient JSON** | Like/dislike and "save to 코디북" need a stable id, and a saved outfit must survive the session. `source` distinguishes `recommended`, `user` and `chat` outfits in one table. |
 | **Three outfits per request, diversified with MMR** | The TA's 10/07 feedback asked for variety rather than a single "best" answer. Returning three visibly different outfits also lets 다른 코디 보기 work without another request. |
-| **REST, not WebSocket** | One request produces one set of outfits (≈ tens of milliseconds of engine time); there is no streaming or server push. Conversational editing may revisit this when it is built. |
+| **REST, not WebSocket** | One request produces one set of outfits (≈ tens of milliseconds of engine time); there is no streaming or server push. Each chat edit also uses a REST request. |
 | **Labels are computed on the server but confirmed by the user** | The measurements come from the phone's AR session and the body profile from a photo estimate, so both can be wrong. The user sees each label with its basis and corrects it before the garment is saved (§5.3). |
 
 ---
