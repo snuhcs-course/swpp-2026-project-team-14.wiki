@@ -9,6 +9,7 @@
 | 0.3 | 2026-10-20 | Dongkun Moon | Put both members' sections in the same layout: member heading with a summary table, items a)–f), matching table columns and a Takeaways heading. Wording unchanged. |
 | 0.4 | 2026-10-22 | Dongkun Moon | Added the end-of-iteration work to the outfit recommendation section: coverage tooling and Testing Documentation (P29), wiki diagrams, code reviews and branch clean-up, with new rows in a)–f) and Prompt Log entries R49–R63. |
 | 0.5 | 2026-10-22 | Ki Hwan Kim | Added the infrastructure (PR #27) and testing follow-up (PR #30) section, with Prompt Log entries K01–K05. |
+| 0.6 | 2026-10-22 | Juhyeon Choi | Added the conversational outfit editing report (PR #28): interaction design, natural-language edit interpretation, integration with the recommendation engine, multi-turn state corrections, testing documentation and Prompt Log entries C01–C15. |
 
 ---
 
