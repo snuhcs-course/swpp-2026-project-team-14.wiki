@@ -2,7 +2,6 @@
 
 Selected prompt log for the [[AI Collaboration Report – Iteration 2]] (2026-10-07 ~ 2026-10-22). Dates and times are KST.
 
-- Entries cover Hyeon U Jeong's login/onboarding and Dongkun Moon's outfit recommendation contributions. Other members can add their own sections using the same structure.
 - Korean prompts are edited summaries of actual messages: spelling, informal wording and long attachments are normalized or shortened while preserving the technical intent. They are not verbatim transcripts.
 - Outcomes are retrospective summaries. A cited commit can include corrections made in subsequent turns.
 - Omitted: one-word confirmations, routine commit/push commands, account/credential values, personal file paths, unlock replies, general concept questions and drafts of team-chat messages.
