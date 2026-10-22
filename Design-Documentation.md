@@ -11,7 +11,7 @@
 | 0.4 | 2026-10-19 | Dongkun Moon | Iteration 2: marked outfit recommendation and the 코디북 as implemented (PR #25), keeping conversational editing and product recommendation as the outstanding items; added the recommendation architecture (§1.7) and a Design Details section for it (§5: APIs, Outfit/OutfitItem model, garment labelling, scoring pipeline, the K-Fashion models with their FITB measurements and the P21 retraining comparison); replaced the Azure VM deployment description with the SNU course CPU server and the added `infra/apps` manifests (PR #27); corrected the Gemini model version; moved Design Patterns to section 6. |
 | 0.5 | 2026-10-20 | Dongkun Moon | Iteration 2: brought the login/onboarding design in line with the login-required app of PR #27. Removed `POST /api/wardrobe/analyze-preview/` from the §3.1 API table and recorded that every wardrobe route now needs an owner token; rewrote the guest descriptions in §1.1, §1.6 (text, diagram and architectural decisions), §2.2, §3.4, §4.2, §4.5 and §4.7; retitled §4.6 as the import of the legacy device snapshot, which is the only guest data the app still reads. Named the branch wherever `origin/main` and `origin/develop` differ. |
 | 0.6 | 2026-10-21 | Ki Hwan Kim | Remove old API Information. |
-| 0.7 | 2026-10-22 | Dongkun Moon | Removed member names from the section headings. Redrew the five body analysis and outfit recommendation diagrams (overall architecture, body analysis architecture and class diagram, outfit recommendation architecture and data model) as light PNG images that read the same in light and dark mode and in PDF exports; each keeps its Mermaid source in a collapsible block. |
+| 0.7 | 2026-10-22 | Dongkun Moon | Removed member names from the section headings. Redrew the five body analysis and outfit recommendation diagrams (overall architecture, body analysis architecture and class diagram, outfit recommendation architecture and data model) with hand-placed layouts and right-angle connectors, as light PNG images with SVG sources. The overall and body analysis architectures now also show the account API (`apps/users`) and where the body profile is saved; the chat feature is marked as in progress (PR #28). |
 
 ---
 
@@ -23,50 +23,7 @@ StyleMate is a **client–server** system: one Android app and one Django backen
 
 ![Overall system architecture](images/system-architecture.png)
 
-<details><summary>Mermaid source</summary>
-
-```mermaid
-flowchart LR
-  subgraph Phone["Android app (Kotlin, Jetpack Compose)"]
-    BP["Body profile<br/>onboarding · results · My Profile"]
-    WR["Wardrobe<br/>list · AR capture · garment editor"]
-    HM["Home · 오늘의 코디 (today's outfit)<br/>코디북 (lookbook)"]
-    CH["Conversational editing · products<br/>(planned)"]
-  end
-
-  subgraph Backend["Django backend (one service)"]
-    BA["apps/body_profiles<br/>POST /api/body-profile/analyze/"]
-    WA["apps/wardrobe<br/>analysis draft · save · edit · list"]
-    RA["apps/outfits + recommendation<br/>recommend · 코디북 · feedback · weather"]
-    CA["chat app<br/>(planned)"]
-  end
-
-  subgraph AI["AI models and services"]
-    MP["MediaPipe Pose<br/>(on server)"]
-    HR["HRNet garment landmarks<br/>(ONNX, on server)"]
-    GM["Gemini API<br/>(name, category, color,<br/>design details)"]
-    KF["K-Fashion models<br/>(PMI statistics + masked<br/>transformer, ONNX, on server)"]
-    OM["Open-Meteo<br/>(current weather)"]
-  end
-
-  DB[("MySQL<br/>users, garments + labels,<br/>outfits, measurements, memos")]
-  FS[("Server file storage<br/>garment photos")]
-
-  BP -- "HTTPS (REST, multipart)" --> BA
-  WR -- "HTTPS (REST)" --> WA
-  HM -- "HTTPS (REST, JSON)" --> RA
-  CH -.-> CA
-  BA --> MP
-  WA --> HR
-  WA --> GM
-  WA --> DB
-  WA --> FS
-  RA --> KF
-  RA --> OM
-  RA --> DB
-```
-
-</details>
+<sub>Diagram source: [system-architecture.svg](images/system-architecture.svg)</sub>
 
 | Component | Status | Notes |
 |---|---|---|
@@ -75,7 +32,7 @@ flowchart LR
 | MySQL | implemented | Users and authentication tokens; garment attributes, measurements, memos, photo paths and recommendation labels; outfits and their members. |
 | Image storage | server file storage | Garment photos live on a `local-path` PersistentVolumeClaim (`infra/apps/storage.yaml`) that survives Pod replacement. S3-compatible object storage remains an option, not a commitment. |
 | Outfit recommendation and 코디북 (app + `apps/outfits` + `recommendation`) | implemented (PR #25) | Outfits are built only from the user's saved garments, using the body profile and today's weather; three are returned per request, with like/dislike feedback and saving to the 코디북. Garment registration now also computes the recommendation labels. Details in §1.7 and §5. |
-| Conversational editing (chat) | planned | The one outstanding feature of this part. The home screen reserves its entry point and `POST /api/outfits/` already accepts `source=chat`, so the chat page can store the outfit it produces. |
+| Conversational editing (chat) | in progress (PR #28) | The one outstanding feature of this part. The home screen reserves its entry point and `POST /api/outfits/` already accepts `source=chat`, so the chat page can store the outfit it produces. |
 | Product recommendation (external shopping) | not implemented | Needs a product database or shopping API; the TA suggested treating it as an extension rather than part of the MVP. |
 
 **Login/onboarding integration (PR #26, PR #27):** app-specific ID/password authentication, the eight-step onboarding and style-profile editing are implemented. On `origin/main` the app shows only the login or registration screen until a session exists, and every `/api/` route other than `auth/register/`, `auth/login/` and `/healthz/` requires a Bearer token. MySQL stores User, AuthToken and AuthRateLimit records and account-owned garments and outfits; the device holds only a per-account cache, the onboarding draft and the recommendation taste weights. A snapshot left by a pre-PR #27 build is still importable by hand (§4.6) and is the only guest data the app reads. See §1.6 and §4.
@@ -123,46 +80,7 @@ A **client–server** design. The Android app uses **MVVM**: Compose screens obs
 
 ![Body analysis architecture](images/body-analysis-architecture.png)
 
-<details><summary>Mermaid source</summary>
-
-```mermaid
-flowchart TB
-  subgraph App["Android app (Kotlin, Jetpack Compose)"]
-    UI["Screens<br/>CaptureGuide · PhotoInput · Analyzing<br/>Review · MyProfile · BodyFigure"]
-    VM["BodyProfileViewModel<br/>SetupState / AppState (StateFlow)"]
-    IF[["BodyAnalyzer (interface)"]]
-    RA["RemoteBodyAnalyzer<br/>(OkHttp)"]
-    FA["FakeBodyAnalyzer<br/>(previews, tests)"]
-    UI -- "user events" --> VM
-    VM -- "state" --> UI
-    VM --> IF
-    IF -.-> RA
-    IF -.-> FA
-  end
-
-  subgraph Server["Django backend"]
-    V["apps/body_profiles<br/>views.analyze: validation, size limit"]
-    S["services: one pipeline per process,<br/>lock around analysis"]
-    V --> S
-  end
-
-  subgraph Pkg["body_analysis package (pure Python)"]
-    D["decode_image<br/>(OpenCV, ≤ 1280 px)"]
-    R["ReferenceSet<br/>benchmark marker"]
-    P["MediaPipePoseEstimator<br/>landmarks + person mask"]
-    Q["check_quality<br/>retake hints"]
-    M["measure<br/>widths × depths → cm"]
-    C["ClothingDetector<br/>loose top / bottom"]
-    K["MeasurementCorrector<br/>learned ridge correction"]
-    D --> R --> P --> Q --> M --> C --> K
-  end
-
-  RA -- "HTTPS multipart POST<br/>front, side, height, weight?, gender?" --> V
-  S --> D
-  K -- "measurements, warnings,<br/>clothing, reference (JSON)" --> RA
-```
-
-</details>
+<sub>Diagram source: [body-analysis-architecture.svg](images/body-analysis-architecture.svg)</sub>
 
 Deployment (team infrastructure): GitHub Actions builds the backend Docker image and pushes it to GHCR. Argo CD deploys it to k3s on the SNU course CPU server (an Azure for Students VM until PR #27, 2026-10-18). The pose model is downloaded into the image at build time and checked against a checksum.
 
@@ -347,58 +265,7 @@ are sent with each request, so the recommender itself holds no user state.
 
 ![Outfit recommendation architecture](images/recommendation-architecture.png)
 
-<details><summary>Mermaid source</summary>
-
-```mermaid
-%%{init: {"flowchart": {"curve": "stepBefore"}}}%%
-flowchart TB
-  subgraph App["Android app (Kotlin, Jetpack Compose)"]
-    HOME["홈 · 오늘의 코디<br/>HomeRoute · HomeViewModel"]
-    BOOK["코디북<br/>CodiBookRoute"]
-    REPO["OutfitRepository<br/>(account-bound REST)"]
-    TASTE[("TasteStore<br/>taste weights on the device")]
-    BODY[("BodyProfileStore<br/>body profile on the device")]
-    HOME --> REPO
-    BOOK --> REPO
-    HOME --> TASTE
-    HOME --> BODY
-  end
-
-  subgraph Server["Django backend"]
-    OUT["apps/outfits<br/>recommend · 코디북 · feedback · weather"]
-    WARD["apps/wardrobe<br/>POST labels/ · labels column"]
-    PROF["apps/body_profiles/profile.py<br/>body_from_request()"]
-    OUT --> PROF
-  end
-
-  subgraph Engine["recommendation package (pure Python)"]
-    LAB["labeling.py<br/>dimensions + body -> labels"]
-    WD["wardrobe.py<br/>garment -> K-Fashion Item"]
-    SR["search.py (mode=wardrobe)<br/>filter -> combine -> colour -> MMR"]
-    CM["compat.py · masked.py<br/>PMI + masked transformer"]
-    SUP["fit · body · body_rules · season<br/>weather · color · preference · explain"]
-    MOD[("models/<br/>stats.json · masked_model.onnx<br/>masked_vocab.json")]
-    WD --> SR
-    SR --> CM
-    SR --> SUP
-    CM --> MOD
-  end
-
-  subgraph Ext["Storage and services"]
-    DB[("MySQL<br/>Garment + labels<br/>Outfit · OutfitItem")]
-    OM["Open-Meteo<br/>current weather"]
-    DB ~~~ OM
-  end
-
-  REPO -- "HTTPS (REST, JSON)" --> OUT
-  WARD --> LAB
-  OUT --> LAB
-  OUT --> WD
-  OUT -- "read / write" --> DB
-  OUT -. "weather (HTTP)" .-> OM
-```
-
-</details>
+<sub>Diagram source: [recommendation-architecture.svg](images/recommendation-architecture.svg)</sub>
 
 Conversational editing is **not** part of this feature. The home screen keeps the place for it
 (`HomeScreen(onChat = …)`, shown as 다른 코디 보기 until the chat page exists) and the outfit API already
@@ -457,75 +324,7 @@ Warning codes: `loose_top`, `loose_bottom`, `no_weight`, `arms_touching_body`, `
 
 ![Body analysis class diagram](images/body-analysis-uml.png)
 
-<details><summary>Mermaid source</summary>
-
-```mermaid
-classDiagram
-  direction LR
-  class BodyAnalyzer {
-    <<interface>>
-    +analyze(input, photos) AnalysisResult
-  }
-  class RemoteBodyAnalyzer {
-    +parseResponse(status, body) AnalysisResult
-  }
-  class FakeBodyAnalyzer
-  BodyAnalyzer <|.. RemoteBodyAnalyzer
-  BodyAnalyzer <|.. FakeBodyAnalyzer
-
-  class AnalysisInput {
-    heightCm: Int
-    weightKg: Int?
-    gender: Gender
-  }
-  class AnalysisResult {
-    measurements: List~BodyMeasurement~
-    warnings: List~String~
-    clothing: DetectedClothing
-    reference: ReferenceMeasurements?
-  }
-  class BodyMeasurement {
-    type: MeasurementType
-    valueCm: Double
-    confidence: Confidence
-    editedByUser: Boolean
-  }
-  class DetectedClothing {
-    topLoose: Boolean
-    bottomLoose: Boolean
-    affects(type) Boolean
-  }
-  class ReferenceMeasurements {
-    body: String
-    heightCm: Double
-    values: Map
-    accuracyPercent(m) Double?
-  }
-  class BodyProfile {
-    input: AnalysisInput
-    measurements: List~BodyMeasurement~
-    preferredFit: PreferredFit
-    preferredStyles: List~String~
-    clothing: DetectedClothing
-  }
-  class BodyProfileViewModel {
-    setup: StateFlow~SetupState~
-    app: StateFlow~AppState~
-    analyze()
-    editMeasurement(type, cm)
-    confirmProfile()
-  }
-  BodyAnalyzer ..> AnalysisResult
-  AnalysisResult *-- BodyMeasurement
-  AnalysisResult *-- DetectedClothing
-  AnalysisResult o-- ReferenceMeasurements
-  BodyProfile *-- AnalysisInput
-  BodyProfile *-- BodyMeasurement
-  BodyProfileViewModel --> BodyAnalyzer
-  BodyProfileViewModel --> BodyProfile
-```
-
-</details>
+<sub>Diagram source: [body-analysis-uml.svg](images/body-analysis-uml.svg)</sub>
 
 - **`MeasurementType`**: 16 values with a group (length / circumference), a Korean label and a base confidence. The server uses the same keys (`shoulder_width`, `chest`, …).
 - **`Confidence`**: `high` / `medium` / `low`. It is lowered for measurements under a detected loose garment and for low landmark visibility. *Iteration 1 only shows it in the UI; it will stay internal later.*
@@ -1174,48 +973,7 @@ Recommendation errors are returned as `{"error", "hint"}` with a Korean hint: `4
 
 ![Recommendation data model (ER diagram)](images/recommendation-data-model.png)
 
-<details><summary>Mermaid source</summary>
-
-```mermaid
-erDiagram
-  USER ||--o{ GARMENT : owns
-  USER ||--o{ OUTFIT : owns
-  OUTFIT ||--|{ OUTFIT_ITEM : "2-3 members"
-  GARMENT ||--o{ OUTFIT_ITEM : "used in"
-
-  OUTFIT {
-    uuid id PK
-    bigint user_id FK
-    varchar source "recommended / user / chat"
-    bool saved "in the 코디북, indexed"
-    varchar name "<= 80, user title"
-    varchar key "sorted garment ids, indexed"
-    smallint score "0-100, null for user outfits"
-    json components "compat, body, color, season, taste"
-    json reasons "Korean explanation lines"
-    json context "temp, band, pref_fit, styles, occasion"
-    varchar feedback "liked / disliked / null"
-    datetime created_at
-    datetime updated_at
-  }
-  OUTFIT_ITEM {
-    bigint id PK
-    bigint outfit_id FK
-    uuid garment_id FK
-    varchar slot "outerwear / top / bottom"
-    varchar note "fit on this body, <= 200"
-  }
-  GARMENT {
-    uuid id PK
-    bigint user_id FK
-    json attributes "name, category, colors, ..."
-    json dimensions "measured cm with source"
-    json labels "recommendation labels (5.3)"
-    bool saved
-  }
-```
-
-</details>
+<sub>Diagram source: [recommendation-data-model.svg](images/recommendation-data-model.svg)</sub>
 
 | Design decision | Rationale |
 |---|---|

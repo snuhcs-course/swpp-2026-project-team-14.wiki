@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="780" viewBox="0 0 1360 780">
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<rect x="20" y="20" width="1320" height="280" rx="10" fill="#F3F8FF" stroke="#B6D5FB" stroke-width="1.2"/>
+<text x="36.0" y="44.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#0A3069" text-anchor="start" style="">Android app (Kotlin, Jetpack Compose)</text>
+<rect x="20" y="380" width="1320" height="130" rx="10" fill="#F2FBF5" stroke="#A7E0BA" stroke-width="1.2"/>
+<text x="36.0" y="404.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#0F5323" text-anchor="start" style="">Django backend</text>
+<rect x="20" y="590" width="1320" height="150" rx="10" fill="#F8F6FF" stroke="#D3C9FB" stroke-width="1.2"/>
+<text x="1324.0" y="614.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#3E1F79" text-anchor="end" style="">body_analysis package (pure Python)</text>
+<rect x="50" y="60" width="300" height="80" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<rect x="470" y="60" width="290" height="80" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<rect x="880" y="68" width="300" height="64" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<rect x="50" y="202" width="280" height="64" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<path d="M400,207 A120.0,9 0 0 1 640,207 L640,261 A120.0,9 0 0 1 400,261 Z" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<path d="M400,207 A120.0,9 0 0 0 640,207" fill="none" stroke="#8C959F" stroke-width="1.3"/>
+<rect x="780" y="202" width="230" height="64" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<rect x="1060" y="202" width="230" height="64" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<path d="M350.0,86.0 L462.0,86.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M470.0,116.0 L358.0,116.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M760.0,100.0 L872.0,100.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M560.0,140.0 L560.0,199.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M490.0,140.0 L490.0,163.0 Q490.0,170.0 483.0,170.0 L197.0,170.0 Q190.0,170.0 190.0,177.0 L190.0,194.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M895.0,202.0 L895.0,177.0 Q895.0,170.0 902.0,170.0 L1023.0,170.0 Q1030.0,170.0 1030.0,163.0 L1030.0,146.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-dasharray="6 4" stroke-linejoin="round"/>
+<path d="M1175.0,202.0 L1175.0,177.0 Q1175.0,170.0 1168.0,170.0 L1030.0,170.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-dasharray="6 4" stroke-linejoin="round"/>
+<rect x="50" y="416" width="280" height="72" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<rect x="390" y="416" width="300" height="72" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<rect x="800" y="416" width="290" height="72" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<path d="M190.0,266.0 L190.0,408.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M850.0,266.0 L850.0,408.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M960.0,416.0 L960.0,274.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M800.0,452.0 L698.0,452.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<rect x="43" y="640" width="140" height="74" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<rect x="207" y="640" width="145" height="74" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<rect x="376" y="640" width="195" height="74" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<rect x="595" y="640" width="140" height="74" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<rect x="759" y="640" width="150" height="74" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<rect x="933" y="640" width="160" height="74" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<rect x="1117" y="640" width="200" height="74" rx="6" fill="#FFFFFF" stroke="#8C959F" stroke-width="1.3"/>
+<path d="M183.0,677.0 L199.0,677.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M352.0,677.0 L368.0,677.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M571.0,677.0 L587.0,677.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M735.0,677.0 L751.0,677.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M909.0,677.0 L925.0,677.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M1093.0,677.0 L1109.0,677.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M440.0,488.0 L440.0,545.0 Q440.0,552.0 433.0,552.0 L120.0,552.0 Q113.0,552.0 113.0,559.0 L113.0,632.0" fill="none" stroke="#57606A" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="200.0" y="85.3" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2328" text-anchor="middle" style="">Screens</text>
+<text x="200.0" y="105.3" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">CaptureGuide · PhotoInput · Analyzing</text>
+<text x="200.0" y="124.9" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">Review · MyProfile · BodyFigure</text>
+<text x="615.0" y="95.1" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2328" text-anchor="middle" style="">BodyProfileViewModel</text>
+<text x="615.0" y="115.1" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">SetupState · AppState (StateFlow)</text>
+<text x="1030.0" y="93.5" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12" font-weight="400" fill="#57606A" text-anchor="middle" style="">«interface»</text>
+<text x="1030.0" y="114.4" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2328" text-anchor="middle" style="">BodyAnalyzer</text>
+<text x="190.0" y="229.1" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2328" text-anchor="middle" style="">AccountAccess</text>
+<text x="190.0" y="249.1" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">patchProfile() · Bearer token</text>
+<text x="520.0" y="233.6" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2328" text-anchor="middle" style="">BodyProfileStore</text>
+<text x="520.0" y="253.6" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">per-account cache</text>
+<text x="895.0" y="229.1" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2328" text-anchor="middle" style="">RemoteBodyAnalyzer</text>
+<text x="895.0" y="249.1" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">OkHttp · Bearer token</text>
+<text x="1175.0" y="229.1" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2328" text-anchor="middle" style="">FakeBodyAnalyzer</text>
+<text x="1175.0" y="249.1" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">previews and tests</text>
+<polygon points="470.0,86.0 460.0,90.5 460.0,81.5" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<text x="410.0" y="78.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12" font-weight="400" fill="#424A53" text-anchor="middle" style="" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">user events</text>
+<polygon points="350.0,116.0 360.0,111.5 360.0,120.5" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<text x="410.0" y="134.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12" font-weight="400" fill="#424A53" text-anchor="middle" style="" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">state</text>
+<polygon points="880.0,100.0 870.0,104.5 870.0,95.5" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<text x="820.0" y="92.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12" font-weight="400" fill="#424A53" text-anchor="middle" style="" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">analyze()</text>
+<polygon points="560.0,207.0 555.5,197.0 564.5,197.0" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<text x="570.0" y="178.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12" font-weight="400" fill="#424A53" text-anchor="start" style="" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">save</text>
+<polygon points="190.0,202.0 185.5,192.0 194.5,192.0" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<text x="300.0" y="162.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12" font-weight="400" fill="#424A53" text-anchor="middle" style="" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">confirmed profile</text>
+<polygon points="1030.0,132.0 1038.0,146.0 1022.0,146.0" fill="#FFFFFF" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<text x="190.0" y="447.1" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2328" text-anchor="middle" style="">apps/users</text>
+<text x="190.0" y="467.1" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">PATCH users/me/ · User.body_profile</text>
+<text x="540.0" y="437.3" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2328" text-anchor="middle" style="">services</text>
+<text x="540.0" y="457.3" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">one pipeline per process</text>
+<text x="540.0" y="476.9" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">lock around each analysis</text>
+<text x="945.0" y="446.9" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="middle" style="">apps/body_profiles · views.analyze</text>
+<text x="945.0" y="466.8" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">sign-in check · validation · size limits</text>
+<polygon points="190.0,416.0 185.5,406.0 194.5,406.0" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="850.0,416.0 845.5,406.0 854.5,406.0" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<text x="838.0" y="330.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12" font-weight="400" fill="#424A53" text-anchor="end" style="" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">HTTPS multipart POST</text>
+<text x="838.0" y="346.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12" font-weight="400" fill="#424A53" text-anchor="end" style="" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">front, side, height, weight?, gender?</text>
+<polygon points="960.0,266.0 964.5,276.0 955.5,276.0" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<text x="972.0" y="330.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12" font-weight="400" fill="#424A53" text-anchor="start" style="" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">JSON response</text>
+<text x="972.0" y="346.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12" font-weight="400" fill="#424A53" text-anchor="start" style="" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">measurements, warnings, clothing, reference</text>
+<polygon points="690.0,452.0 700.0,447.5 700.0,456.5" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<text x="745.0" y="443.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12" font-weight="400" fill="#424A53" text-anchor="middle" style="" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">analyze</text>
+<text x="113.0" y="671.9" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="middle" style="">decode_image</text>
+<text x="113.0" y="691.8" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">OpenCV · ≤ 1280 px</text>
+<text x="279.5" y="671.9" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="middle" style="">ReferenceSet</text>
+<text x="279.5" y="691.8" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">benchmark marker</text>
+<text x="473.5" y="671.9" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="middle" style="">MediaPipePoseEstimator</text>
+<text x="473.5" y="691.8" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">landmarks + person mask</text>
+<text x="665.0" y="671.9" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="middle" style="">check_quality</text>
+<text x="665.0" y="691.8" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">retake hints</text>
+<text x="834.0" y="671.9" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="middle" style="">measure</text>
+<text x="834.0" y="691.8" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">widths × depths → cm</text>
+<text x="1013.0" y="671.9" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="middle" style="">ClothingDetector</text>
+<text x="1013.0" y="691.8" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">loose top / bottom</text>
+<text x="1217.0" y="671.9" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1F2328" text-anchor="middle" style="">MeasurementCorrector</text>
+<text x="1217.0" y="691.8" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#57606A" text-anchor="middle" style="">learned ridge correction</text>
+<polygon points="207.0,677.0 197.0,681.5 197.0,672.5" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="376.0,677.0 366.0,681.5 366.0,672.5" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="595.0,677.0 585.0,681.5 585.0,672.5" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="759.0,677.0 749.0,681.5 749.0,672.5" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="933.0,677.0 923.0,681.5 923.0,672.5" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="1117.0,677.0 1107.0,681.5 1107.0,672.5" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="113.0,640.0 108.5,630.0 117.5,630.0" fill="#57606A" stroke="#57606A" stroke-width="1.3" stroke-linejoin="round"/>
+<text x="270.0" y="544.0" font-family="Segoe UI, 'Malgun Gothic', Arial, sans-serif" font-size="12" font-weight="400" fill="#424A53" text-anchor="middle" style="" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">BodyAnalysisPipeline.analyze() → AnalysisResult</text>
+</svg>
