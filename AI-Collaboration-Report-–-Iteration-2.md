@@ -244,3 +244,90 @@ I did not edit code by hand this iteration. Every problem above could be shown o
 - **Prepare the Iteration 3 AI evaluation now:** a frozen set of at least 30 cases with thresholds committed before results.
 - **Check who made something before a bulk edit,** and limit the prompt to my own parts.
 - **Spot-check generated tooling against known cases:** listing a few known classes per layer would have caught the R-prefix filter before the review did.
+
+---
+
+## Infrastructure (PR #27) and testing follow-up (PR #30) — Ki Hwan Kim
+
+| | |
+|---|---|
+| **Scope** | Deployment infrastructure for the login-required app (PR #27) · test and coverage fixes and the review follow-up on PR #30 · checking the branches of PR #28 and PR #30 before the merge |
+| **Tool / model** | Codex (OpenAI) for PR #27 and the PR #30 test fixes; Claude Code (Anthropic, Claude Opus 5.5) for the review follow-up and the branch check, after the Codex session ran out of tokens on 10-22 |
+| **Period** | 2026-10-17 ~ 2026-10-22 |
+| **Merged work** | [PR #27](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/27) ([a695449](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a695449)); on [PR #30](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/30): [bfe69cd](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bfe69cd), [b14de4f](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/b14de4f), [886a814](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/886a814) |
+| **Full prompt log** | [[Iteration 2 – Prompt Log]] (entries K01–K05) |
+
+### a) Where AI was used
+
+| Area | Files | Evidence |
+|---|---|---|
+| Kubernetes manifests for the login-required backend: MySQL, storage, ingress, config and the backend Deployment | `infra/apps/mysql.yaml`, `storage.yaml`, `ingress.yaml`, `config.yaml`, `backend.yaml` | [a695449](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a695449), Prompt Log K01–K02 |
+| PR #30 test fixes: re-running the coverage, the R-prefix layer filter, the clock-dependent import test and the `OnboardingTest` label | `frontend/scripts/coverage_by_layer.py`, `backend/apps/users/test_imports.py`, `OnboardingTest.kt` | [bfe69cd](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bfe69cd), Prompt Log K03 |
+| PR #30 review follow-up: backend CI split into separate steps so that the coverage report is built even when a test fails | `.github/workflows/backend-ci.yaml` | [886a814](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/886a814), Prompt Log K04 |
+| Branch check: the bases of PR #28 and PR #30, and a trial merge of PR #28 against `main` | — | Prompt Log K05 |
+
+**Deliberately not done by AI**
+- **Server installation:** K3s and Argo CD were installed on the school server by hand (see f).
+- **Merge order:** PR #30 → `develop`, then PR #28 synced and merged, then `develop` → `main` was a team decision.
+- **Review:** I read every change before committing it and every PR comment before posting it.
+
+### b) Prompt history
+
+Representative prompts, as recorded in the [[Iteration 2 – Prompt Log]]:
+
+| Date | Stage | Prompt |
+|---|---|---|
+| 10-17 | Infrastructure (K02) | "아니 자꾸 왜 서버 사양을 확인하려 하는거야... 텅빈 서버인데 k3s / argoCD 연동하는 명령어만 알려줘. 서버 사양 확인하는 명령어 말고, 설치하는 명령어만 줘." |
+| 10-22 | Test fixes (K03) | "현재 추가된 Testing Coverage 관련 항목을 재실행해서 수치 맞는지 확인해주고, 또 카톡으로 담당자가 애뮬레이터로 기기 테스트를 돌려보니 OnboardingTest가 라벨 차이(키 (cm) *)라서 실패한다고 하는데, 이러한 테스트 충돌 부분에 대해서 알려주고 어떻게 재구성하면 될지 파일 수정 후 변경사항 나에게 보고해. 내가 보고 커밋할게." |
+| 10-22 | Review follow-up (K04) | "코드리뷰에서 backend-ci.yaml을 어떻게 수정하길 바라는거야? 모든 별개의 step으로 분류하라는 내용이야? 그렇다면, 새로운 backend-ci.yaml 을 적절한 job의 분리로 다시 구성해줘." |
+| 10-22 | Branches (K05) | "28번 PR이랑 30번PR(맞나?) 둘이 origin 상태가 다른것 같은데, 맞아? 확인해주고 어떻게 해결해야 할지 알려줘." |
+
+### c) What AI did well
+
+| Case | Evidence | Effect |
+|---|---|---|
+| **Explained both test conflicts and fixed the tests, not the app.** `OnboardingTest` searched for `키 (cm)` while the field is labelled `키 (cm) *` and sits below the fold; the import test saved twice inside one Windows clock step, so the version (`updated_at`) did not change. | [bfe69cd](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bfe69cd), Prompt Log K03 | Label + `performScrollTo()`, and `updated_at` set one second later; device tests 39 passed, 0 failed |
+| **Re-measured the coverage instead of reusing old numbers, and fixed the layer filter.** The prefix test for generated classes also dropped app classes starting with R (`RemoteBodyAnalyzer`, …); it now matches exact names. | `frontend/scripts/coverage_by_layer.py`, Prompt Log K03 | Backend 141 passed / 1 skipped, 110 Django OK; Android data 80.2 %, ViewModel 31.8 % → 33.9 %, UI 44.4 % |
+| **Kept one job and split the steps.** Separate jobs would not share the coverage data file that pytest and the Django tests write together, so it split the step inside the `test` job and ran the later steps with `if: ${{ !cancelled() && steps.deps.outcome == 'success' }}`; it checked the YAML before I pushed. | [886a814](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/886a814), Prompt Log K04 | The coverage report now uploads when a test fails; CI green on the first push |
+| **Confirmed the two PRs started from different bases.** PR #28 branched from the old `develop` (#26), PR #30 from `main` after #27; a trial merge showed 4 conflicting files and a guest path that #27 had removed. | Prompt Log K05 | Merge order: PR #30 → `develop`, the author synced `feature/chat`, then `develop` → `main` |
+
+### d) Hallucinations and errors
+
+| What the AI asserted | Why it was wrong | How it was caught | Cost |
+|---|---|---|---|
+| The school server's hardware had to be checked before installing K3s and Argo CD, so it sent CPU, memory and disk inspection commands first. | The server was empty and the install steps did not depend on its size. | The commands did not install anything | One round trip |
+| After I asked for install commands only (K02), it still mixed inspection steps into the answer. | It repeated the same assumption instead of following the correction. | Reading the answer | Session abandoned; installed by hand |
+
+### e) Prompt revisions
+
+**1. Server installation**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (10-17, K01) | "학교 서버에 K3s랑 ArgoCD 설치하는 명령어 알려줘." | Hardware inspection commands first |
+| **After** (10-17, K02) | "아니 자꾸 왜 서버 사양을 확인하려 하는거야... 텅빈 서버인데 k3s / argoCD 연동하는 명령어만 알려줘. 서버 사양 확인하는 명령어 말고, 설치하는 명령어만 줘." | Still mixed in inspection commands |
+
+**Why it did not work:** stating that the server was empty and naming what to leave out was not enough; I switched to installing by hand (see f).
+
+**2. Review follow-up**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (10-22, K04, first part) | "코드리뷰에서 backend-ci.yaml을 어떻게 수정하길 바라는거야?" | An explanation of why the report was missing |
+| **After** (10-22, K04, second part) | "모든 별개의 step으로 분류하라는 내용이야? 그렇다면, 새로운 backend-ci.yaml 을 적절한 job의 분리로 다시 구성해줘." | The whole workflow file, with the steps split inside one job, ready to paste |
+
+**Why it worked:** asking for the whole file instead of an explanation gave a change I could check line by line and paste as it was.
+
+### f) Manual fixes and why
+
+| What I did by hand | Why |
+|---|---|
+| Installed K3s and Argo CD on the school server | Codex kept asking for hardware details; running the known install commands myself was faster than another prompt |
+| Reviewed the test fixes and committed them myself (K03) | I asked for a report of the changes first, so that I read every line before it reached `29-test-coverage` |
+
+### Takeaways for Iteration 3
+
+- **Describe the target environment in the first prompt** (for example, "an empty server, install only") so the agent does not stop to inspect it.
+- **Ask for a report of the changes before committing,** as in K03, for anything that touches tests or CI.
+- **Ask for whole files** when a change touches a config file, instead of a list of edits.
+
