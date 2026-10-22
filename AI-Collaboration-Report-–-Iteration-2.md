@@ -7,7 +7,7 @@
 | 0.1 | 2026-10-16 | Hyeon U Jeong | Created the Iteration 2 report for login, account-scoped storage, guest imports, My Profile and onboarding, with prompt revisions, observed errors and human decisions. |
 | 0.2 | 2026-10-20 | Dongkun Moon | Added the outfit recommendation report (P20, P21): where AI was used, prompts, results, errors, prompt revisions and decisions. |
 | 0.3 | 2026-10-20 | Dongkun Moon | Put both members' sections in the same layout: member heading with a summary table, items a)–f), matching table columns and a Takeaways heading. Wording unchanged. |
-| 0.4 | 2026-10-22 | Dongkun Moon | Added the end-of-iteration work to the outfit recommendation section: coverage tooling and Testing Documentation (P29), wiki diagrams, code reviews and branch clean-up, with new rows in a)–f) and Prompt Log entries R49–R61. |
+| 0.4 | 2026-10-22 | Dongkun Moon | Added the end-of-iteration work to the outfit recommendation section: coverage tooling and Testing Documentation (P29), wiki diagrams, code reviews and branch clean-up, with new rows in a)–f) and Prompt Log entries R49–R63. |
 
 ---
 
@@ -121,7 +121,7 @@ Test the real response contract early, agree on guest/account and import rules b
 | **Tool / model** | Claude Code (Anthropic), Claude Opus 5.5, used as a coding agent in the local repository |
 | **Period** | 2026-10-07 ~ 2026-10-22 (groundwork on 10-07 and 10-08, just before Iteration 2 started) |
 | **Merged work** | [PR #25](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/25), merged as [b3acbc5](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/b3acbc5); [PR #30](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/30), merged into `develop` as [bc54db0](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bc54db0) |
-| **Full prompt log** | [[Iteration 2 – Prompt Log]] (entries R01–R61) |
+| **Full prompt log** | [[Iteration 2 – Prompt Log]] (entries R01–R63) |
 
 ### a) Where AI was used
 

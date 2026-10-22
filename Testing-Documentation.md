@@ -234,7 +234,7 @@ On Android, JVM unit tests and device tests reach different layers. The merged n
 
 Repeated device-test runs on the same commit differ by up to 0.3 percentage points, because some Compose UI tests take slightly different paths depending on timing. The backend and JVM unit numbers are identical between runs.
 
-**Coverage report screenshots** (the HTML reports of this run, served locally and opened in Chrome):
+**Coverage report screenshots** (coverage.py and JaCoCo HTML reports). The backend and Android JVM unit reports are identical on [`f4b15b3`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f4b15b3) and `bc54db0`. The Android device-test and merged screenshots come from the first run on `f4b15b3`, before the OnboardingTest fix, so their totals are about 2 percentage points lower than the table above, which uses `bc54db0`:
 
 Backend (coverage.py HTML report, pytest and Django tests together):
 
