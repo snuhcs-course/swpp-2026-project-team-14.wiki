@@ -183,3 +183,47 @@ Codex was used for the PR #27 infrastructure and the PR #30 test fixes. On 10-22
 | K03 | 10-22 11:00 | "현재 추가된 Testing Coverage 관련 항목을 재실행해서 수치 맞는지 확인해주고, 또 카톡으로 담당자가 애뮬레이터로 기기 테스트를 돌려보니 OnboardingTest가 라벨 차이(키 (cm) *)라서 실패한다고 하는데, 이러한 테스트 충돌 부분에 대해서 알려주고 어떻게 재구성하면 될지 파일 수정 후 변경사항 나에게 보고해. 내가 보고 커밋할게." | Label `키 (cm) *` with `performScrollTo()`; `updated_at` set explicitly in the import test; exact-name filter for `R`/`BuildConfig`; committed as [bfe69cd](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bfe69cd) (Codex) |
 | K04 | 10-22 13:19 | "코드리뷰에서 backend-ci.yaml을 어떻게 수정하길 바라는거야?""모든 별개의 step으로 분류하라는 내용이야? 그렇다면, 새로운 backend-ci.yaml 을 적절한 job의 분리로 다시 구성해줘." | One `test` job kept (pytest and Django share one coverage file); tests and report split into steps with `!cancelled()` conditions; pushed as [886a814](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/886a814) |
 | K05 | 10-22 13:30 | "28번 PR이랑 30번PR(맞나?) 둘이 origin 상태가 다른것 같은데, 맞아? 확인해주고 어떻게 해결해야 할지 알려줘." | Yes: PR #28 from the old `develop` (#26), PR #30 from `main` after #27; 4 conflicting files and a leftover guest path; merge order PR #30 → `develop`, sync #28, `develop` → `main` |
+
+## Juhyeon Choi — Codex (OpenAI), conversational outfit editing (PR #28)
+
+The following 16 selected entries cover preparation, interaction design, natural-language interpretation, implementation, real-use feedback, integration and testing for conversational outfit editing. Dates follow the approximate order of work in KST; exact message times were not available for this section. Codex could inspect and edit the repository and run local commands. I defined the interaction rules for conversational editing, decided how explicit UI locks and natural-language constraints should interact, tested the implemented behavior, reported mismatches between the intended and actual behavior, and directed the integration with the updated `develop` branch.
+
+### Preparation and integration design
+
+| ID | Date · KST | Prompt | Outcome |
+|---|---|---|---|
+| C01 | 10-18 | "채팅 UI와 Gemini 프롬프트 작업을 맡았습니다. 현재 추천 API, 코디 저장 방식과 홈 화면을 훑어보고 제가 연결해야 할 부분을 찾아주세요." | Reviewed the recommendation contract in `docs/recommendation/api.md`, the outfit save API and the home entry point. This was a review, not an implementation request. |
+| C02 | 10-19 | "채팅 기능을 직접 확인할 수 있도록 로컬 데이터베이스에 샘플 옷과 체형 정보를 넣어주세요." | Prepared disposable local data for trying recommendations and chat edits. The sample records were not application data committed to the repository. |
+| C03 | 10-19 | "현재 추천 시스템이 코디를 어떤 형태로 반환하고 저장하는지 확인해주세요. 채팅에서 코디를 수정할 때 별도 추천 로직을 만들지 않고 기존 추천 엔진을 재사용하려면 어떤 정보를 넘겨야 하는지도 정리해주세요." | Traced the existing recommendation flow and identified the current outfit, wardrobe and edit constraints as the main integration points. The chat feature would reuse the recommendation engine rather than introduce a separate recommendation algorithm. |
+
+### Conversational editing design
+
+| ID | Date · KST | Prompt | Outcome |
+|---|---|---|---|
+| C04 | 10-20 | "‘대화로 수정하기’ 버튼이 보이지 않습니다. 홈에서 현재 코디를 채팅으로 가져오는 흐름을 확인하고, 채팅 UI를 어떻게 구성할지 자세히 계획해주세요." | Defined the home-to-chat flow and the display of the current outfit, conversation, revised outfit, loading, errors and retry. |
+| C05 | 10-20 | "유지하고 싶은 옷은 사용자가 직접 터치해서 잠그게 해주세요. 타이핑할 내용은 최대한 줄이고, 채팅으로도 수정할 수 있어야 합니다." | Established tap-to-lock as the persistent keep control and added quick editing choices alongside free text in the chat design. |
+| C06 | 10-20 | "채팅 요청을 바로 새로운 코디로 생성하지 말고 기존 추천 시스템이 사용할 수 있는 조건으로 해석해주세요. ‘상의만 밝게’, ‘바지는 그대로’, ‘출근용으로 바꿔줘’처럼 수정 대상, 유지 대상, 스타일 조건이 다른 요청을 구분할 수 있어야 합니다." | Defined structured edit intents for target garments, keep constraints and style or taste conditions. The language model interprets free text, while the existing recommendation engine remains responsible for selecting garments. |
+| C07 | 10-20 | "버튼으로 명확하게 고른 수정 방향까지 매번 모델에 보낼 필요는 없을 것 같습니다. 버튼 선택은 바로 추천 조건으로 사용하고, 자유롭게 입력한 문장만 모델이 해석하도록 분리할 수 있는지 확인해주세요." | Separated deterministic quick actions from free-text interpretation. Button-only edits can be converted directly into recommendation constraints without a model request. |
+| C08 | 10-20 | "화면에서 직접 잠근 옷은 다음 대화에서도 유지하되, ‘바지는 그대로’처럼 채팅에서 말한 유지 요청은 그 수정에만 적용되게 해주세요. 직접 잠근 상태와 대화에서 나온 일회성 조건을 구분해야 합니다." | Defined persistent UI locks separately from per-request natural-language keep constraints so that conversational instructions would not automatically become persistent UI state. |
+
+### Implementation and real-use feedback
+
+| ID | Date · KST | Prompt | Outcome |
+|---|---|---|---|
+| C09 | 10-21 | "앞서 정한 흐름을 채팅 화면에 반영해주세요. 직접 잠근 옷은 유지하고, 버튼으로 선택한 수정 방향과 자연어 요청은 기존 추천 엔진에 전달할 수정 조건으로 사용해주세요." | Connected the Android chat screen, structured Gemini/OpenRouter intent extraction and the existing wardrobe recommendation engine; [aa5d2ea](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/aa5d2ea), [6c578e2](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/6c578e2), [a6477af](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a6477af). |
+| C10 | 10-21 | "API 키가 없을 때 기본 표현만 해석하는 별도 경로는 신경 쓰지 않아도 됩니다. 대신 모델 요청이 실패했을 때 현재 코디를 잃지 않고 다시 시도할 수 있게 해주세요." | Kept free-text interpretation on the configured model path; model failures produce a retryable error, while button-only requests do not require a model call. |
+| C11 | 10-21 | "지금 구현된 채팅을 실제 사용 흐름처럼 여러 번 이어서 확인해주세요. ‘상의만 밝게’ → ‘바지는 그대로’ → 잠금 해제 → 다른 수정 요청처럼 이전 대화가 다음 수정에 잘못 영향을 주는 경우가 있는지도 봐주세요." | Multi-turn editing exposed a state problem in which a previous keep instruction could affect later edits even after the visible lock had been removed. |
+| C12 | 10-21 | "하의를 잠그라고 한 적이 없는데 계속 잠깁니다. 잠금을 풀고 다음 대화를 넣어도 다시 잠기니, 실제 대화 내용을 보고 원인을 확인해주세요. 이전 메시지가 현재 잠금 상태를 다시 덮어쓰면 안 됩니다." | Revised the distinction between a tapped lock and a text instruction. Only the current UI lock state persists; “바지는 그대로” applies to that edit, and earlier messages cannot restore an unlocked garment. |
+
+### Integration with `develop`
+
+| ID | Date · KST | Prompt | Outcome |
+|---|---|---|---|
+| C13 | 10-22 | "최신 `develop`에서 로그인과 wardrobe 데이터 흐름이 바뀌었으니 바로 합치기 전에 제 채팅 기능과 충돌할 부분을 확인해주세요. 특히 현재 코디와 사용자의 옷장을 가져오는 경로를 봐주세요." | Reviewed the updated authentication and wardrobe paths before integration and identified account/guest data handling that required adjustment in the chat branch. |
+| C14 | 10-22 | "PR #30이 들어간 최신 `develop`을 제 PR #28 브랜치에 반영해주세요. 로그인한 사용자의 옷장에서 추천을 불러오고 채팅으로 수정하는 흐름이 기존 기능과 함께 동작하는지도 확인해주세요." | Updated the chat branch against `develop` and adjusted account and guest wardrobe handling; [84689d3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/84689d3), [PR #28](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/28). |
+
+### Testing and documentation
+
+| ID | Date · KST | Prompt | Outcome |
+|---|---|---|---|
+| C15 | 10-22 | "채팅 테스트와 coverage 결과를 Testing Documentation에 적을 수 있게 정리해주세요. 각 결과가 어떤 테스트 범위에서 나온 것인지도 구분해주세요." | Added the chat testing and coverage section to the Testing Documentation, with the scope of each reported result stated separately. |
