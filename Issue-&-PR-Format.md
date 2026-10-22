@@ -2,7 +2,8 @@
 - 해당 Repository의 Issue & PR Format 및 commit 메시지의 규칙을 정의합니다.
 
 ## Requirement
-- 모든 Branch는 하나 이상의 Issue를 할당받아야 합니다.
+- 모든 Branch는 기본적으로 하나 이상의 Issue를 할당받아야 합니다. 새로운 기능 추가를 비롯한 큰 규모의 변경이 있을 때에는 Issue를 할당합니다.
+- 오타 수정이나 기존 기능을 가공하는 정도의 작은 규모 변경은 Issue 할당 없이 새로운 Branch를 만들 수 있습니다.
 
 ### Issue Format
 - 모든 Issue의 제목은 동사로 시작하며, `[prefix] title`의 형식을 사용합니다.
@@ -23,7 +24,7 @@
 - **Test Plan**: 실제 테스트 시 검증할 항목 열거
 
 ### PR Format
-- 모든 PR 제목은 `#issue number: title`의 형식입니다. 다만, Issue의 prefix가 `Misc`인 경우, `Misc: title` 형식을 사용합니다.
+- 모든 PR 제목은 `#issue_number: title`의 형식입니다. 다만, Issue의 prefix가 `Misc`인 경우, `Misc: title` 형식을 사용합니다. 또한, Branch와 연결된 Issue가 없는 경우, `prefix: title`의 형식을 따릅니다.
 - 또한 PR 내용의 양식은 아래 구조와 같습니다.
 - **Summary**: 변경사항 요약
 - **Changes**: 수정사항 상세
