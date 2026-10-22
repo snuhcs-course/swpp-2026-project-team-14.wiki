@@ -11,6 +11,7 @@
 | 0.5 | 2026-10-19 | Dongkun Moon | Iteration 2: aligned the outfit-recommendation requirements with the implemented feature (PR #25). Added the implementation status of every US-O story, criteria for three outfits per request and the weather context, and new stories US-O6 (like/dislike feedback), US-O7 (코디북) and US-W6 (confirming the body-based garment labels); described the two-photo registration flow in §4.2; replaced the Today's Outfit / AI / Wardrobe / My Style navigation in §6.3 with the implemented 홈 / 옷장 / 코디북 / 마이프로필 tabs and their failure handling; updated the recommendation non-functional requirements and the server description (PR #27). |
 | 0.6 | 2026-10-20 | Dongkun Moon | Iteration 2: replaced the optional-account requirements with the login-required app that PR #27 produced. Added the implementation status of every US-L and US-N story in §4.4 and a new NFR-L6 (authentication required for every service feature); rewrote the acceptance criteria that described guest wardrobes, guest drafts and a guest return state, keeping the user stories themselves unchanged; narrowed US-L4 to the legacy on-device snapshot that is still importable; updated the §4.2 wardrobe paragraph, NFR-W5, NFR-N1 and the §6.4 screen table. Named the branch wherever `origin/main` and `origin/develop` differ. |
 | 0.7 | 2026-10-22 | Dongkun Moon | Removed member names from the section headings. |
+| 0.8 | 2026-10-22 | Juhyeon Choi | Added an implementation note for conversational outfit editing in PR #28. |
 
 ---
 
@@ -258,6 +259,32 @@ training data contains no footwear (Design Documentation §5.2).
 | O3-1 | **Given** a recommended outfit, **when** I lock a garment or explicitly ask to keep it, **then** that garment becomes a fixed constraint for subsequent revisions. |
 | O3-2 | **Given** one or more garments are locked, **when** I request another outfit modification, **then** the locked garments remain unchanged unless I explicitly unlock or replace them. |
 | O3-3 | **Given** a new request conflicts with a locked garment, **when** both constraints cannot be satisfied, **then** the system explains the conflict rather than silently replacing the locked garment. |
+
+#### Conversational editing implementation note (PR #28)
+
+PR #28 implements US-O2 and US-O3 and was merged into `develop` on 2026-10-22. The
+implementation-status table above predates this PR. The flow added by this PR
+starts from the current outfit on 홈 through 대화로 수정하기 and keeps a separate in-memory conversation
+for each home outfit. It shows the current outfit, requests and responses, changed garments, and the
+revised outfit. Users can select a direction button, type a request, undo a revision, or explicitly
+save a result to 코디북. Loading and retry actions are shown for requests and saves.
+
+The distinction between two kinds of “keep” is important for O3-1. In the original criterion above,
+asking in text to keep an item is described as a constraint for subsequent revisions. **The PR #28
+implementation applies a text-only keep request to the current edit only.** For example, “바지는 그대로,
+상의만 밝게” keeps the pants for that edit but does not lock them for the next turn. A user **taps the
+garment card to lock it persistently** and taps again to unlock it. If a later request would change a
+locked garment, the app asks for explicit unlock confirmation; it never silently adds or removes a
+lock based on the model's interpretation. This behavior follows the chat UI decision made during
+implementation and is covered by the PR #28 tests.
+
+| Area | Behavior in PR #28 |
+|---|---|
+| Quick changes | Direction buttons such as brighter, warmer and more formal use the existing recommendation engine without a language-model call. |
+| Free text | The backend uses Gemini or OpenRouter, selected by server configuration, to structure the current request into change/keep slots and styling directions. Model credentials stay on the backend. |
+| Preview and errors | `POST /api/outfits/chat/` returns a revised outfit without saving it. If no suitable registered garment exists, the current outfit remains; model or network failures keep the request available for retry. |
+| Save | `POST /api/outfits/` receives garment IDs, `source: "chat"`, and a stable `chat_save_id`. A repeated save with that ID returns the existing outfit instead of adding a duplicate. |
+| Account and session | The API requires login and uses only the signed-in account's wardrobe. Chat history and locks stay in app memory during the active session and are not restored after app process termination. |
 
 #### US-O4 · Manage my style preferences
 
