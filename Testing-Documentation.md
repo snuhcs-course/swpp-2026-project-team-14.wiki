@@ -78,7 +78,7 @@ Tests added in this iteration include `backend/apps/users/tests.py`, `test_secur
   - Left out because they are not app code: migrations, test files, the local test page `recommendation/demo/` and the command-line tool `body_analysis/cli.py`.
   - `recommendation/stylist.py`, `decision.py`, `intent.py`, `tryon.py` and `gemini.py` are used only by that test page and offline scripts, not by any API of the app. They go back into the measured set once the app uses them (the chat feature in PR #28 imports `stylist.py`).
   - Lines `if __name__ == "__main__":` and `raise NotImplementedError` are not counted.
-- **Android** (`frontend/scripts/coverage_by_layer.py`): the generated classes `BuildConfig`, `R` and `ComposableSingletons` are left out. Every other class under `com.swpp.stylemate` counts. The data layer is `com.swpp.stylemate.data.*`, the ViewModel layer is every class with `ViewModel` in its name, and the UI layer is the rest (screens, `MainActivity`, theme).
+- **Android** (`frontend/scripts/coverage_by_layer.py`): the generated classes `BuildConfig`, `R` (and their inner classes such as `R$string`) and `ComposableSingletons` are left out. Only exact names are matched, so app classes whose names merely start with `R` (for example `RemoteBodyAnalyzer`) are counted (fixed in `bfe69cd`; earlier numbers left them out by mistake). Every other class under `com.swpp.stylemate` counts. The data layer is `com.swpp.stylemate.data.*`, the ViewModel layer is every class with `ViewModel` in its name, and the UI layer is the rest (screens, `MainActivity`, theme).
 
 Django application tests use an isolated in-memory SQLite database through `config.test_settings`. Relevant external service calls are patched or replaced with test doubles. Local model contract/inference tests use the required local model files.
 
@@ -201,7 +201,7 @@ python scripts/coverage_by_layer.py app/build/intermediates/aggregated_code_cove
 | Item | CI run | Local run with coverage |
 | --- | --- | --- |
 | Test date | 2026-10-18, approximately 16:39–16:43 KST (07:39–07:43 UTC) | 2026-10-22 KST |
-| Tested commit hash or tag | `7e905fa71f969d504ca541a74324554e628fdd67` for both Backend CI and Frontend CI | [`f4b15b3`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f4b15b3) (PR #30): `main` at `0a3a216` plus the coverage configuration. The application code is the same as `0a3a216`. |
+| Tested commit hash or tag | `7e905fa71f969d504ca541a74324554e628fdd67` for both Backend CI and Frontend CI | Backend: [`f4b15b3`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f4b15b3). Android: [`b14de4f`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/b14de4f) (head of PR #30, with the test fixes below). Both are `main` at `0a3a216` plus the coverage configuration; the application code is the same as `0a3a216`. |
 | Environment | GitHub-hosted Ubuntu runner | Windows 11, Python 3.11.9, JDK 21.0.10 (Android Studio JBR), Android Emulator Medium Phone (Android 16 / API 36) |
 | Commands used | Backend: `python -m pytest -q`; `python manage.py makemigrations --check --dry-run --settings=config.test_settings`; `python manage.py test apps.users apps.wardrobe apps.outfits --settings=config.test_settings --noinput`. Frontend: `./gradlew --no-daemon testDebugUnitTest`, followed by `./gradlew --no-daemon assembleDebug`. | The coverage commands in 2.1 (backend; Android JVM unit tests; Android merged with device tests) |
 
@@ -218,9 +218,9 @@ Backend tests, container checks, Android JVM unit tests and the debug APK build 
 | Backend wardrobe/outfit application logic | Django test runner, unittest.mock, coverage.py | 85 % / 75 % | 91.4 % (811/887) | 82.9 % (189/228) | Yes | 2026-10-22 | same |
 | Recommendation business logic | pytest, pytest-cov | 90 % / 80 % | 94.8 % (1215/1281) | 87.8 % (360/410) | Yes | 2026-10-22 | same |
 | Backend body analysis | pytest, pytest-cov | 90 % / 80 % | 96.3 % (759/788) | 85.1 % (126/148) | Yes | 2026-10-22 | same |
-| Android data/repository layer | JUnit, MockWebServer, JaCoCo | 75 % / 50 % | 79.1 % (967/1223) | 54.8 % (533/973) | Yes | 2026-10-22 | `-PandroidTestCoverage createAggregatedCoverageReport`; merged report |
-| Android ViewModels | JUnit, Compose UI Test, JaCoCo | 60 % / 40 % | 31.8 % (193/607) | 28.7 % (109/380) | **No** | 2026-10-22 | same |
-| Android UI | Compose UI Test, JaCoCo | 40 % / – | 45.8 % (1463/3197) | 32.0 % (694/2170) | Yes | 2026-10-22 | same |
+| Android data/repository layer | JUnit, MockWebServer, JaCoCo | 75 % / 50 % | 80.2 % (1047/1305) | 55.2 % (560/1015) | Yes | 2026-10-22 | `-PandroidTestCoverage createAggregatedCoverageReport`; merged report |
+| Android ViewModels | JUnit, Compose UI Test, JaCoCo | 60 % / 40 % | 33.9 % (206/607) | 29.7 % (113/380) | **No** | 2026-10-22 | same |
+| Android UI | Compose UI Test, JaCoCo | 40 % / – | 44.4 % (1507/3393) | 32.1 % (721/2244) | Yes | 2026-10-22 | same |
 
 Backend in total: 94.3 % of statements and 86.1 % of branches.
 
@@ -228,9 +228,9 @@ On Android, JVM unit tests and device tests reach different layers. The merged n
 
 | Android layer | JVM unit tests only (C0 / C1) | Device tests only (C0 / C1) | Merged (C0 / C1) |
 | --- | --- | --- | --- |
-| data | 72.6 % / 48.3 % | 33.8 % / 18.3 % | 79.1 % / 54.8 % |
-| ViewModel | 7.2 % / 10.3 % | 31.3 % / 27.6 % | 31.8 % / 28.7 % |
-| UI | 2.2 % / 2.5 % | 45.4 % / 30.8 % | 45.8 % / 32.0 % |
+| data | 74.1 % / 49.0 % | 33.6 % / 18.1 % | 80.2 % / 55.2 % |
+| ViewModel | 7.2 % / 10.3 % | 33.4 % / 28.7 % | 33.9 % / 29.7 % |
+| UI | 2.1 % / 2.5 % | 44.1 % / 31.0 % | 44.4 % / 32.1 % |
 
 **Coverage report screenshots:**
 
@@ -255,14 +255,14 @@ Android, unit and device tests merged (overview; the per-layer numbers come from
 **Local test run:**
 
 - Test date: 2026-10-22 KST
-- Tested commit: [`f4b15b3`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f4b15b3) (application code of `main` at `0a3a216`)
+- Tested commit: backend [`f4b15b3`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f4b15b3), Android [`b14de4f`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/b14de4f) (application code of `main` at `0a3a216`)
 
 | Test suite | Total | Passed | Failed | Skipped | Report / Screenshot |
 | --- | --- | --- | --- | --- | --- |
 | Django users/wardrobe/outfit suites combined | 110 | 110 | 0 | 0 | Backend coverage report above; [validation notes](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/0a3a216eadfb9647dfb774c1da2d27bb524217a2/docs/login/VALIDATION.md) |
 | Backend pytest | 142 | 142 | 0 | 0 | same (in CI, without the pose model: 141 passed, 1 skipped) |
 | Android JVM unit tests | 95 | 95 | 0 | 0 | Android unit-test coverage report above |
-| Android UI/instrumentation tests | 42 | 38 | 1 | 3 | Android device-test coverage report above; JUnit XML in `frontend/app/build/outputs/androidTest-results/connected/debug/` |
+| Android UI/instrumentation tests | 42 | 39 | 0 | 3 | Android device-test coverage report above; JUnit XML in `frontend/app/build/outputs/androidTest-results/connected/debug/` |
 
 Tests per component (same run):
 
@@ -276,8 +276,8 @@ Tests per component (same run):
 
 **Known failing, skipped or unexecuted tests and reasons:**
 
-- **Failing:** `OnboardingTest.accountOnboardingSavesPreferencesResumesDraftAndCanSkipOptionalBodyAndClothes`. The test was rewritten for the login-required app (PR #27) and looks for a text field labelled `키 (cm)`, but the label on the screen is `키 (cm) *` and the field sits below the fold. With the label `키 (cm) *` and `performScrollTo()`, the same test passes on the same emulator (checked locally on 2026-10-22, both tests of the class passing). The test, not the app, needs the fix; it goes to the owner of authentication and onboarding (Ki Hwan Kim).
-- **Flaky on Windows:** `apps.users.test_imports.GuestImportTests.test_conflict_can_keep_or_replace_and_changed_version_cannot_overwrite` failed in 2 of 5 local runs under coverage (`200 != 409`). It passed in every run without coverage and in CI. The import version is the row's `updated_at` timestamp. On Windows, Python 3.11 reads the clock in steps of a few milliseconds, so a second save inside the same step keeps the same version and the conflict is not detected. The Linux CI runner and the server keep microseconds, so the app is not affected in practice. The numbers in this page come from a run where all 110 Django tests passed. Follow-up for the owner (Ki Hwan Kim): make the test independent of clock resolution (for example, set `updated_at` explicitly), or use a version counter instead of the timestamp.
+- **Fixed in PR #30 (`bfe69cd`), previously failing:** `OnboardingTest.accountOnboardingSavesPreferencesResumesDraftAndCanSkipOptionalBodyAndClothes` looked for a text field labelled `키 (cm)`, but the label on the screen is `키 (cm) *` and the field sits below the fold. The test now uses `키 (cm) *` with `performScrollTo()`; the app was not changed. On `b14de4f` all 39 non-opt-in device tests pass on the emulator.
+- **Fixed in PR #30 (`bfe69cd`), previously flaky on Windows:** `apps.users.test_imports.GuestImportTests.test_conflict_can_keep_or_replace_and_changed_version_cannot_overwrite` failed in some local runs under coverage (`200 != 409`). The import version is the row's `updated_at` timestamp, and on Windows a second save inside the same clock step kept the same version. The test now sets `updated_at` explicitly one second later, so it no longer depends on clock resolution. The Linux CI runner and the server keep microseconds, so the app itself was not affected.
 - **Skipped (device):** the three opt-in live tests listed under the device-test command (`AuthScreensTest` and `GuestImportTest` live-server tests, `GarmentLandmarksTest.localModelAcceptsAnAndroidEncodedFrame`). They need a development server, an unused username or a signed-in account, and were not enabled in this run.
 - **Skipped (backend, CI only):** the MediaPipe model-load smoke test is skipped when the pose model file is absent. CI does not download it; the Backend CI `image` job loads the same model inside the Docker image instead.
 - External Gemini responses and production MySQL were not tested in the mocked/local suite.
@@ -285,7 +285,7 @@ Tests per component (same run):
 
 **Results below the coverage targets, reasons and corrective actions:**
 
-- **Android ViewModels: 31.8 % / 28.7 % against 60 % / 40 %.**
+- **Android ViewModels: 33.9 % / 29.7 % against 60 % / 40 %.**
   - Reason: ViewModels are reached only through device UI tests, and four have no test of their own: `WardrobeViewModel`, `GarmentAnalysisViewModel` and `CodiBookViewModel` (0 %), and `HomeViewModel` (16.9 %). The project also has no coroutine test library yet.
   - Corrective action (Iteration 3): add `kotlinx-coroutines-test` and JVM unit tests for each ViewModel with fake repositories, written by the owner of each screen, starting with the four above. Re-measure at the end of Iteration 3.
 - The other six components meet their targets.
