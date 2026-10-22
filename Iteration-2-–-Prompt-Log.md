@@ -1,6 +1,6 @@
 # Iteration 2 – Prompt Log
 
-Selected prompt log for the [[AI Collaboration Report – Iteration 2]] (2026-10-07 ~ 2026-10-20). Dates and times are KST.
+Selected prompt log for the [[AI Collaboration Report – Iteration 2]] (2026-10-07 ~ 2026-10-22). Dates and times are KST.
 
 - Entries cover Hyeon U Jeong's login/onboarding and Dongkun Moon's outfit recommendation contributions. Other members can add their own sections using the same structure.
 - Korean prompts are edited summaries of actual messages: spelling, informal wording and long attachments are normalized or shortened while preserving the technical intent. They are not verbatim transcripts.
@@ -61,9 +61,9 @@ The following 16 selected entries focus on requirements, implementation and real
 
 ---
 
-## Dongkun Moon — Claude Code (Claude Opus 5.5), outfit recommendation (P20, P21)
+## Dongkun Moon — Claude Code (Claude Opus 5.5), outfit recommendation (P20, P21) and testing (P29)
 
-The 48 entries below cover the recommendation work, the real-phone test for the demo video and the documentation. The groundwork on 10-07 and 10-08 is included because it fed directly into P20 and is not part of the Iteration 1 report. Claude Code worked in the local repository: it could read and edit files, run tests and scripts, build the app, and drive the emulator and my phone over USB. It drafted every issue and PR, and I read each one before it was posted.
+The 61 entries below cover the recommendation work, the real-phone test for the demo video, the documentation, and the end-of-iteration work: branch clean-up, wiki diagrams, code reviews, and the coverage tooling with the Testing Documentation (P29). The groundwork on 10-07 and 10-08 is included because it fed directly into P20 and is not part of the Iteration 1 report. Claude Code worked in the local repository: it could read and edit files, run tests and scripts, build the app, and drive the emulator and my phone over USB. It drafted every issue and PR, and I read each one before it was posted.
 
 > **Note:** Each row matches one prompt I sent at that time; the request and the outcome are unchanged. Also omitted: questions about the schedule sheet and the midterm slides, and the API key I configured.
 
@@ -144,3 +144,21 @@ The 48 entries below cover the recommendation work, the real-phone test for the 
 | R46 | 10-20 13:16 | "Why do we need to back-merge `main` into `develop`? Did you check what the team agreed in our chat?" | It had relied on a note an earlier session wrote, not on a team decision; the proposal was dropped |
 | R47 | 10-20 13:20 | "Is PR #27 what you are describing? That is my teammate's work, not mine; do not change anything there." | Confirmed PR #27 is Kihwan's; nothing of his was changed |
 | R48 | 10-20 13:30 | "`[생략: the agent's note that the §6.4 wireframes still show the earlier optional-login flow]` What is the problem with this?" | Four mismatches with the current flow; the §6.4 caption corrected |
+| R49 | 10-20 15:08 | "Change Hyeon U's section of the report to match my layout: the section headings, 'Edited prompt' renamed to 'Prompt', the errors table under my heading and the closing heading." | Both sections in the same layout; Hyeon U's wording unchanged (report 0.3) |
+| R50 | 10-20 15:11 | "`[생략: AI Collaboration Report guideline v1.1]` Does our report match this guideline?" | All six items present; the page length and the team summary left until every member has written their part |
+
+### End of the iteration: branches, wiki, reviews and testing (10-21 – 10-22)
+
+| ID | Date · KST | Prompt | Outcome |
+|---|---|---|---|
+| R51 | 10-21 21:37 | "Iteration 2 is wrapping up and I want to clean up the branches. List every branch we no longer need and who created it." | Merged branches listed with their authors; mine deleted on GitHub and on my PC, teammates' only after they agreed |
+| R52 | 10-21 21:54 | "Do we have to delete the branches? Is there a way to keep them organised instead?" | Not required: keep them, archive them as tags or rename them; merged branches deleted because their PRs can restore them, `feature/chat` kept while PR #28 is open |
+| R53 | 10-21 21:59 | "Create the `iteration-2-demo` branch." | Created from `main` (`0a3a216`) |
+| R54 | 10-21 22:13 | "Context: `[생략: team chat export, course guidelines and the TA feedback of 10-21]`. Task: remove every member name from the wiki section headings; redraw all diagrams so that they read on a white background and attach PNGs; from the team chat, draft code reviews for my teammates in a short, natural tone, written in the past tense because the PRs are already merged; draft the schedule rows that follow from the feedback." | Names removed and the diagrams redrawn (wiki ed2e4f3); review drafts for six PRs; schedule rows drafted for the PM |
+| R55 | 10-22 01:31 | "`[생략: Testing Documentation guideline and the testing lectures]` Post the code reviews in English. Then complete my wiki parts and the remaining Iteration 2 work, starting with testing according to these guidelines." | 12 review comments on PR #2, #18, #20, #26, #27 and #28; coverage.py and JaCoCo added; backend, JVM and emulator tests measured; a failing device test traced to a wrong label in the test ([#29](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/29)) |
+| R56 | 10-22 02:10 | "Post the issue and the PR once they are in English. Fill the TO FILL cells that belong to me and revise my Testing Documentation to the guideline." | [PR #30](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/30) opened; Testing Documentation filled with targets, results and screenshots (wiki 2b9200c) |
+| R57 | 10-22 02:20 | "Did I make all of the original diagrams?" | No: `git blame` showed that 5 of the 12 were mine and 7 were Hyeon U's |
+| R58 | 10-22 02:25 | "Keep today's redraw only for my diagrams and put Hyeon U's back as they were, so that he can change them himself." | Hyeon U's seven diagrams and PNGs restored exactly (wiki abfc59c) |
+| R59 | 10-22 02:31 | "My redrawn diagrams look unprofessional and unnatural, especially the lines. Check them properly and redraw them." | Hand-placed SVG layouts with right-angle connectors that do not cross; the overall and body analysis architectures updated to the current `main` (wiki b4fc1c4) |
+| R60 | 10-22 15:58 | "`[생략: team chat with Kihwan's fixes to PR #30 and the proposed merge order]` Summarise again what I have to do." | Order: PR #30 into `develop`, then the chat PR updated and merged, then `develop` → `main` and the demo branch |
+| R61 | 10-22 18:53 | "Leave a closing comment on PR #30, change its base to `develop`, merge it and close the issue. Update the AI report in our format, write the meeting log from yesterday's feedback, and make the coverage screenshots look like real screenshots." | PR #30 merged into `develop` as [bc54db0](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bc54db0) with a merge commit; #29 closed; this log, the report and the Meeting Log updated; coverage screenshots retaken from the merged `develop` |

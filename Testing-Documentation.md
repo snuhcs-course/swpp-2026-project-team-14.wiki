@@ -21,7 +21,7 @@ Backend CI runs on PRs affecting backend paths and on pushes to `main` affecting
 
 Frontend CI runs on PRs affecting frontend paths and on pushes to `main` affecting those paths. It runs Android JVM unit tests and builds the debug APK.
 
-Both workflows also measure coverage on every run (from PR #30). Backend CI writes statement and branch coverage per component to the run summary and uploads the HTML report as the `backend-coverage` artifact. Frontend CI does the same per Android layer for the JVM unit tests (`android-unit-coverage`). In Iteration 2 coverage is reported, not enforced: a run does not fail when a number is below its target.
+Both workflows also measure coverage on every run (from PR #30). Backend CI writes statement and branch coverage per component to the run summary and uploads the HTML report as the `backend-coverage` artifact. Frontend CI does the same per Android layer for the JVM unit tests (`android-unit-coverage`). In Iteration 2 coverage is reported, not enforced: a run does not fail when a number is below its target. Backend CI runs the tests and the report generation as separate steps, so its HTML report is uploaded even when a test fails.
 
 Device (instrumented) tests need an emulator or a phone, so they do not run in CI. They are run locally (section 2.1, device-test command).
 
@@ -201,7 +201,7 @@ python scripts/coverage_by_layer.py app/build/intermediates/aggregated_code_cove
 | Item | CI run | Local run with coverage |
 | --- | --- | --- |
 | Test date | 2026-10-18, approximately 16:39–16:43 KST (07:39–07:43 UTC) | 2026-10-22 KST |
-| Tested commit hash or tag | `7e905fa71f969d504ca541a74324554e628fdd67` for both Backend CI and Frontend CI | Backend: [`f4b15b3`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f4b15b3). Android: [`b14de4f`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/b14de4f) (head of PR #30, with the test fixes below). Both are `main` at `0a3a216` plus the coverage configuration; the application code is the same as `0a3a216`. |
+| Tested commit hash or tag | `7e905fa71f969d504ca541a74324554e628fdd67` for both Backend CI and Frontend CI | [`bc54db0`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bc54db0): `develop` after merging PR #30, i.e. `main` at `0a3a216` plus the coverage configuration and the test fixes below. The application code is the same as `0a3a216`. |
 | Environment | GitHub-hosted Ubuntu runner | Windows 11, Python 3.11.9, JDK 21.0.10 (Android Studio JBR), Android Emulator Medium Phone (Android 16 / API 36) |
 | Commands used | Backend: `python -m pytest -q`; `python manage.py makemigrations --check --dry-run --settings=config.test_settings`; `python manage.py test apps.users apps.wardrobe apps.outfits --settings=config.test_settings --noinput`. Frontend: `./gradlew --no-daemon testDebugUnitTest`, followed by `./gradlew --no-daemon assembleDebug`. | The coverage commands in 2.1 (backend; Android JVM unit tests; Android merged with device tests) |
 
@@ -218,9 +218,9 @@ Backend tests, container checks, Android JVM unit tests and the debug APK build 
 | Backend wardrobe/outfit application logic | Django test runner, unittest.mock, coverage.py | 85 % / 75 % | 91.4 % (811/887) | 82.9 % (189/228) | Yes | 2026-10-22 | same |
 | Recommendation business logic | pytest, pytest-cov | 90 % / 80 % | 94.8 % (1215/1281) | 87.8 % (360/410) | Yes | 2026-10-22 | same |
 | Backend body analysis | pytest, pytest-cov | 90 % / 80 % | 96.3 % (759/788) | 85.1 % (126/148) | Yes | 2026-10-22 | same |
-| Android data/repository layer | JUnit, MockWebServer, JaCoCo | 75 % / 50 % | 80.2 % (1047/1305) | 55.2 % (560/1015) | Yes | 2026-10-22 | `-PandroidTestCoverage createAggregatedCoverageReport`; merged report |
-| Android ViewModels | JUnit, Compose UI Test, JaCoCo | 60 % / 40 % | 33.9 % (206/607) | 29.7 % (113/380) | **No** | 2026-10-22 | same |
-| Android UI | Compose UI Test, JaCoCo | 40 % / – | 44.4 % (1507/3393) | 32.1 % (721/2244) | Yes | 2026-10-22 | same |
+| Android data/repository layer | JUnit, MockWebServer, JaCoCo | 75 % / 50 % | 80.2 % (1046/1305) | 55.2 % (560/1015) | Yes | 2026-10-22 | `-PandroidTestCoverage createAggregatedCoverageReport`; merged report |
+| Android ViewModels | JUnit, Compose UI Test, JaCoCo | 60 % / 40 % | 33.9 % (206/607) | 30.0 % (114/380) | **No** | 2026-10-22 | same |
+| Android UI | Compose UI Test, JaCoCo | 40 % / – | 44.4 % (1508/3393) | 31.9 % (716/2244) | Yes | 2026-10-22 | same |
 
 Backend in total: 94.3 % of statements and 86.1 % of branches.
 
@@ -228,11 +228,13 @@ On Android, JVM unit tests and device tests reach different layers. The merged n
 
 | Android layer | JVM unit tests only (C0 / C1) | Device tests only (C0 / C1) | Merged (C0 / C1) |
 | --- | --- | --- | --- |
-| data | 74.1 % / 49.0 % | 33.6 % / 18.1 % | 80.2 % / 55.2 % |
-| ViewModel | 7.2 % / 10.3 % | 33.4 % / 28.7 % | 33.9 % / 29.7 % |
-| UI | 2.1 % / 2.5 % | 44.1 % / 31.0 % | 44.4 % / 32.1 % |
+| data | 74.1 % / 49.0 % | 33.5 % / 18.1 % | 80.2 % / 55.2 % |
+| ViewModel | 7.2 % / 10.3 % | 33.4 % / 28.9 % | 33.9 % / 30.0 % |
+| UI | 2.1 % / 2.5 % | 44.1 % / 30.8 % | 44.4 % / 31.9 % |
 
-**Coverage report screenshots:**
+Repeated device-test runs on the same commit differ by up to 0.3 percentage points, because some Compose UI tests take slightly different paths depending on timing. The backend and JVM unit numbers are identical between runs.
+
+**Coverage report screenshots** (the HTML reports of this run, served locally and opened in Chrome):
 
 Backend (coverage.py HTML report, pytest and Django tests together):
 
@@ -255,7 +257,7 @@ Android, unit and device tests merged (overview; the per-layer numbers come from
 **Local test run:**
 
 - Test date: 2026-10-22 KST
-- Tested commit: backend [`f4b15b3`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f4b15b3), Android [`b14de4f`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/b14de4f) (application code of `main` at `0a3a216`)
+- Tested commit: [`bc54db0`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bc54db0) (`develop` after PR #30; application code of `main` at `0a3a216`)
 
 | Test suite | Total | Passed | Failed | Skipped | Report / Screenshot |
 | --- | --- | --- | --- | --- | --- |
@@ -285,7 +287,7 @@ Tests per component (same run):
 
 **Results below the coverage targets, reasons and corrective actions:**
 
-- **Android ViewModels: 33.9 % / 29.7 % against 60 % / 40 %.**
+- **Android ViewModels: 33.9 % / 30.0 % against 60 % / 40 %.**
   - Reason: ViewModels are reached only through device UI tests, and four have no test of their own: `WardrobeViewModel`, `GarmentAnalysisViewModel` and `CodiBookViewModel` (0 %), and `HomeViewModel` (16.9 %). The project also has no coroutine test library yet.
   - Corrective action (Iteration 3): add `kotlinx-coroutines-test` and JVM unit tests for each ViewModel with fake repositories, written by the owner of each screen, starting with the four above. Re-measure at the end of Iteration 3.
 - The other six components meet their targets.

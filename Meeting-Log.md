@@ -122,3 +122,52 @@
 - [ ] Implement total user flow(login ~ recommendation) and finalize db schema
 - [ ] Implement total UI
 - [ ] Find other LLM models for chatting
+
+<br>
+
+---
+
+<br>
+
+# 2026.10.21
+
+**Participants:** Hyeon U Jeong, Dongkun Moon, Kihwan Kim, Juhyeon Choi
+
+### Discussion
+
+**Teaching Staff Feedback (team meeting in class)**
+- Wiki Design Documentation: remove member names from the section headings, and change the diagram colours so that they read on a white background; attach the diagrams as PNG images.
+- Archive the testing method: keep the four-choice (fill-in-the-blank) questions together with their correct and wrong options.
+- Add baselines: compare the trained model with an untrained one and with a plain LLM recommendation. Without a baseline it is hard to judge how much better our model is.
+- Show the reason for each recommendation (e.g., "recommended using ○○'s body and style information"). It can raise trust, including during user tests. A user scenario with a storyline could also be proposed.
+- Code review: review each other's PRs in pairs or through the PM. Using AI is fine, and points discussed in KakaoTalk can be added to the PRs afterwards.
+
+**Iteration 2 Feedback**
+- Define more clearly how the recommendation will be evaluated, decide how far test coverage should go, and measure latency.
+- The user's body data is only used for filtering now. Look deeper into how else it can be used, e.g., suggesting which garment specifications to buy.
+- Research the relation between body shape, garment size and fit in more depth.
+- Decide whether recommending clothes outside the user's wardrobe should take priority.
+
+**Remaining Iteration 2 Work (due 10/23)**
+- Each member writes their part of the Testing Documentation, including the coverage tool results.
+- Create the `iteration-2-demo` branch and clean up the branch names.
+- Clean up the wiki: diagrams that break in light mode and member names in the headings.
+
+**Iteration 3 Feature Research**
+- Virtual try-on candidates: [CatVTON](https://github.com/Zheng-Chong/CatVTON) and [FASHN VTON 1.5](https://huggingface.co/fashn-ai/fashn-vton-1.5) take a person photo and a garment photo and output a try-on image.
+- [TEMU-VTOFF](https://github.com/davidelobba/TEMU-VTOFF) works the other way ("try-off"): it takes a photo of a dressed person and outputs the garment image.
+
+### Action Items
+
+- [x] Write each member's part of the Testing Documentation with the coverage tool results
+- [x] Create the `iteration-2-demo` branch and clean up the branch names
+- [x] Remove member names from the wiki headings and redraw the diagrams for light mode (PNG)
+- [x] Leave code reviews on the PRs, including points discussed in KakaoTalk
+- [ ] Write the `iteration-2-demo` README and record the demo video
+- [ ] Define the AI evaluation: frozen test set, thresholds, baselines (untrained model, plain LLM) and the archived fill-in-the-blank questions
+- [ ] Measure API latency (body analysis, garment analysis, recommendation)
+- [ ] Research body–size–fit relations and use body data beyond filtering
+- [ ] Show the reasons in recommendations and draft a story-based user scenario
+- [ ] Decide the priority of recommending clothes outside the wardrobe
+- [ ] Review virtual try-on / try-off models (CatVTON, FASHN VTON 1.5, TEMU-VTOFF)
+- [ ] Set up review pairs so that every PR gets a review

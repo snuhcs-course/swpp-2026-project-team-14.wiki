@@ -7,6 +7,7 @@
 | 0.1 | 2026-10-16 | Hyeon U Jeong | Created the Iteration 2 report for login, account-scoped storage, guest imports, My Profile and onboarding, with prompt revisions, observed errors and human decisions. |
 | 0.2 | 2026-10-20 | Dongkun Moon | Added the outfit recommendation report (P20, P21): where AI was used, prompts, results, errors, prompt revisions and decisions. |
 | 0.3 | 2026-10-20 | Dongkun Moon | Put both members' sections in the same layout: member heading with a summary table, items a)–f), matching table columns and a Takeaways heading. Wording unchanged. |
+| 0.4 | 2026-10-22 | Dongkun Moon | Added the end-of-iteration work to the outfit recommendation section: coverage tooling and Testing Documentation (P29), wiki diagrams, code reviews and branch clean-up, with new rows in a)–f) and Prompt Log entries R49–R61. |
 
 ---
 
@@ -112,15 +113,15 @@ Test the real response contract early, agree on guest/account and import rules b
 
 ---
 
-## Outfit recommendation (P20, P21) — Dongkun Moon
+## Outfit recommendation (P20, P21) and testing (P29) — Dongkun Moon
 
 | | |
 |---|---|
-| **Scope** | P20 integrate the recommendation model for outfit suggestions · P21 retrain the model on top+bottom outfits |
+| **Scope** | P20 integrate the recommendation model for outfit suggestions · P21 retrain the model on top+bottom outfits · P29 coverage tooling and Testing Documentation · end-of-iteration wiki diagrams, code reviews and branch clean-up |
 | **Tool / model** | Claude Code (Anthropic), Claude Opus 5.5, used as a coding agent in the local repository |
-| **Period** | 2026-10-07 ~ 2026-10-20 (groundwork on 10-07 and 10-08, just before Iteration 2 started) |
-| **Merged work** | [PR #25](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/25), merged as [b3acbc5](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/b3acbc5) |
-| **Full prompt log** | [[Iteration 2 – Prompt Log]] (entries R01–R48) |
+| **Period** | 2026-10-07 ~ 2026-10-22 (groundwork on 10-07 and 10-08, just before Iteration 2 started) |
+| **Merged work** | [PR #25](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/25), merged as [b3acbc5](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/b3acbc5); [PR #30](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/30), merged into `develop` as [bc54db0](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bc54db0) |
+| **Full prompt log** | [[Iteration 2 – Prompt Log]] (entries R01–R61) |
 
 ### a) Where AI was used
 
@@ -136,12 +137,18 @@ Test the real response contract early, agree on guest/account and import rules b
 | Documents: `docs/recommendation/`, wiki Requirements and Specifications (0.5, 0.6) and Design Documentation (0.4, 0.5) | | [f3a46cf](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f3a46cf); wiki 12afc81, 9e3692d |
 | Real-phone test of the integrated app for the demo video (Galaxy S22 over USB, local server) | local settings outside the repository | Prompt Log R29–R44 |
 | Men's training data feasibility test | kept outside the repository (AI Hub data) | Prompt Log R28 |
+| Coverage tooling: statement and branch coverage with coverage.py and JaCoCo, tables per backend component and Android layer, CI run summary and report artifacts | `backend/.coveragerc`, `backend/scripts/coverage_by_component.py`, `frontend/scripts/coverage_by_layer.py`, `.github/workflows/` | [PR #30](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/30), [f4b15b3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f4b15b3) |
+| Test runs and the Testing Documentation: backend, JVM unit and emulator device tests, coverage targets and results | wiki Testing Documentation | wiki 2b9200c |
+| Wiki clean-up: member names removed from the headings; my five diagrams redrawn with hand-placed layouts (SVG and PNG) | wiki Design Documentation and Requirements 0.7 | wiki ed2e4f3, abfc59c, b4fc1c4 |
+| Code reviews written from the team-chat discussions; branch clean-up and the `iteration-2-demo` branch | comments on PR #2, #18, #20, #26, #27 and #28 | Prompt Log R51–R55 |
 
 Android paths are relative to `frontend/app/src/main/java/com/swpp/stylemate/`. Every new code file in PR #25 carries an `AI-generated with Claude Code … reviewed by Dongkun Moon` header.
 
 **Deliberately not done by AI**
 - **Product decisions:** recommend only from the user's own wardrobe and use K-Fashion only for training; require a front photo for tops and outerwear; keep one fit control; keep the full-data model after P21; keep the K-Fashion terms as they are (no display names); no care-label photo.
 - **Review and merge:** Hyeon U reviewed PR #25, fixed the label-to-model mismatches in [28942eb](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/28942eb) and merged it.
+- **PR #30:** Hyeon U and Kihwan reviewed it, and Kihwan fixed the layer filter and two unstable tests in [bfe69cd](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bfe69cd). I merged it into `develop` after the team agreed on the merge order.
+- **Teammates' work:** the failing device test and the flaky import test belong to Kihwan's code, so they were reported, not edited. Hyeon U's diagrams were left for him to redraw.
 - **Checks on a real device:** I registered garments with AR capture and the front photo on my phone (10-17).
 - **Publishing:** I read every issue and PR text before it was posted.
 
@@ -154,6 +161,9 @@ Representative prompts, as recorded in the [[Iteration 2 – Prompt Log]]:
 | 10-12 | Integration (R16) | "Context: Iteration 2 has started … Task: move the model from our test server into the app on a new branch. Constraints: K-Fashion is training data only; recommendations come from the garments the user has registered; label each new garment from its measurements and the body profile and let the user review the labels before saving; reuse Hyeon U's registration screen; follow the attached mock-up's style; leave chat out." |
 | 10-12 | Registration (R21) | "Implement now and tell Hyeon U afterwards: (1) add a front photo; (2) let the same Gemini call suggest the subcategory, styles and details; (3) merge the two fit controls into one; (4) pass on the garment type chosen during AR capture instead of discarding it; (5) finally, verify the whole app for errors." |
 | 10-13 | Men's data (R28) | "Context: our model is trained only on women's clothing. Task: as a separate test, check whether men's clothing can be learned from labelled data in the same way. First check whether crawling, preprocessing and labelling Musinsa data is feasible; if not, find another source our model can learn from." |
+| 10-21 | Wiki and reviews (R54) | "Context: [team chat export, course guidelines and the TA feedback]. Task: remove every member name from the wiki section headings; redraw all diagrams so that they read on a white background and attach PNGs; draft code reviews from the team chat in a short, natural tone, in the past tense because the PRs are already merged." |
+| 10-22 | Testing (R55) | "Post the code reviews in English. Then complete my wiki parts and the remaining Iteration 2 work, starting with testing according to these guidelines." |
+| 10-22 | Diagrams (R59) | "My redrawn diagrams look unprofessional and unnatural, especially the lines. Check them properly and redraw them." |
 
 ### c) What AI did well
 
@@ -164,6 +174,9 @@ Representative prompts, as recorded in the [[Iteration 2 – Prompt Log]]:
 | **Delivered P20 across backend, app and docs in one PR, with tests.** | [PR #25](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/25), 7 commits | 135 pytest, 54 Django, 60 Android unit and 23 UI tests passed; CI green on the first run |
 | **Checked Gemini's new fields against ground truth before shipping.** It ran the extended prompt on 4 K-Fashion photos with known labels. | 10-12 session (R21) | Subcategory 4/4; one neckline error (a V-neck read as round) found before users saw it |
 | **Diagnosed the real-phone setup from logs.** "Analysis fails" had four separate causes: the HRNet model missing locally (it is created only at Docker build), Gemini timeouts and 503 "high demand", a dropped USB link, and a stopped server. | Prompt Log R35–R44 | Demo recorded the same day; local timeout 30 → 40 s and local model `gemini-3.5-flash-lite` (1.7–2.8 s instead of 3.4–5.7 s), team code unchanged |
+| **Found why a device test failed without changing it.** On the emulator, `OnboardingTest` looked for the label `키 (cm)` while the screen shows `키 (cm) *`. It confirmed that the corrected label makes the test pass, then reverted its change. | wiki Testing Documentation | Reported to the owner; Kihwan applied the fix in [bfe69cd](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bfe69cd) |
+| **Traced a flaky Django test to the clock.** The import version is `updated_at`, and Python 3.11 on Windows moves the clock in steps of a few milliseconds, so a quick second save kept the same version. | wiki Testing Documentation | Kihwan made the test independent of the clock in [bfe69cd](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bfe69cd) |
+| **Kept the demo APK unchanged.** It noticed that device-test coverage instruments the debug APK itself and made it opt-in. | `frontend/app/build.gradle.kts` (`-PandroidTestCoverage`) | The APK used for demos carries no JaCoCo instrumentation |
 
 ### d) Hallucinations and errors
 
@@ -175,6 +188,9 @@ Representative prompts, as recorded in the [[Iteration 2 – Prompt Log]]:
 | "Enter a weight such as 55 kg" for the demo body photos. | The synthetic demo bodies have no true weight, and weight changes the correction. | My follow-up question (R34) | Corrected in the next answer: leave it empty |
 | "Put the pictures in my wardrobe and my gallery" meant copying them to the gallery. | Copying photos does not register garments. | I saw an empty 옷장 (R43) | One more round trip; 49 garments then registered through the API |
 | A back-merge of `main` into `develop` was needed. | It relied on a note an earlier session had written, not on a team decision. | I asked whether it had checked our team chat (R46) | Proposal dropped; no change made |
+| Classes whose names start with `BuildConfig`, `R` or `ComposableSingletons` are generated (written as a prefix test). | The test also dropped every app class whose name starts with R (`RemoteBodyAnalyzer`, `ReviewScreen`, …), so the Android layers were under-counted (data 1,223 lines instead of 1,305). | Kihwan's review of PR #30 | Fixed by Kihwan in [bfe69cd](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bfe69cd) and [b14de4f](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/b14de4f); wiki numbers updated |
+| "Redraw all diagrams" meant every diagram on the page. | 7 of the 12 were Hyeon U's. | I asked who had made them (R57) | Hyeon U's restored (wiki abfc59c); he redrew his own |
+| Mermaid's automatic layout was good enough for "professional" diagrams. | Curved and crossing connectors, lines through boxes and group titles. | My visual check (R59) | Redrawn as hand-placed SVG (wiki b4fc1c4) |
 
 ### e) Prompt revisions
 
@@ -196,6 +212,15 @@ Representative prompts, as recorded in the [[Iteration 2 – Prompt Log]]:
 
 **Why it worked:** each numbered item was a decision that could be checked, so the agent only had to ask about the details left open.
 
+**3. Wiki diagrams**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (10-21, R54) | "Redraw all diagrams so that they read on a white background and attach PNGs." | All twelve diagrams re-rendered with Mermaid's automatic layout, Hyeon U's included |
+| **After** (10-22, R58 and R59) | "Keep today's redraw only for my diagrams and put Hyeon U's back as they were … My redrawn diagrams look unprofessional and unnatural, especially the lines. Check them properly and redraw them." | My five diagrams redrawn by hand with right-angle connectors; Hyeon U's left to him |
+
+**Why it worked:** the second prompt limited the scope to my own diagrams and named a concrete problem, the lines, that could be checked in the picture.
+
 ### f) Manual fixes and why
 
 I did not edit code by hand this iteration. Every problem above could be shown on the emulator, the phone or in tests, so prompting with that evidence was faster than editing. The one hand-made fix was Hyeon U's review commit [28942eb](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/28942eb). My own work was the decisions:
@@ -207,6 +232,9 @@ I did not edit code by hand this iteration. Every problem above could be shown o
 | Front photo for tops and outerwear; one fit control | The back photo hides necklines and prints, and two fit controls showed conflicting values |
 | No display names for K-Fashion terms; no care-label photo | The saved values must stay identical to the training vocabulary; a care-label photo adds a step for little gain |
 | AI Hub data and the men's-data test stay outside git | AI Hub forbids redistribution and the repository is public |
+| Coverage targets: business logic C0 ≥ 90 % and C1 ≥ 80 %, Android ViewModels 60 % / 40 %, Android UI C0 ≥ 40 % | The lecture's reference points (60 % acceptable, 75 % commendable, 90 % exemplary): business logic higher, UI lower |
+| Merge PR #30 into `develop`, not `main` | The team's merge order: `develop` first, so that the chat PR can be updated on the login-required code |
+| Report teammates' failing tests instead of fixing them | The tests belong to their code; Kihwan fixed them in the same PR |
 
 ### Takeaways for Iteration 3
 
@@ -214,3 +242,5 @@ I did not edit code by hand this iteration. Every problem above could be shown o
 - **Test the hand-off between features**, here saved labels → model input, with a test that loads a saved garment into the model.
 - **Run the whole flow on a real phone before opening the PR,** not after the merge: the missing HRNet model and Gemini latency only showed up there.
 - **Prepare the Iteration 3 AI evaluation now:** a frozen set of at least 30 cases with thresholds committed before results.
+- **Check who made something before a bulk edit,** and limit the prompt to my own parts.
+- **Spot-check generated tooling against known cases:** listing a few known classes per layer would have caught the R-prefix filter before the review did.
