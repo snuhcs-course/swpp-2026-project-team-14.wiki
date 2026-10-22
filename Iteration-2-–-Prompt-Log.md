@@ -164,3 +164,11 @@ The 63 entries below cover the recommendation work, the real-phone test for the 
 | R61 | 10-22 18:53 | "Leave a closing comment on PR #30, change its base to `develop`, merge it and close the issue. Update the AI report in our format, write the meeting log from yesterday's feedback, and make the coverage screenshots look like real screenshots." | PR #30 merged into `develop` as [bc54db0](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bc54db0) with a merge commit; #29 closed; this log, the report and the Meeting Log updated; coverage screenshots retaken as browser-window captures of the merged `develop` |
 | R62 | 10-22 19:12 | "Isn't test coverage done with the Test Coverage button on the right side of VS Code, not from HTML?" | Same tool: the button runs pytest with coverage.py, but it cannot include the 110 Django tests or the Android device tests, so the HTML reports stay as the evidence |
 | R63 | 10-22 19:14 | "Then just use the coverage images we used before." | The first screenshots restored, with a note that the Android device-test and merged images come from the first run |
+
+---
+
+## Ki Hwan Kim — Codex (OpenAI), Claude Code (Claude Opus 5.5) infrastructure (PR #27) and testing follow-up (PR #30)
+
+Codex was used for the PR #27 infrastructure and the PR #30 test fixes. On 10-22 the Codex session ran out of tokens, and the work continued in Claude Code.
+
+
