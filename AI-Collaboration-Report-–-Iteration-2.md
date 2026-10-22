@@ -332,3 +332,128 @@ Representative prompts, as recorded in the [[Iteration 2 – Prompt Log]]:
 - **Ask for a report of the changes before committing,** as in K03, for anything that touches tests or CI.
 - **Ask for whole files** when a change touches a config file, instead of a list of edits.
 
+## Conversational outfit editing (PR #28) — Juhyeon Choi
+
+| | |
+|---|---|
+| **Scope** | Conversational outfit editing: home-to-chat flow · natural-language edit interpretation · quick edit actions · garment locking · integration with the existing recommendation engine · chat testing and documentation |
+| **Tool / model** | Codex (OpenAI), with access to the repository and local development environment; Gemini/OpenRouter used by the implemented feature for free-text intent interpretation |
+| **Period** | 2026-10-18 ~ 2026-10-22 |
+| **Merged work** | [PR #28](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/28), including [aa5d2ea](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/aa5d2ea), [6c578e2](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/6c578e2), [a6477af](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a6477af), and integration commit [84689d3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/84689d3) |
+| **Full prompt log** | [[Iteration 2 – Prompt Log]] (15 selected entries, C01–C15) |
+
+### a) Where AI was used
+
+I used **Codex (OpenAI)** to inspect the existing recommendation and outfit flows, implement the conversational editing screen, connect natural-language requests to the existing recommendation engine, and revise the feature after testing multi-turn interactions.
+
+The conversational feature does not introduce a separate recommendation algorithm. The existing wardrobe recommendation system remains responsible for selecting garments, while the conversational layer translates user requests into constraints that the recommendation system can use.
+
+I defined the interaction rules, including how users keep garments, which state should persist between messages, how explicit UI locks should differ from one-request natural-language instructions, and when a model call was necessary. Codex implemented these decisions and helped trace unexpected behavior during testing.
+
+| Area | Implementation / role | Evidence |
+|---|---|---|
+| Existing recommendation integration | Reviewed the recommendation API, outfit save flow and home entry point before implementing chat; reused the existing wardrobe recommendation engine instead of creating a separate recommender | Prompt Log C01–C03 |
+| Home-to-chat interaction | Current outfit is brought into the conversational editing screen, where the user can request revisions and view the revised outfit | Prompt Log C04 |
+| Garment keep/lock interaction | Garments explicitly tapped by the user are treated as persistent locks across subsequent edits | Prompt Log C05, C08 |
+| Natural-language interpretation | Free-text requests such as "상의만 밝게", "바지는 그대로", and "출근용으로 바꿔줘" are interpreted as structured edit constraints rather than directly generating an outfit | [aa5d2ea](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/aa5d2ea), [6c578e2](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/6c578e2); Prompt Log C06, C09 |
+| Quick edit actions | Deterministic button selections are converted directly into recommendation constraints instead of unnecessarily calling the language model | Prompt Log C07 |
+| Chat UI and recommendation connection | Android chat UI, structured intent extraction and the wardrobe recommendation engine were connected into one editing flow | [a6477af](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a6477af); Prompt Log C09 |
+| Failure and retry behavior | Free-text interpretation uses the configured model path; failures remain retryable without requiring a separate rule-based fallback | Prompt Log C10 |
+| Multi-turn state correction | Persistent UI locks were separated from temporary natural-language keep constraints after repeated conversations exposed incorrect state persistence | Prompt Log C11–C12 |
+| Integration with login-required `develop` | Reviewed changed authentication and wardrobe paths and updated the chat branch against the latest `develop` | [84689d3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/84689d3), [PR #28](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/28); Prompt Log C13–C14 |
+| Testing documentation | Chat testing and coverage results were organized for the team's Testing Documentation, with the scope of each result stated separately | Prompt Log C15 |
+
+**Deliberately not done by AI**
+- **Interaction model:** I chose direct tap-to-lock for garments the user wants to keep, rather than requiring every constraint to be typed into chat.
+- **Persistent vs temporary state:** I decided that an explicit UI lock persists across edits, while a sentence such as "바지는 그대로" applies only to that edit unless the user actually locks the garment.
+- **Role of the language model:** free text is interpreted into structured constraints; the language model does not replace the existing recommendation engine.
+- **Quick actions:** explicit button choices should not require a model request when their meaning is already deterministic.
+- **Failure behavior:** I did not require a separate rule-based fallback for arbitrary free text when the configured model is unavailable.
+- **Integration behavior:** the conversational feature had to work with the login-required wardrobe flow after the latest `develop` changes.
+
+### b) Prompt history
+
+Representative prompts, as recorded in the [[Iteration 2 – Prompt Log]]:
+
+| Date | Stage | Prompt |
+|---|---|---|
+| 10-19 | Architecture (C03) | "현재 추천 시스템이 코디를 어떤 형태로 반환하고 저장하는지 확인해주세요. 채팅에서 코디를 수정할 때 별도 추천 로직을 만들지 않고 기존 추천 엔진을 재사용하려면 어떤 정보를 넘겨야 하는지도 정리해주세요." |
+| 10-20 | Interaction design (C05) | "유지하고 싶은 옷은 사용자가 직접 터치해서 잠그게 해주세요. 타이핑할 내용은 최대한 줄이고, 채팅으로도 수정할 수 있어야 합니다." |
+| 10-20 | Intent design (C06) | "채팅 요청을 바로 새로운 코디로 생성하지 말고 기존 추천 시스템이 사용할 수 있는 조건으로 해석해주세요. '상의만 밝게', '바지는 그대로', '출근용으로 바꿔줘'처럼 수정 대상, 유지 대상, 스타일 조건이 다른 요청을 구분할 수 있어야 합니다." |
+| 10-20 | State semantics (C08) | "화면에서 직접 잠근 옷은 다음 대화에서도 유지하되, '바지는 그대로'처럼 채팅에서 말한 유지 요청은 그 수정에만 적용되게 해주세요. 직접 잠근 상태와 대화에서 나온 일회성 조건을 구분해야 합니다." |
+| 10-21 | Real-use feedback (C12) | "하의를 잠그라고 한 적이 없는데 계속 잠깁니다. 잠금을 풀고 다음 대화를 넣어도 다시 잠기니, 실제 대화 내용을 보고 원인을 확인해주세요. 이전 메시지가 현재 잠금 상태를 다시 덮어쓰면 안 됩니다." |
+| 10-22 | Integration (C14) | "PR #30이 들어간 최신 `develop`을 제 PR #28 브랜치에 반영해주세요. 로그인한 사용자의 옷장에서 추천을 불러오고 채팅으로 수정하는 흐름이 기존 기능과 함께 동작하는지도 확인해주세요." |
+
+### c) What AI did well
+
+| Case | Evidence | Effect |
+|---|---|---|
+| **Reused the existing recommendation system instead of duplicating it.** | Existing recommendation API and outfit flow reviewed before implementation; Prompt Log C01–C03 | Conversational editing became another way to specify recommendation constraints rather than a second, inconsistent recommendation system. |
+| **Separated language understanding from garment selection.** | Structured intent extraction connected to the existing recommendation engine; [aa5d2ea](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/aa5d2ea), [6c578e2](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/6c578e2) | Requests such as changing only the top, keeping the pants or changing the occasion could be interpreted without giving the language model responsibility for selecting the final wardrobe items. |
+| **Avoided unnecessary model calls for deterministic UI actions.** | Prompt Log C07 | Quick edit buttons can become recommendation constraints directly; free text remains the part that needs model interpretation. |
+| **Helped trace a multi-turn state problem from actual behavior.** | Prompt Log C11–C12 | Repeated edits exposed that an earlier keep instruction could affect a later request after the visible lock had been removed. The state handling was revised around the intended interaction. |
+| **Adapted the feature to the updated account and wardrobe flow.** | [84689d3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/84689d3); Prompt Log C13–C14 | The chat feature was updated against the login-required `develop` instead of remaining tied to the older guest/account assumptions of its original branch. |
+
+The most useful part of the AI-assisted workflow was tracing behavior across the chat UI, structured interpretation and the existing recommendation engine. However, the final interaction rules still required manual judgment: implementation alone could not decide whether a previous conversational instruction should remain active after the user visibly unlocked a garment.
+
+### d) Hallucinations and errors
+
+The main recorded problem was an incorrect interpretation of conversational state that became visible during repeated use.
+
+| What the AI implemented or assumed | Why it was wrong | How it was caught | Cost |
+|---|---|---|---|
+| **A previous natural-language keep instruction could influence later edits.** | A phrase such as "바지는 그대로" was treated too much like persistent state. After the user manually unlocked the garment, an earlier message could effectively make it behave as locked again. | I repeatedly edited the outfit, unlocked the bottom and sent another request; the bottom continued to behave as if it were locked (C11–C12). | Required another debugging and correction cycle to separate UI lock state from per-request conversational constraints. |
+| **The initial state model did not distinguish persistent locks and temporary text constraints clearly enough.** | Both express "keep this garment," but they have different lifetimes. Treating them as the same state produces surprising behavior across messages. | Actual multi-turn use of the chat screen rather than a single request exposed the difference (C11–C12). | The interaction rule was made explicit: UI locks persist; text keep instructions apply only to the current edit. |
+
+This was an implementation/interaction error rather than a hallucinated external fact. It was difficult to catch from a single successful request because the incorrect behavior depended on the sequence of earlier messages and the user's later unlock action.
+
+### e) Prompt revisions
+
+**1. Separate persistent locks from conversational keep requests**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (10-20, C05) | "유지하고 싶은 옷은 사용자가 직접 터치해서 잠그게 해주세요. 타이핑할 내용은 최대한 줄이고, 채팅으로도 수정할 수 있어야 합니다." | Established tap-to-lock, but did not completely specify how a text request such as "바지는 그대로" should behave across later messages. |
+| **After** (10-20, C08) | "화면에서 직접 잠근 옷은 다음 대화에서도 유지하되, '바지는 그대로'처럼 채팅에서 말한 유지 요청은 그 수정에만 적용되게 해주세요. 직접 잠근 상태와 대화에서 나온 일회성 조건을 구분해야 합니다." | Persistent UI locks and one-request conversational constraints became separate concepts. |
+
+**Why it worked:** the revised prompt defined not only what "keep" means, but also how long each kind of keep instruction should remain active.
+
+**2. Correct the behavior after real multi-turn use**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (10-21, C11) | "지금 구현된 채팅을 실제 사용 흐름처럼 여러 번 이어서 확인해주세요. '상의만 밝게' → '바지는 그대로' → 잠금 해제 → 다른 수정 요청처럼 이전 대화가 다음 수정에 잘못 영향을 주는 경우가 있는지도 봐주세요." | Multi-turn use exposed that an earlier keep instruction could still influence a later edit. |
+| **After** (10-21, C12) | "하의를 잠그라고 한 적이 없는데 계속 잠깁니다. 잠금을 풀고 다음 대화를 넣어도 다시 잠기니, 실제 대화 내용을 보고 원인을 확인해주세요. 이전 메시지가 현재 잠금 상태를 다시 덮어쓰면 안 됩니다." | The state handling was revised so that the current explicit UI lock state persists, while an earlier text instruction cannot restore an unlocked garment. |
+
+**Why it worked:** instead of asking generally whether the chat worked, I described the exact sequence that produced the unexpected behavior and stated the expected state after unlocking.
+
+**3. Integrate only after checking the changed data flow**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (10-22, C13) | "최신 `develop`에서 로그인과 wardrobe 데이터 흐름이 바뀌었으니 바로 합치기 전에 제 채팅 기능과 충돌할 부분을 확인해주세요. 특히 현재 코디와 사용자의 옷장을 가져오는 경로를 봐주세요." | The changed authentication and wardrobe paths were reviewed before modifying the branch. |
+| **After** (10-22, C14) | "PR #30이 들어간 최신 `develop`을 제 PR #28 브랜치에 반영해주세요. 로그인한 사용자의 옷장에서 추천을 불러오고 채팅으로 수정하는 흐름이 기존 기능과 함께 동작하는지도 확인해주세요." | The branch was updated against `develop`, with account and guest wardrobe handling adjusted for the integrated code ([84689d3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/84689d3)). |
+
+**Why it worked:** the first prompt separated impact analysis from modification, and the second gave a concrete end-to-end behavior to preserve during integration.
+
+### f) Manual fixes and why
+
+Implementation changes in this workflow were made through Codex follow-up prompts rather than separate hand-edited code. My contribution was primarily deciding the conversational interaction rules, testing the implemented behavior and identifying when the implementation did not match those rules.
+
+| What I decided or checked | Why |
+|---|---|
+| Reuse the existing recommendation engine rather than build a chat-specific recommender | Conversational editing should change how the user expresses constraints, not create a second source of outfit recommendations. |
+| Use tap-to-lock as the persistent keep mechanism | It gives the user an explicit visual way to control which garments must remain without repeatedly typing the same instruction. |
+| Treat natural-language keep requests as temporary | A sentence such as "바지는 그대로" is useful for the current request, but should not silently become permanent UI state. |
+| Use the language model only for free-text interpretation | Deterministic button actions already have a known meaning and do not need an additional model request. |
+| Tested repeated conversational edits and reported the lock-state failure | The bug depended on interaction history and was visible only after using the feature across multiple messages. |
+| Required compatibility with the updated login-required `develop` branch | PR #28 had to operate on the team's current account and wardrobe flow rather than only on the branch state where chat development began. |
+| Reviewed the chat testing and coverage information for documentation | The report needed to distinguish what was actually tested and measured rather than implying broader coverage than the recorded results. |
+
+### Takeaways for Iteration 3
+
+- **Define the lifetime of conversational state explicitly.** "Keep this garment" can mean persistent UI state or a constraint for one request; those should be separate from the beginning.
+- **Keep the language model's responsibility narrow.** Natural-language interpretation can be model-assisted while deterministic recommendation and application state remain in the existing system.
+- **Test conversations as sequences, not isolated prompts.** The lock problem appeared only after a keep request, an unlock action and another edit.
+- **Check integration boundaries before merging branches.** Authentication and wardrobe ownership changed while the chat feature was being developed, so the affected data paths needed to be reviewed before updating the branch.
+- **Use concrete interaction traces when correcting AI-generated behavior.** Reporting the exact sequence that caused the unexpected lock state was more effective than asking generally whether the chat worked.
