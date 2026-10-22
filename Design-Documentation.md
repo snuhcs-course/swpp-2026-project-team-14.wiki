@@ -957,8 +957,9 @@ the Testing Documentation page. The Korean working notes are in `docs/recommenda
 | `POST /api/wardrobe/labels/` | Owner Bearer token; JSON ≤16 KiB: `attributes`, `dimensions`, optional `body`, optional AI `details`, optional `garment_type` | Suggested recommendation labels with the basis for each; nothing is stored. `null` for shoes |
 | `PUT /api/wardrobe/items/{id}/` | The existing editor payload plus an optional `labels` object | Saves the labels the user confirmed (`confirmed: true`). Omitting the key keeps the stored labels; changing the category to shoes clears them |
 | `POST /api/outfits/recommend/` | Owner Bearer token; JSON ≤64 KiB: `body` (required), `weather` or `temp` (required), optional `pref_fit`, `styles`, `preference`, `seen_keys`, `anchor_id`, `count` (1–5, default 3), `occasion` | `count` outfits built only from the owner's saved garments, each with a 0–100 score, its five score components, Korean reasons, the weather band and the request context. The outfits are stored with `source=recommended` |
+| `POST /api/outfits/chat/` | Owner Bearer token; current `garment_ids`, `body`, `weather` or `temp`, user-tapped `locked_ids`, and at least one of `directions` or `text`; optional `history`, `preference`, `seen_keys`, `pref_fit`, `styles` | A revised outfit preview or a clarification, unlock confirmation, or unchanged response. The preview is not stored; see §5.7 |
 | `GET /api/outfits/` | Owner Bearer token; optional `after` cursor | The owner's saved outfits (코디북), most recently updated first, 20 per page with a `next` cursor |
-| `POST /api/outfits/` | `{garment_ids, source: "user"｜"chat", name?, context?}` | Saves an outfit assembled in the app or in the chat page. Exactly one saved top and one saved bottom are required, outerwear is optional. `201` |
+| `POST /api/outfits/` | `{garment_ids, source: "user"｜"chat", name?, context?}`; chat saves include `context.chat_save_id` | Saves an outfit assembled in the app or in chat. Exactly one saved top and one saved bottom are required, outerwear is optional. Repeating a chat save with the same ID returns the existing outfit |
 | `GET｜PUT /api/outfits/{id}/` | `PUT {saved?, name?}` | One outfit; `PUT` toggles 코디북 membership and renames it |
 | `POST /api/outfits/{id}/feedback/` | `{feedback: "liked"｜"disliked"｜null, preference}` | The updated outfit and the recomputed taste document, which the app stores back on the device |
 | `GET /api/weather/?lat=&lon=` | Optional coordinates (Seoul by default) | Current Open-Meteo weather and its season band. Cached for 10 minutes; `502 WEATHER_UNAVAILABLE` on failure |
@@ -1129,8 +1130,30 @@ body numbers but no photos.
 | **Weather is a separate endpoint** | `GET /api/weather/` is cached for 10 minutes and its result is passed back into the recommendation request, so a weather outage degrades to a plain temperature instead of blocking recommendations. |
 | **Feedback changes the device's taste document, not a server profile** | `POST /api/outfits/{id}/feedback/` stores `liked`/`disliked` on the outfit and returns recomputed attribute weights for every garment in it; the app persists them in `TasteStore`. A dislike therefore lowers every similar garment, not just that outfit. |
 
-Garment deletion, shoe recommendation, occasion-aware scoring (`occasion` is recorded only) and
-conversational editing are outside this iteration.
+Garment deletion, shoe recommendation and occasion-aware scoring (`occasion` is recorded only) are
+outside this recommendation iteration. Conversational editing is described separately in §5.7.
+
+### 5.7 Conversational outfit editing
+
+The home screen opens chat with its current outfit. The Android `ChatViewModel` keeps one session per
+home outfit while the app process is alive: the current preview, conversation turns, user-tapped locks,
+earlier outfit snapshots for undo, and save state. Navigation away and screen rotation keep that session;
+process termination does not restore it. The backend does not persist chat history or preview outfits.
+
+| Step | Design |
+|---|---|
+| Request | `ChatRepository` sends the current garment IDs, body profile, weather, directions, optional text, current locks, and up to six recent user/assistant messages to `POST /api/outfits/chat/`. Only saved garments owned by the signed-in account can participate. |
+| Interpret | Direction buttons become constraints without a language-model call. Free text is converted to a bounded JSON intent by Gemini or OpenRouter, selected on the server. The schema covers changed and kept slots, styling directions, colours, named wardrobe garments, outerwear removal, undo, and clarification. The model does not choose the final outfit. |
+| Enforce constraints | The server validates the intent and applies `locked_ids` from the UI as fixed garments. A keep request in text applies to this edit only; neither the model nor the response can add a persistent lock. A request to change a locked slot returns `status=unlock` and the affected IDs. The app removes those locks and retries only after the user confirms. An explicit slot change also keeps unrequested slots for that edit. |
+| Choose and preview | The existing recommendation engine searches the owner's eligible wardrobe with the fixed garments and requested directions. The response has `status`, `message`, `outfit`, `changed_ids`, `locked_ids`, `unlock_ids`, `notes`, and `parsed_by`. An `updated` outfit has `source=chat`, `saved=false`, and `score=null`; it becomes the basis of the next turn without creating a database row. |
+| Save | The user explicitly saves a preview through `POST /api/outfits/` with `source=chat` and a client-generated `context.chat_save_id`. Reusing that ID after a lost response returns the existing saved outfit instead of creating a duplicate. |
+
+`clarify` asks a short question and `unchanged` explains why the wardrobe cannot satisfy the request;
+both leave the current outfit intact. `undo` restores a prior snapshot in the app. Invalid requests,
+missing current garments, a busy server, model failure, and network failure leave the current outfit
+and locks available for correction or retry. A model failure returns `503 CHAT_MODEL_UNAVAILABLE`;
+there is no silent fallback interpretation of free text. The full request and response contract is in
+`docs/recommendation/api.md`.
 
 ---
 
