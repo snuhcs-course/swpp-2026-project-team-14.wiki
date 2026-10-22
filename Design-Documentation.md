@@ -198,8 +198,12 @@ Deployment (team infrastructure): GitHub Actions builds the backend Docker image
 
 The wardrobe uses the shared Android app and Django backend. Compose screens and ViewModels manage browsing, analysis and editing. A separate capture activity manages the AR session and frozen camera frame.
 
+![1.5 Wardrobe](images/wardrobe-architecture.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","flowchart":{"curve":"stepBefore","nodeSpacing":36,"rankSpacing":55,"htmlLabels":true},"themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","clusterBkg":"#000000","clusterBorder":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"}}}%%
+%%{init: {"theme":"base","flowchart":{"curve":"stepBefore","nodeSpacing":36,"rankSpacing":55,"htmlLabels":true},"themeVariables":{"darkMode":false,"background":"#ffffff","primaryColor":"#f6f8fa","primaryTextColor":"#1f2328","primaryBorderColor":"#57606a","lineColor":"#57606a","secondaryColor":"#f6f8fa","tertiaryColor":"#f6f8fa","textColor":"#1f2328","clusterBkg":"#fafbfc","clusterBorder":"#d0d7de","edgeLabelBackground":"#ffffff","fontFamily":"Arial","fontSize":"16px","secondaryTextColor":"#1f2328","tertiaryTextColor":"#1f2328","secondaryBorderColor":"#57606a","tertiaryBorderColor":"#57606a","titleColor":"#1f2328","mainBkg":"#f6f8fa","nodeBorder":"#57606a","nodeTextColor":"#1f2328","classText":"#1f2328","attributeBackgroundColorOdd":"#f6f8fa","attributeBackgroundColorEven":"#ffffff","relationColor":"#57606a","relationLabelColor":"#1f2328","relationLabelBackground":"#ffffff"}}}%%
 flowchart LR
   subgraph App["Android app (Kotlin, Jetpack Compose)"]
     UI["Wardrobe screens + ViewModels<br/>list · analysis · editor"]
@@ -232,15 +236,15 @@ flowchart LR
   API -->|"read / write"| DB
   API -->|"read / write"| FS
 
-  classDef default fill:#333333,stroke:#FFFFFF,color:#FFFFFF
-  style App fill:#000000,stroke:#FFFFFF,color:#FFFFFF
-  style Server fill:#000000,stroke:#FFFFFF,color:#FFFFFF
-  style AI fill:#000000,stroke:#FFFFFF,color:#FFFFFF
-  style Storage fill:#000000,stroke:#FFFFFF,color:#FFFFFF
-  linkStyle default stroke:#FFFFFF,color:#FFFFFF
+  classDef default fill:#f6f8fa,stroke:#57606a,color:#1f2328
+  style App fill:#fafbfc,stroke:#d0d7de,color:#1f2328
+  style Server fill:#fafbfc,stroke:#d0d7de,color:#1f2328
+  style AI fill:#fafbfc,stroke:#d0d7de,color:#1f2328
+  style Storage fill:#fafbfc,stroke:#d0d7de,color:#1f2328
+  linkStyle default stroke:#57606a,color:#1f2328
 ```
 
-[Diagram image](images/wardrobe-architecture.png)
+</details>
 
 #### External libraries and services
 
@@ -271,8 +275,12 @@ flowchart LR
 
 Authentication is part of the existing Android/Django system and, since PR #27, its entry point: `StyleMateApp` renders the login or registration screen whenever `AuthRepository.account()` is `null`, and builds the service ViewModel store only for a signed-in account. Compose screens observe account-aware ViewModels; every repository request carries that account's Bearer token, and device storage is scoped by account UUID. Onboarding reuses the body-analysis and wardrobe flows instead of introducing another service or database.
 
+![1.6 Login and onboarding](images/login-architecture.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"},"flowchart":{"curve":"stepAfter"}}}%%
+%%{init: {"theme":"base","themeVariables":{"darkMode":false,"background":"#ffffff","primaryColor":"#f6f8fa","primaryTextColor":"#1f2328","primaryBorderColor":"#57606a","lineColor":"#57606a","secondaryColor":"#f6f8fa","tertiaryColor":"#f6f8fa","textColor":"#1f2328","edgeLabelBackground":"#ffffff","fontFamily":"Arial","fontSize":"16px","secondaryTextColor":"#1f2328","tertiaryTextColor":"#1f2328","secondaryBorderColor":"#57606a","tertiaryBorderColor":"#57606a","titleColor":"#1f2328","mainBkg":"#f6f8fa","nodeBorder":"#57606a","nodeTextColor":"#1f2328","classText":"#1f2328","clusterBkg":"#fafbfc","clusterBorder":"#d0d7de","attributeBackgroundColorOdd":"#f6f8fa","attributeBackgroundColorEven":"#ffffff","relationColor":"#57606a","relationLabelColor":"#1f2328","relationLabelBackground":"#ffffff"},"flowchart":{"curve":"stepAfter"}}}%%
 flowchart TB
     UI["Login / registration screen<br/>마이프로필 · OnboardingRoute"]
     VM["AuthViewModel<br/>BodyProfileViewModel<br/>GuestImportViewModel"]
@@ -298,9 +306,11 @@ flowchart TB
   API -->|"owner-scoped access"| DB
   API --> FILES
   LOCAL --> DEVICE
-  classDef default fill:#333333,stroke:#FFFFFF,color:#FFFFFF
-  linkStyle default stroke:#FFFFFF,color:#FFFFFF
+  classDef default fill:#f6f8fa,stroke:#57606a,color:#1f2328
+  linkStyle default stroke:#57606a,color:#1f2328
 ```
+
+</details>
 
 #### External libraries and services
 
@@ -610,8 +620,12 @@ The diagrams show the main classes and modules used by the wardrobe. Nullability
 
 #### Registration and persistence
 
+![Registration and persistence](images/wardrobe-registration-uml.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"}}}%%
+%%{init: {"theme":"base","themeVariables":{"darkMode":false,"background":"#ffffff","primaryColor":"#f6f8fa","primaryTextColor":"#1f2328","primaryBorderColor":"#57606a","lineColor":"#57606a","secondaryColor":"#f6f8fa","tertiaryColor":"#f6f8fa","textColor":"#1f2328","edgeLabelBackground":"#ffffff","fontFamily":"Arial","fontSize":"16px","secondaryTextColor":"#1f2328","tertiaryTextColor":"#1f2328","secondaryBorderColor":"#57606a","tertiaryBorderColor":"#57606a","titleColor":"#1f2328","mainBkg":"#f6f8fa","nodeBorder":"#57606a","nodeTextColor":"#1f2328","classText":"#1f2328","clusterBkg":"#fafbfc","clusterBorder":"#d0d7de","attributeBackgroundColorOdd":"#f6f8fa","attributeBackgroundColorEven":"#ffffff","relationColor":"#57606a","relationLabelColor":"#1f2328","relationLabelBackground":"#ffffff"}}}%%
 classDiagram
   direction LR
   %% Key members only. Nullability is omitted from this structural summary.
@@ -672,10 +686,16 @@ classDiagram
   WardrobeViews ..> Garment : creates / queries / updates
 ```
 
+</details>
+
 #### Capture and measurement
 
+![Capture and measurement](images/wardrobe-capture-uml.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","edgeLabelBackground":"#000000","fontFamily":"Arial","fontSize":"16px"}}}%%
+%%{init: {"theme":"base","themeVariables":{"darkMode":false,"background":"#ffffff","primaryColor":"#f6f8fa","primaryTextColor":"#1f2328","primaryBorderColor":"#57606a","lineColor":"#57606a","secondaryColor":"#f6f8fa","tertiaryColor":"#f6f8fa","textColor":"#1f2328","edgeLabelBackground":"#ffffff","fontFamily":"Arial","fontSize":"16px","secondaryTextColor":"#1f2328","tertiaryTextColor":"#1f2328","secondaryBorderColor":"#57606a","tertiaryBorderColor":"#57606a","titleColor":"#1f2328","mainBkg":"#f6f8fa","nodeBorder":"#57606a","nodeTextColor":"#1f2328","classText":"#1f2328","clusterBkg":"#fafbfc","clusterBorder":"#d0d7de","attributeBackgroundColorOdd":"#f6f8fa","attributeBackgroundColorEven":"#ffffff","relationColor":"#57606a","relationLabelColor":"#1f2328","relationLabelBackground":"#ffffff"}}}%%
 classDiagram
   direction LR
   %% Key members only. Nullability is omitted from this structural summary.
@@ -718,7 +738,7 @@ classDiagram
   LandmarkPath --> LandmarkPoint : points
 ```
 
-[UML diagram image](images/wardrobe-uml.png)
+</details>
 
 #### Database and data contract
 
@@ -845,8 +865,12 @@ Only principal members are shown. The diagrams distinguish interfaces and classe
 
 #### Authentication and session ownership
 
+![Authentication and session ownership](images/login-auth-uml.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","fontFamily":"Arial","fontSize":"16px"}}}%%
+%%{init: {"theme":"base","themeVariables":{"darkMode":false,"background":"#ffffff","primaryColor":"#f6f8fa","primaryTextColor":"#1f2328","primaryBorderColor":"#57606a","lineColor":"#57606a","secondaryColor":"#f6f8fa","tertiaryColor":"#f6f8fa","textColor":"#1f2328","fontFamily":"Arial","fontSize":"16px","secondaryTextColor":"#1f2328","tertiaryTextColor":"#1f2328","secondaryBorderColor":"#57606a","tertiaryBorderColor":"#57606a","titleColor":"#1f2328","mainBkg":"#f6f8fa","nodeBorder":"#57606a","nodeTextColor":"#1f2328","classText":"#1f2328","clusterBkg":"#fafbfc","clusterBorder":"#d0d7de","edgeLabelBackground":"#ffffff","attributeBackgroundColorOdd":"#f6f8fa","attributeBackgroundColorEven":"#ffffff","relationColor":"#57606a","relationLabelColor":"#1f2328","relationLabelBackground":"#ffffff"}}}%%
 classDiagram
   direction TB
   class AuthViewModel {
@@ -901,12 +925,16 @@ classDiagram
   AuthSession --> AccountUser
 ```
 
-[Diagram image](images/login-auth-uml.png)
+</details>
 
 #### Onboarding, local storage and imports
 
+![Onboarding, local storage and imports](images/login-data-uml.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","fontFamily":"Arial","fontSize":"16px"}}}%%
+%%{init: {"theme":"base","themeVariables":{"darkMode":false,"background":"#ffffff","primaryColor":"#f6f8fa","primaryTextColor":"#1f2328","primaryBorderColor":"#57606a","lineColor":"#57606a","secondaryColor":"#f6f8fa","tertiaryColor":"#f6f8fa","textColor":"#1f2328","fontFamily":"Arial","fontSize":"16px","secondaryTextColor":"#1f2328","tertiaryTextColor":"#1f2328","secondaryBorderColor":"#57606a","tertiaryBorderColor":"#57606a","titleColor":"#1f2328","mainBkg":"#f6f8fa","nodeBorder":"#57606a","nodeTextColor":"#1f2328","classText":"#1f2328","clusterBkg":"#fafbfc","clusterBorder":"#d0d7de","edgeLabelBackground":"#ffffff","attributeBackgroundColorOdd":"#f6f8fa","attributeBackgroundColorEven":"#ffffff","relationColor":"#57606a","relationLabelColor":"#1f2328","relationLabelBackground":"#ffffff"}}}%%
 classDiagram
   direction TB
   class BodyProfileViewModel {
@@ -959,14 +987,18 @@ classDiagram
   GuestImportRepository --> AccountAccess : authenticated imports
 ```
 
-[Diagram image](images/login-data-uml.png)
+</details>
 
 `StyleMateApp` creates a separate ViewModel store for each active identity and disposes the previous one on a switch. `BodyProfileStore` is an interface: its local implementation adapts `LocalUserStore`; its in-memory implementation is used in tests/previews. `OnboardingProgress(step, completed, draft)` is local state independent of `BodyProfile`.
 
 ### 4.4 Database changes and data contract
 
+![4.4 Database changes and data contract](images/login-database.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#000000","primaryColor":"#333333","primaryTextColor":"#FFFFFF","primaryBorderColor":"#FFFFFF","lineColor":"#FFFFFF","secondaryColor":"#333333","tertiaryColor":"#333333","textColor":"#FFFFFF","fontFamily":"Arial","fontSize":"16px"}}}%%
+%%{init: {"theme":"base","themeVariables":{"darkMode":false,"background":"#ffffff","primaryColor":"#f6f8fa","primaryTextColor":"#1f2328","primaryBorderColor":"#57606a","lineColor":"#57606a","secondaryColor":"#f6f8fa","tertiaryColor":"#f6f8fa","textColor":"#1f2328","fontFamily":"Arial","fontSize":"16px","secondaryTextColor":"#1f2328","tertiaryTextColor":"#1f2328","secondaryBorderColor":"#57606a","tertiaryBorderColor":"#57606a","titleColor":"#1f2328","mainBkg":"#f6f8fa","nodeBorder":"#57606a","nodeTextColor":"#1f2328","classText":"#1f2328","clusterBkg":"#fafbfc","clusterBorder":"#d0d7de","edgeLabelBackground":"#ffffff","attributeBackgroundColorOdd":"#f6f8fa","attributeBackgroundColorEven":"#ffffff","relationColor":"#57606a","relationLabelColor":"#1f2328","relationLabelBackground":"#ffffff"}}}%%
 erDiagram
   User ||--o{ Garment : ""
   User ||--o{ Outfit : ""
@@ -1017,7 +1049,7 @@ erDiagram
   }
 ```
 
-[Diagram image](images/login-database.png)
+</details>
 
 #### User and authentication tables
 
