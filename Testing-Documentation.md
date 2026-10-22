@@ -9,6 +9,7 @@
 | Authentication, profile and legacy-data import | Ki Hwan Kim |
 | Wardrobe analysis and labels | Hyeon U Jung, Dongkun Moon |
 | Recommendation and outfit APIs, and their Android screens (home, Codibook (코디북), garment labels, front photo) | Dongkun Moon |
+| Conversational outfit editing (chat API and Android chat screen) | Juhyeon Choi |
 | Body analysis: pose pipeline, measurement API and Android client | Dongkun Moon |
 | Android client | Hyeon U Jung, Juhyeon Choi |
 | Coverage configuration and CI coverage reports | Dongkun Moon |
@@ -291,6 +292,47 @@ Tests per component (same run):
   - Reason: ViewModels are reached only through device UI tests, and four have no test of their own: `WardrobeViewModel`, `GarmentAnalysisViewModel` and `CodiBookViewModel` (0 %), and `HomeViewModel` (16.9 %). The project also has no coroutine test library yet.
   - Corrective action (Iteration 3): add `kotlinx-coroutines-test` and JVM unit tests for each ViewModel with fake repositories, written by the owner of each screen, starting with the four above. Re-measure at the end of Iteration 3.
 - The other six components meet their targets.
+
+#### Conversational outfit editing: test and coverage results (2026-10-22)
+
+The chat tests cover garment locking and unlocking, combined text and direction input, saving a revised
+outfit, and retrying errors or a locked-item conflict. `backend/apps/outfits/test_chat.py` also checks
+account ownership, request validation, model failure, one-edit text keeps, and duplicate-safe saves.
+`frontend/app/src/test/java/com/swpp/stylemate/chat/ChatRepositoryTest.kt` checks the Android API
+contract; `frontend/app/src/androidTest/java/com/swpp/stylemate/chat/ChatScreenTest.kt` exercises the
+chat screen on an emulator.
+
+| Run | Environment and command | Result |
+| --- | --- | --- |
+| Backend chat/API coverage | Backend CI on `05581e5`; [run and `backend-coverage` report](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/39773173004) | Passed |
+| Android JVM unit tests | Local JDK 21; `./gradlew --no-daemon -PandroidTestCoverage createAggregatedCoverageReport` | 100 passed, 0 failed |
+| Android device tests | Medium Phone emulator, Android API 37; same command | 46 total: 43 passed, 0 failed, 3 opt-in live tests skipped |
+
+The Android command combines JVM unit and device-test data in the JaCoCo report at
+`frontend/app/build/reports/aggregated_code_coverage_html_report/global/index.html`.
+
+| Chat component | Lines (C0) | Branches (C1) | Evidence |
+| --- | --- | --- | --- |
+| Backend chat API (`apps/outfits/chat.py`) | 89.2 % (141/158) | 76.6 % (49/64) | Backend CI coverage report |
+| Backend text-intent extraction (`recommendation/chat_intent.py`) | 51.6 % (32/62) | 38.5 % (10/26) | Backend CI coverage report; external model responses are mocked |
+| Android chat repository package | 90.3 % (65/72) | 50.0 % (12/24) | Local JaCoCo merged report |
+| Android chat UI package | 66.8 % (243/364) | 43.1 % (113/262) | Local JaCoCo merged report |
+| `ChatViewModel` | 8.6 % (7/81) | 0 % (0/86) | Local JaCoCo merged report |
+
+The architectural Android targets are compared against the complete local merged report, not the
+individual chat-package rows:
+
+| Android layer | Target (C0 / C1) | Actual C0 | Actual C1 | Met |
+| --- | --- | --- | --- | --- |
+| Data/repository | 75 % / 50 % | 80.9 % (1114/1377) | 55.1 % (573/1039) | Yes |
+| ViewModels | 60 % / 40 % | 30.9 % (224/726) | 24.6 % (124/504) | No |
+| UI | 40 % / – | 48.4 % (1761/3642) | 35.3 % (864/2450) | Yes |
+
+The ViewModel layer remains below its target. `ChatViewModel` needs tests for session continuity,
+locks, undo, retry, and save state; these can be added with a coroutine test dispatcher and a fake
+chat repository. The four new screen tests cover the visible controls but do not directly exercise
+those ViewModel branches. Espresso 3.7.0 is used for the local device run because the older
+transitive version failed before tests started on API 37.
 
 **Changes to previously submitted targets, if any:** None. These are the first coverage targets of the project.
 
