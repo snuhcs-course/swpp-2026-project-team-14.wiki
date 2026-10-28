@@ -180,9 +180,7 @@
 
 # 2026.10.28
 
-**Participants:** Dongkun Moon (PM), Kihwan Kim, Juhyeon Choi
-
-Hyeon U Jeong could not attend; Group 1 was assigned to him and shared after the meeting.
+**Participants:** Dongkun Moon (PM), Kihwan Kim, Hyeon U Jeong, Juhyeon Choi
 
 ### Discussion
 
