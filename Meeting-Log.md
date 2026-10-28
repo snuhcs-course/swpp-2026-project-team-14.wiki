@@ -180,7 +180,7 @@
 
 # 2026.10.28
 
-**Participants:** Dongkun Moon (PM), Kihwan Kim, Hyeon U Jeong, Juhyeon Choi
+**Participants:** Hyeon U Jeong, Dongkun Moon, Kihwan Kim, Juhyeon Choi
 
 ### Discussion
 
