@@ -32,11 +32,11 @@
 ### Action Items
 
 - [ ] Test clothing analysis model and measurement accuracy
-- [ ] Finalize clothing attributes and DB schema
+- [x] Finalize clothing attributes and DB schema
 - [ ] Share and refine Figma wireframe
-- [ ] Update Requirements & Design Documents
-- [ ] Complete clothing registration flow
-- [ ] Start designing the outfit recommendation feature
+- [x] Update Requirements & Design Documents
+- [x] Complete clothing registration flow
+- [x] Start designing the outfit recommendation feature
 
 <br>
 
@@ -78,12 +78,12 @@
 
 ### Action Items
 
-- [ ] Test whether Musinsa snaps can be crawled
+- [x] Test whether Musinsa snaps can be crawled
 - [ ] Analyze how Acloset scores outfits
-- [ ] Research outfit scoring methods
-- [ ] Download and review the K-Fashion dataset
-- [ ] Meet early next week to finalize the recommendation approach
-- [ ] Add the models used and their rationale to the Design Documentation
+- [x] Research outfit scoring methods
+- [x] Download and review the K-Fashion dataset
+- [x] Meet early next week to finalize the recommendation approach
+- [x] Add the models used and their rationale to the Design Documentation
 
 <br>
 
@@ -95,33 +95,28 @@
 
 **Participants:** Hyeon U Jeong, Dongkun Moon, Kihwan Kim, Juhyeon Choi
 
-**Recommendation Algorithm and Dataset**
-- Dataset: 
-- Algorithm: use self-attention model
+### Discussion
 
-**cf) find other dataset**
-- From Musinsa, KREAM, etc.
-- Not essential, just for improving recommendation quality.
+**Recommendation**
+- Train a self-attention model on the AI Hub K-Fashion dataset.
+- Other data sources (Musinsa, KREAM) are optional and only for better quality.
 
-**Personalization through LLM chatting**
-- Use GEMINI API KEY for natural-language conversation, receive recommendation request via formal prompt
-- Or we can use other LLM models to save tokens
+**Chat**
+- Use the Gemini API with a structured prompt; consider other LLMs to save tokens.
 
-**Design DB Schema and Onboarding UI**
-- Finalize DB Schema of 3 tables(user, clothes, outfit)
-- Implement total user flow UI and test
+**DB and Onboarding**
+- Finalize the DB schema (user, clothes, outfit) and implement and test the full user flow.
 
-**Next Feature**
-- Clothes(not in my wardrobe) recommendation
-- Clothing preview system
-- Image preprocessing(remove backgrounds, ...) when saving clothes
+**Next Features**
+- Recommending clothes outside the wardrobe, a clothing preview, and background removal when saving clothes.
 
 ### Action Items
-- [ ] Test Recommendation system works
-- [ ] Find other dataset for model training
-- [ ] Implement total user flow(login ~ recommendation) and finalize db schema
-- [ ] Implement total UI
-- [ ] Find other LLM models for chatting
+
+- [x] Test that the recommendation system works
+- [ ] Find other datasets for model training
+- [x] Implement the full user flow (login to recommendation) and finalize the DB schema
+- [x] Implement the full UI
+- [x] Find other LLMs for chatting
 
 <br>
 
@@ -163,12 +158,12 @@
 - [x] Create the `iteration-2-demo` branch and clean up the branch names
 - [x] Remove member names from the wiki headings and redraw the diagrams for light mode (PNG)
 - [x] Leave code reviews on the PRs, including points discussed in KakaoTalk
-- [ ] Write the `iteration-2-demo` README and record the demo video
+- [x] Write the `iteration-2-demo` README and record the demo video
 - [ ] Define the AI evaluation: frozen test set, thresholds, baselines (untrained model, plain LLM) and the archived fill-in-the-blank questions
 - [ ] Measure API latency (body analysis, garment analysis, recommendation)
 - [ ] Research body–size–fit relations and use body data beyond filtering
 - [ ] Show the reasons in recommendations and draft a story-based user scenario
-- [ ] Decide the priority of recommending clothes outside the wardrobe
+- [x] Decide the priority of recommending clothes outside the wardrobe
 - [ ] Review virtual try-on / try-off models (CatVTON, FASHN VTON 1.5, TEMU-VTOFF)
 - [ ] Set up review pairs so that every PR gets a review
 
