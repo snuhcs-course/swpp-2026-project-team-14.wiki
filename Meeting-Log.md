@@ -171,3 +171,88 @@
 - [ ] Decide the priority of recommending clothes outside the wardrobe
 - [ ] Review virtual try-on / try-off models (CatVTON, FASHN VTON 1.5, TEMU-VTOFF)
 - [ ] Set up review pairs so that every PR gets a review
+
+<br>
+
+---
+
+<br>
+
+# 2026.10.28
+
+**Participants:** Dongkun Moon (PM), Kihwan Kim, Juhyeon Choi
+
+Hyeon U Jeong could not attend; Group 1 was assigned to him and shared after the meeting.
+
+### Discussion
+
+**Terms**
+- **Try-off:** registering clothes from a photo of the user wearing them, so that setting up the wardrobe during onboarding is faster.
+- **Try-on:** showing garments that are already in the wardrobe on a model with the user's body proportions. The goal is a 3D view that can be rotated to see the side and the back. This is the step that shows the user the final outfit.
+
+**Iteration 3 Timeline and Scope**
+- About one week is left. The submission is on Fri 11/06, but the HE build must be ready before that, so the target is to finish the features by Tue 11/03.
+- Keep the scope small. If the 3D view is not ready in time, it moves to Iteration 4; the 2D outfit view already exists.
+- The HE APK is built from `develop`, so each group merges the screens shown in HE into `develop` by 11/03.
+
+**Group 1: Virtual Fitting (P4–P6), Hyeon U Jeong**
+- The current outfit screen shows separate 2D garment photos with their backgrounds. The feedback was that this looks unfinished.
+- Build a 3D mannequin with the same proportions as the user's body, dress it in the 2D garments, and let the user rotate it to see the side and the back.
+- Candidate try-on models: CatVTON, FASHN VTON 1.5 and Google Vertex AI Virtual Try-On.
+- Run the chosen model on the GPU server (gpu16) or through a hosted API, behind a backend API that takes the recommended outfit and the user's full-body photo and returns the fitted image. The owner chooses the approach. Hosted image generation can be expensive, so check the cost first.
+- In the app, a button on today's outfit and in the Codibook shows the fitted image.
+- Use the photo only with the user's consent and delete it right after processing.
+- Testing (wiki):
+  - Recommendation model evaluation: freeze a set of K-Fashion fill-in-the-blank questions (4 options), check the answers against the reference labels, and compare with baselines (untrained model, PMI only, LLM recommendation). K-Fashion source data is never committed.
+  - API latency for body analysis, garment analysis, recommendation and chat.
+  - ViewModel tests for Auth and GuestImport.
+- Dongkun Moon helps this group and tests part of it.
+
+**Group 2: Quick Garment Registration (P7–P10), Juhyeon Choi**
+- Discussed whether the user should take a new photo wearing the clothes or upload photos they already have. Taking a new full-body photo is not much faster than registering garments one by one, so the feature uses existing photos from the gallery (e.g., a photo from a day out with friends where the user likes the top they wore).
+- If a photo can be analysed, the garments are extracted, flattened and added to the wardrobe. If not, the app says why (too wrinkled, low confidence, too much of the garment hidden).
+- The existing registration with AR measurement stays. This is an additional option that answers the feedback that onboarding is tedious.
+- Measurements cannot be taken from such photos: the distance between the phone and the person is unknown without a depth sensor. Decision: estimate them from the user's body profile with a small margin (about 1 cm, adjusted per measurement by the owner).
+- Steps:
+  - Run a try-off model such as TEMU-VTOFF on the photo to get separate top, bottom and outerwear images.
+  - Run the existing Gemini garment analysis on each image to fill in the name, category, colour and details.
+  - Edit and save several garments at once on a confirmation screen.
+  - Decide whether the fit and length labels are chosen by the user or estimated from the body, since there are no AR measurements.
+- Testing (wiki):
+  - Garment analysis evaluation: freeze 30+ labelled garment photos and compare Gemini's output per attribute.
+  - Body analysis evaluation: check that results on reference bodies stay within a cm tolerance.
+  - ViewModel tests for Wardrobe and GarmentAnalysis.
+
+**Group 3: Recommendation Reasons, Satisfaction and Product Recommendation (P11–P15), Kihwan Kim**
+- Recommend products outside the wardrobe with our existing model: given the items the user has (e.g., a top), the model predicts the attributes of the missing item (e.g., the bottom). Kihwan proposed turning those attributes into a filtered Musinsa search and returning a few product links, shown in chat or through try-on.
+- Constraint: product data must come from a source whose terms allow it (a public API or a permitted dataset). K-Fashion images and Musinsa crawling cannot be used.
+- Optional, if time allows: size is the main worry when buying new clothes, so use the body profile to suggest a size for each product. Owned garments did not need this, since they already fit the user.
+- Show a short reason with each recommended outfit, based on the body, colour combination, weather and taste scores (e.g., "Recommended based on your body and style information").
+- In chat, let the user rate a recommendation (stars or a like) and store the rating in the database for the satisfaction evaluation.
+- "Match this item": pick one garment and find matching tops or bottoms from the wardrobe and the products with the existing model.
+- Testing (wiki):
+  - Chat evaluation: 30+ frozen cases scored with a fixed rubric.
+  - ViewModel tests for Chat and Home.
+- HE APK: build from `develop`, check it on a real phone and submit it by Tue 11/03 23:59.
+
+**Shared Rules**
+- For every AI evaluation, commit the evaluation set and the pass criteria before running it. The commit history can be checked.
+- Merge the screens shown in HE (onboarding, recommendation reasons, satisfaction rating) into `develop` by 11/03.
+- Keep the existing issue, branch and PR format. Add tests in the same PR as the feature and merge after the review partner approves. PR reviews had not been done consistently, so they start now.
+- The PM updates the wiki after HE. Kihwan will share the tool he used to export the wiki pages to PDF for the eTL submission.
+
+**Plan for the Remaining Iterations**
+- Iteration meetings take place in the Wednesday classes, which delays the start of each iteration by about a week. Proposal: hold the next kickoff on the last day of the current iteration (Friday), at the latest from Iteration 5.
+- Treat Iteration 4 as the last feature iteration. Iteration 5 is for user feedback and alpha/beta testing.
+- Redesign the UI in Iteration 4: the current orange and ivory theme looks too much like the AI tool's own style.
+
+### Action Items
+
+- [ ] Group 1 (Hyeon U Jeong): 3D mannequin try-on view and try-on backend API, recommendation model evaluation, API latency, Auth/GuestImport ViewModel tests
+- [ ] Group 2 (Juhyeon Choi): garment registration from gallery photos with a try-off model and body-based measurement estimates, garment and body analysis evaluation, Wardrobe/GarmentAnalysis ViewModel tests
+- [ ] Group 3 (Kihwan Kim): recommendation reasons, chat satisfaction rating, product recommendation and "match this item", chat evaluation, Chat/Home ViewModel tests
+- [ ] Commit every evaluation set and its pass criteria before running the evaluation
+- [ ] Merge the HE screens into `develop` and submit the HE APK by Tue 11/03 23:59
+- [ ] Review each PR with the assigned partner before merging
+- [ ] Update the wiki after HE (PM) and share the wiki-to-PDF tool (Kihwan)
+- [ ] Hold the next iteration's kickoff on the last day of the current iteration
