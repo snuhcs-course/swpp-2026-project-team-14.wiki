@@ -13,6 +13,7 @@
 | 0.6 | 2026-10-21 | Ki Hwan Kim | Remove old API Information. |
 | 0.7 | 2026-10-22 | Dongkun Moon | Removed member names from the section headings. Redrew the five body analysis and outfit recommendation diagrams (overall architecture, body analysis architecture and class diagram, outfit recommendation architecture and data model) with hand-placed layouts and right-angle connectors, as light PNG images with SVG sources. The overall and body analysis architectures now also show the account API (`apps/users`) and where the body profile is saved; the chat feature is marked as in progress (PR #28). |
 | 0.8 | 2026-10-22 | Juhyeon Choi | Marked conversational editing as implemented; added the chat API and §5.7 design covering garment locks, text interpretation, outfit previews, saving and error handling. |
+| 0.9 | 2026-10-31 | Ki Hwan Kim | Added the matching-item/search-link architecture and API (PR #36), chat feedback persistence and satisfaction aggregation (PR #37), and evaluation/test tooling for chat interpretation and ViewModels (PR #39, #41). |
 
 ---
 
@@ -269,8 +270,7 @@ are sent with each request, so the recommender itself holds no user state.
 <sub>Diagram source: [recommendation-architecture.svg](images/recommendation-architecture.svg)</sub>
 
 Conversational editing connects `HomeScreen(onChat = …)` to the chat screen on `develop`.
-The chat API previews revisions; the existing outfit API
-persists only the results the user explicitly saves (`POST /api/outfits/` with `source=chat`).
+The chat API returns revised outfit previews. Explicit saving persists a preview through `POST /api/outfits/` with `source=chat`. PR #37 also persists chat feedback by creating or reusing a source=chat outfit row; feedback-only rows use saved=false.
 
 #### External libraries and services
 
@@ -964,6 +964,8 @@ the Testing Documentation page. The Korean working notes are in `docs/recommenda
 | `GET｜PUT /api/outfits/{id}/` | `PUT {saved?, name?}` | One outfit; `PUT` toggles 코디북 membership and renames it |
 | `POST /api/outfits/{id}/feedback/` | `{feedback: "liked"｜"disliked"｜null, preference}` | The updated outfit and the recomputed taste document, which the app stores back on the device |
 | `GET /api/weather/?lat=&lon=` | Optional coordinates (Seoul by default) | Current Open-Meteo weather and its season band. Cached for 10 minutes; `502 WEATHER_UNAVAILABLE` on failure |
+| `POST /api/outfits/match-external/` | Owner Bearer token and a saved garment's `garment_id` | Matching attributes, headline, reason, Musinsa search URL and up to three matching owned garments |
+| `POST /api/outfits/chat/feedback/` | Owner Bearer token; `garment_ids`, `feedback` (`liked`, `disliked` or null), and `preference` | Persisted chat feedback, the outfit record and updated taste weights |
 
 Every route requires a valid Bearer token and is scoped to the owner; a foreign outfit id returns `404`.
 Recommendation errors are returned as `{"error", "hint"}` with a Korean hint: `422 WARDROBE_TOO_SMALL`
@@ -1139,7 +1141,7 @@ outside this recommendation iteration. Conversational editing is described separ
 The home screen opens chat with its current outfit. The Android `ChatViewModel` keeps one session per
 home outfit while the app process is alive: the current preview, conversation turns, user-tapped locks,
 earlier outfit snapshots for undo, and save state. Navigation away and screen rotation keep that session;
-process termination does not restore it. The backend does not persist chat history or preview outfits.
+process termination does not restore it. The preview request keeps the revised outfit in app memory. Explicit saving or submitting satisfaction feedback creates or reuses a persistent outfit row.
 
 | Step | Design |
 |---|---|
@@ -1155,6 +1157,56 @@ missing current garments, a busy server, model failure, and network failure leav
 and locks available for correction or retry. A model failure returns `503 CHAT_MODEL_UNAVAILABLE`;
 there is no silent fallback interpretation of free text. The full request and response contract is in
 `docs/recommendation/api.md`.
+
+### 5.8 In-chat satisfaction feedback
+
+| Component | Responsibility |
+|---|---|
+| ChatScreen | Displays recommendation reasons and like/dislike controls on revised-outfit cards. |
+| ChatViewModel | Tracks feedback, pending requests and result messages per outfit key; prevents duplicate submission and preserves state on failure. |
+| ChatRepository | Sends garment IDs, feedback and current taste weights to POST /api/outfits/chat/feedback/. |
+| chat_feedback_view | Validates ownership and outfit composition, creates or reuses a source=chat outfit row, and applies feedback. |
+| chat_satisfaction command | Aggregates rated source=chat outfit rows and compares the like ratio with the predefined 50% threshold. |
+
+The combination key is built from sorted garment IDs. An existing source=chat row for the owner and combination is reused, with a Codibook row preferred. Otherwise, feedback creates a row with saved=false.
+
+Changing feedback to liked or disliked updates the existing attribute-based taste weights. Sending the same value again leaves the weights unchanged. Clearing feedback stores null and keeps the current weights.
+
+Satisfaction is calculated from current outfit-row feedback:
+
+`liked / (liked + disliked)`
+
+Unrated and cancelled feedback are excluded from the denominator.
+
+### 5.9 Matching-item recommendation and shopping search
+
+| Stage | Implementation |
+|---|---|
+| Entry | A wardrobe-card action popup provides editing and matching-recommendation actions. |
+| Input | POST /api/outfits/match-external/ receives the selected saved garment ID and verifies the signed-in owner. |
+| Conversion | Existing wardrobe-to-model conversion maps stored garment attributes and labels to the trained vocabulary. |
+| Target | Top → bottom; bottom or outerwear → top. |
+| Context | A supported account style preference is used; the garment style provides the fallback. |
+| Prediction | The existing masked transformer predicts category, colour, fit and optional pattern. Category and fit candidates are restricted to the target slot. |
+| Explanation | The response contains the predicted attributes, a headline and colour/fit probabilities normalized among allowed candidates. |
+| Owned matches | Saved garments in the target slot are ranked by mean log-probability across category, colour and fit; up to three are returned. |
+| Search URL | Colour, fit, optional pattern and category form the URL-encoded Musinsa search keyword. Plain patterns are omitted from the keyword. |
+| Navigation | The frontend validates the HTTPS search URL and opens it when the user selects the shortcut. |
+| State handling | Loading, success, error, retry and close are managed explicitly. Closing or replacing a request cancels it and protects against late responses. |
+
+The displayed probabilities describe the model's distribution over allowed attribute candidates.
+
+### 5.10 Evaluation and test tooling
+
+| Tool | Responsibility |
+|---|---|
+| backend/eval/chat/cases.json | Stores 34 fixed chat-intent cases and a shared 14-item wardrobe. |
+| backend/eval/chat/RUBRIC.md | Defines automatic scoring, critical errors, error classification and pass criteria. |
+| backend/scripts/eval_chat.py | Calls the actual intent model, evaluates outputs and saves per-case results and the overall verdict. |
+| RoutedServer / MockWebServer | Supplies controlled HTTP responses and records requests for Android JVM tests. |
+| kotlinx-coroutines-test | Controls coroutine execution for ViewModel state-transition tests. |
+
+Evaluation measurements and coverage results are recorded in Testing Documentation.
 
 ---
 
