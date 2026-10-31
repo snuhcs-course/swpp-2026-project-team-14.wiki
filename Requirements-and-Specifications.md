@@ -318,7 +318,7 @@ towards the clothes and combinations I actually wear.*
 |---|---|
 | O6-1 | **Given** a recommended outfit, **when** I tap 좋아요 or 별로예요, **then** the choice is recorded for that outfit and the attributes of all of its garments move my taste weights in that direction, so that similar outfits rise or fall together. |
 | O6-2 | **Given** I have already marked an outfit, **when** I tap the same button again, **then** the mark is cleared and the taste weights stop being changed by it. |
-| O6-3 | **Given** I tap 별로예요, **when** the feedback is recorded, **then** the next outfit of the current set is shown so that I am not left on an outfit I rejected. |
+| O6-3 | **Given** I tap 별로예요 on the home recommendation screen, **when** the feedback is recorded, **then** the next outfit of the current set is shown. |
 | O6-4 | **Given** the request fails, **when** the feedback cannot be recorded, **then** the outfit keeps its previous mark and a message explains it; my earlier feedback is not lost. |
 | O6-5 | **Given** a revised outfit in chat, **when** I tap like or dislike, **then** the feedback is stored for my account and garment combination and the updated taste weights are saved on the device. |
 | O6-6 | **Given** an active feedback choice in chat, **when** I tap the same button again, **then** the feedback is cleared. |
@@ -460,7 +460,7 @@ These requirements cover preference storage and editing. Recommendation behavior
 
 ### 5.3 Outfit recommendation and conversational styling
 
-| ID | Requirement | Target | Status on `develop` |
+| ID | Requirement | Target | Implementation status |
 |---|---|---|---|
 | NFR-O1 | **Wardrobe grounding** | Every garment presented as owned must reference a saved wardrobe item. The system must not fabricate unregistered garments. | Implemented: outfits are assembled from the owner's `saved=true` garments only, each outfit member is a foreign key to a garment row, and a request whose garments changed category while being scored is rejected (`409`) instead of stored. |
 | NFR-O2 | **Constraint preservation** | Tapped locks must remain unchanged until the user explicitly unlocks them. A request targeting one outfit slot should not unnecessarily modify other slots; text-only keep must not create a persistent lock. | Implemented: `locked_ids` constrain candidate selection and outfit construction; a conflicting change asks for unlock confirmation. Text keep applies to one edit. |
@@ -468,7 +468,7 @@ These requirements cover preference storage and editing. Recommendation behavior
 | NFR-O4 | **Response latency** | A normal outfit recommendation or refinement request should complete within 10 seconds under stable network conditions. | Engine time is about 10 ms for a six-garment wardrobe on a laptop CPU, excluding the weather call and the network. End-to-end latency on the course server has not been benchmarked. |
 | NFR-O5 | **Recoverable failures** | Failed recommendation or chat requests must preserve the last valid outfit and active constraints, allowing the user to retry. | Implemented for recommendation, feedback, saving and chat: the outfit on screen is kept and failures are explained with a retry action (§6.3). |
 | NFR-O6 | **Preference consistency** | Saved fit, style, and body-profile settings should be applied consistently unless overridden by an explicit request. | Implemented: the preferred fit and styles from 마이프로필 and the body profile are sent with every request and enter the score directly (fit match, silhouette rules, style context for the model). |
-| NFR-O7 | **Purchase restraint** | Outfit recommendations must remain usable without purchasing new items. Product suggestions should appear only for meaningful wardrobe gaps. | Wardrobe-based outfit recommendations remain available. PR #36 adds user-triggered matching recommendations and a shopping search shortcut. |
+| NFR-O7 | **Purchase restraint** | Outfit recommendations must remain usable without purchasing new items. External shopping suggestions are optional and opened at the user's request from a selected wardrobe item. | Wardrobe-based outfit recommendations remain available. PR #36 adds user-triggered matching recommendations and a shopping search shortcut. |
 | NFR-O8 | **Variety** | Repeated requests must not return the same outfits, and the outfits of one response must differ from each other. | Implemented: the outfits already shown are sent back as `seen_keys` and penalised, and the final three are chosen by MMR so they differ from each other. |
 | NFR-O9 | **Explainability** | A recommendation must state why it was chosen and how each garment fits, without judging the user's body. | Implemented: each outfit carries a 0–100 score with its five components, Korean reasons and a per-garment fit note; wording about the body is styling-only, which unit tests check. |
 | NFR-O10 | **Base recommendation cost** | Ordinary outfit recommendation must not depend on a paid language-model call. | Implemented: compatibility statistics and the 1.8 MB ONNX model run on the server's CPU. Free-text chat interpretation is a separate model call; direction buttons do not call a language model. The signed-in user's body profile is stored as account data, while chat previews are not saved as outfits. |
@@ -514,7 +514,7 @@ The wireframe shows garment capture, review, analysis and saving. Red branches s
 
 | Screen | What it does | Allowed inputs | Not allowed / failure handling | What happens on click |
 |---|---|---|---|---|
-| **1 Wardrobe** | Shows saved items, count and category filters. | Filter, photo card, 촬영하기; retry after a load error. | Camera permission denial does not block browsing. Loading failures show 다시 불러오기. | Card → editor. 촬영하기 → permission check and capture. |
+| **1 Wardrobe** | Shows saved items, count and category filters. | Filter, photo card, 촬영하기; retry after a load error. | Camera permission denial does not block browsing. Loading failures show 다시 불러오기. | Card → action popup. 옷 정보 수정하기 → garment editor. 이 옷과 어울리는 옷 무신사에서 보기 → matching recommendation popup. 촬영하기 → permission check and capture. |
 | **2 Capture** | Shows the live camera and available points. | Garment type and 촬영. | Capture requires usable AR tracking. Unsupported AR or missing permission prevents capture. | 촬영 → frozen measurement review. |
 | **3 Measurement review** | Shows points and calculated lengths on the frozen image. | Measurement selection, manual endpoints, 재촬영, 확인. | 확인 is disabled without a completed measurement, during detection, or with an unfinished point pair. | 확인 → photo confirmation. 재촬영 → live camera. |
 | **4 Photo confirmation** | Shows the photo and measurement summary. | 다시 촬영 and 분석하기. | While analyzing, duplicate analysis is disabled. Failure keeps the photo and shows a retry or retake message. | 분석하기 → progress, then editor on success. |
