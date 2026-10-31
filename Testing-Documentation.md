@@ -269,9 +269,24 @@ Backend (coverage.py HTML report, pytest and Django tests together):
 
 ![Backend coverage report](images/testing-backend-coverage.png)
 
+**Matching recommendation coverage — PR #36, commit f0a06c9.** Statement coverage: 100% (73/73); branch coverage: 100% (20/20).
+<img width="956" height="275" alt="1" src="https://github.com/user-attachments/assets/1833f71b-fe45-41c0-997a-daaf1596d38c" />
+
+**Chat satisfaction aggregation coverage — PR #37, commit 079984a.** Statement coverage: 100% (19/19); branch coverage: 100% (2/2).
+<img width="1051" height="273" alt="2" src="https://github.com/user-attachments/assets/15225284-ca3e-4739-a9b1-01fd8035443d" />
+
 Android, JVM unit tests (JaCoCo):
 
 ![Android unit-test coverage report](images/testing-android-unit-coverage.png)
+
+**HomeViewModel coverage — PR #41, commit cd2e281.** Instruction coverage: 97%; line coverage: 100% (38/38); branch coverage: 78% (25/32).
+<img width="958" height="320" alt="4" src="https://github.com/user-attachments/assets/f0b98d68-b91f-46ee-947b-4261fd00c390" />
+
+**ChatViewModel coverage — PR #41, commit cd2e281.** Instruction coverage: 96%; line coverage: 100% (81/81); branch coverage: 61% (53/86).
+<img width="929" height="602" alt="5" src="https://github.com/user-attachments/assets/63c5ce48-695d-48fb-86ac-46c4607980c4" />
+
+**CodiBookViewModel coverage — PR #41, commit cd2e281.** Instruction coverage: 100%; line coverage: 100% (8/8); branch coverage: not applicable.
+<img width="1037" height="257" alt="6" src="https://github.com/user-attachments/assets/9446cb6b-07b9-46a0-a829-48f38e8a786c" />
 
 Android, device tests (JaCoCo):
 
@@ -329,6 +344,10 @@ Additional feature-test results:
 | [#41](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/41) | HomeViewModel | 14 new tests passed |
 | #41 | ChatViewModel | 20 new tests passed |
 | #41 | CodiBookViewModel | 4 new tests passed |
+
+**Android JVM unit-test results — PR #41, commit cd2e281.** All 138 tests passed, with 0 failures and 0 skipped tests. The suite includes 20 ChatViewModel tests, 14 HomeViewModel tests and 4 CodiBookViewModel tests.
+<img width="876" height="789" alt="3" src="https://github.com/user-attachments/assets/06753908-075d-42bb-88a9-169c1daa5165" />
+
 
 The full Android JVM suites recorded 114 passing tests on PR #36, 110 on PR #37 and 138 on PR #41. Suite totals are recorded separately for each PR commit.
 
@@ -464,6 +483,10 @@ Cases and criteria were committed before the official evaluation:
 | Format errors | 0 |
 | Unresolved infrastructure errors | 0 |
 | Verdict | PASS |
+
+**Chat-intent evaluation — PR #39, commit d16ae21.** The run passed 33 of 34 cases (97.06%), with 0 critical errors, 0 format errors and a PASS verdict. Execution time: 2026-10-31 01:13:59 KST.
+<img width="321" height="507" alt="7" src="https://github.com/user-attachments/assets/f4770978-6529-46d3-b2d9-b3b90ecee711" />
+
 
 The first attempt encountered a transient API error. Error classification was corrected, and the complete rerun above was committed as the official result.
 
