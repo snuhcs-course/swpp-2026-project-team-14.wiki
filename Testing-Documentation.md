@@ -13,7 +13,7 @@
 | Body analysis: pose pipeline, measurement API and Android client | Dongkun Moon |
 | Android client | Hyeon U Jung, Juhyeon Choi |
 | Coverage configuration and CI coverage reports | Dongkun Moon |
-| Iteration 3 matching recommendations, chat satisfaction, chat-intent evaluation and Home/Chat/Codibook ViewModel tests | Ki Hwan Kim |
+| Matching recommendations, chat satisfaction, chat-intent evaluation and Home/Chat/Codibook ViewModel tests | Ki Hwan Kim |
 
 **Policy for new code:** The author of each new feature writes its tests and submits them in the same PR as the implementation. Relevant tests are updated whenever the feature changes.
 
