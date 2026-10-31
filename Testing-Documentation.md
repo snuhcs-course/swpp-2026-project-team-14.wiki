@@ -257,8 +257,8 @@ Additional class- and function-level coverage from the feature PRs:
 | OutfitRepository.matchExternal() | #36 | 100% | — |
 | ChatRepository.feedback() | [#37](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/37) | 100% | — |
 | ChatViewModel.feedback() | #37 | 96% | 83% |
-| HomeViewModel | [#41](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/41) | 97% | 78% |
-| ChatViewModel | #41 | 96% | 61% |
+| HomeViewModel | #41 | 100% | 78% |
+| ChatViewModel | #41 | 100% | 61% |
 | CodiBookViewModel | #41 | 100% | — |
 
 HomeViewModel and ChatViewModel exceed the existing ViewModel reference targets of C0 ≥60% and C1 ≥40% at class level. The table records measurements from the respective PR commits. Whole-layer coverage follows the architectural aggregation defined in section 2.1.
