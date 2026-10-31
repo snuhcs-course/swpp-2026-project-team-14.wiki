@@ -73,7 +73,7 @@ Targets are statement or line coverage (C0) and branch coverage (C1). Each targe
 | Body analysis | Keypoints to measurements, the regression and clothing corrections, request validation, image limits and error responses of the analysis API; on Android, response parsing, insights, figure geometry and the stored profile |
 | Android data and presentation layers | Authenticated requests, response handling, account-scoped state, onboarding and changed home/wardrobe flows |
 
-Tests added in this iteration include `backend/apps/users/tests.py`, `test_security.py`, `test_imports.py`, `test_migrations.py`, `backend/apps/outfits/tests.py`, and `backend/tests/recommendation/`. Existing wardrobe/API tests were modified. Android additions include `AuthRepositoryTest.kt`, `BodyProfileStoreTest.kt`, `GuestImportRepositoryTest.kt`, `LocalUserStoreTest.kt` and `OutfitRepositoryTest.kt`. Device-test additions cover authentication, onboarding, home, front-photo and garment-label flows.
+Tests added during Iteration 2 include `backend/apps/users/tests.py`, `test_security.py`, `test_imports.py`, `test_migrations.py`, `backend/apps/outfits/tests.py`, and `backend/tests/recommendation/`. Existing wardrobe/API tests were modified. Android additions include `AuthRepositoryTest.kt`, `BodyProfileStoreTest.kt`, `GuestImportRepositoryTest.kt`, `LocalUserStoreTest.kt` and `OutfitRepositoryTest.kt`. Device-test additions cover authentication, onboarding, home, front-photo and garment-label flows.
 
 **Coverage exclusions and reasons:**
 
@@ -291,6 +291,7 @@ Tests per component (same run):
 
 **Results below the coverage targets, reasons and corrective actions:**
 
+The following findings and corrective actions were recorded for the 2026-10-22 test run.
 - **Android ViewModels: 33.9 % / 30.0 % against 60 % / 40 %.**
   - Reason: ViewModels are reached only through device UI tests, and four have no test of their own: `WardrobeViewModel`, `GarmentAnalysisViewModel` and `CodiBookViewModel` (0 %), and `HomeViewModel` (16.9 %). The project also has no coroutine test library yet.
   - Corrective action (Iteration 3): add `kotlinx-coroutines-test` and JVM unit tests for each ViewModel with fake repositories, written by the owner of each screen, starting with the four above. Re-measure at the end of Iteration 3.
