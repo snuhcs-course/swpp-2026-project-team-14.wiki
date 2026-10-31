@@ -12,6 +12,7 @@
 | 0.6 | 2026-10-20 | Dongkun Moon | Iteration 2: replaced the optional-account requirements with the login-required app that PR #27 produced. Added the implementation status of every US-L and US-N story in §4.4 and a new NFR-L6 (authentication required for every service feature); rewrote the acceptance criteria that described guest wardrobes, guest drafts and a guest return state, keeping the user stories themselves unchanged; narrowed US-L4 to the legacy on-device snapshot that is still importable; updated the §4.2 wardrobe paragraph, NFR-W5, NFR-N1 and the §6.4 screen table. Named the branch wherever `origin/main` and `origin/develop` differ. |
 | 0.7 | 2026-10-22 | Dongkun Moon | Removed member names from the section headings. |
 | 0.8 | 2026-10-22 | Juhyeon Choi | Updated conversational editing requirements, implementation status, screen flows and lock semantics to match PR #28 on `develop`. |
+| 0.9 | 2026-10-31 | Ki Hwan Kim | Iteration 3: documented matching-item recommendations and external shopping search links (PR #36), in-chat satisfaction feedback (PR #37), and quantitative chat-intent evaluation criteria (PR #39). Distinguished feature-branch implementation from develop integration and recorded the remaining product-recommendation scope. |
 
 ---
 
