@@ -8,41 +8,61 @@
 
 
 ---
-
-## 작업내용 (P11 ~ P15) - Ki Hwan Kim
-
-
+| | |
+|---|---|
+| **Scope** |  |
+| **Tool / model** |  |
+| **Period** |  |
+| **Merged work** |  |
+| **Full prompt log** | [[Iteration 3 – Prompt Log]] |
 
 ### a) Where AI was used
 
+| Area | Files | Evidence |
+|---|---|---|
+
+
+**Deliberately not done by AI**
 
 
 ### b) Prompt history
 
+Representative prompts, as recorded in the [[Iteration 3 – Prompt Log]]:
+
+| Date | Stage | Prompt |
+|---|---|---|
 
 
 ### c) What AI did well
 
+| Case | Evidence | Effect |
+|---|---|---|
 
 
 ### d) Hallucinations and errors
 
+| What the AI asserted | Why it was wrong | How it was caught | Cost |
+|---|---|---|---|
 
 
 ### e) Prompt revisions
 
 **1. **
 
+| | Prompt | Result |
+|---|---|---|
 
-**2. **
 
+**Why it did not work:** 
 
 
 ### f) Manual fixes and why
 
+| What I did by hand | Why |
+|---|---|
+
 
 ### Takeaways for Iteration 4
-
 
 
 ---
