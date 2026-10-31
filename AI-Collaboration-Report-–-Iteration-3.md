@@ -4,7 +4,7 @@
 
 | Version | Date | Author | Changes |
 |---|---|---|---|
-| 0.1 | 2026-10-31 | Ki Hwan Kim | Documented AI-assisted matching recommendations, chat satisfaction feedback, chat-intent evaluation and ViewModel tests, including prompt revisions, corrections and local verification evidence. |
+| 0.1 | 2026-11-01 | Ki Hwan Kim | Documented AI-assisted matching recommendations, chat satisfaction feedback, chat-intent evaluation and ViewModel tests, including prompt revisions, corrections and local verification evidence. |
 
 
 ---
