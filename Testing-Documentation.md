@@ -209,6 +209,17 @@ python scripts/coverage_by_layer.py app/build/intermediates/aggregated_code_cove
 | Environment | GitHub-hosted Ubuntu runner | Windows 11, Python 3.11.9, JDK 21.0.10 (Android Studio JBR), Android Emulator Medium Phone (Android 16 / API 36) |
 | Commands used | Backend: `python -m pytest -q`; `python manage.py makemigrations --check --dry-run --settings=config.test_settings`; `python manage.py test apps.users apps.wardrobe apps.outfits --settings=config.test_settings --noinput`. Frontend: `./gradlew --no-daemon testDebugUnitTest`, followed by `./gradlew --no-daemon assembleDebug`. | The coverage commands in 2.1 (backend; Android JVM unit tests; Android merged with device tests) |
 
+Additional feature-test records:
+
+| PR | Tested commit | Reproduction commands |
+|---|---|---|
+| [#36](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/36) | f0a06c9 | Backend: `python -m pytest tests/recommendation/test_external.py`; `python manage.py test apps.outfits.test_external --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon createDebugUnitTestCoverageReport`. |
+| [#37](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/37) | 079984a | Backend: `python manage.py test apps.outfits --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon createDebugUnitTestCoverageReport`. |
+| [#39](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/39) | d16ae21 | `python -m pytest tests/recommendation/test_eval_chat.py` |
+| [#41](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/41) | cd2e281 | `./gradlew --no-daemon createDebugUnitTestCoverageReport` |
+
+Backend commands run from `backend/`; Android commands run from `frontend/`. On Windows, use `gradlew.bat` instead of `./gradlew`.
+
 Backend tests, container checks, Android JVM unit tests and the debug APK build passed. Container checks included pose-model loading, wardrobe-model inference, recommendation-model loading and server health checks.
 
 - [Backend CI results](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/39108460228)
@@ -237,6 +248,20 @@ On Android, JVM unit tests and device tests reach different layers. The merged n
 | UI | 2.1 % / 2.5 % | 44.1 % / 30.8 % | 44.4 % / 31.9 % |
 
 Repeated device-test runs on the same commit differ by up to 0.3 percentage points, because some Compose UI tests take slightly different paths depending on timing. The backend and JVM unit numbers are identical between runs.
+
+Additional class- and function-level coverage from the feature PRs:
+
+| Component | PR | Line coverage (C0) | Branch coverage (C1) |
+|---|---|---:|---:|
+| recommendation/external.py | [#36](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/36) | 100% | 100% |
+| OutfitRepository.matchExternal() | #36 | 100% | — |
+| ChatRepository.feedback() | [#37](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/37) | 100% | — |
+| ChatViewModel.feedback() | #37 | 96% | 83% |
+| HomeViewModel | [#41](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/41) | 97% | 78% |
+| ChatViewModel | #41 | 96% | 61% |
+| CodiBookViewModel | #41 | 100% | — |
+
+HomeViewModel and ChatViewModel exceed the existing ViewModel reference targets of C0 ≥60% and C1 ≥40% at class level. The table records measurements from the respective PR commits. Whole-layer coverage follows the architectural aggregation defined in section 2.1.
 
 **Coverage report screenshots** (coverage.py and JaCoCo HTML reports). The backend and Android JVM unit reports are identical on [`f4b15b3`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f4b15b3) and `bc54db0`. The Android device-test and merged screenshots come from the first run on `f4b15b3`, before the OnboardingTest fix, so their totals are about 2 percentage points lower than the table above, which uses `bc54db0`:
 
@@ -288,6 +313,43 @@ Tests per component (same run):
 - **Skipped (backend, CI only):** the MediaPipe model-load smoke test is skipped when the pose model file is absent. CI does not download it; the Backend CI `image` job loads the same model inside the Docker image instead.
 - External Gemini responses and production MySQL were not tested in the mocked/local suite.
 - The AR measurement screens (`ui.wardrobe.capture`, 0 % on Android) need ARCore and a real camera, so no automated test covers them. They were checked by hand on a phone.
+
+Additional feature-test results:
+
+| PR | Test scope | Result |
+|---|---|---|
+| [#36](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/36) | Matching recommendation logic | 18 tests passed |
+| #36 | Matching recommendation API | 8 tests passed |
+| #36 | External recommendation repository | 5 tests passed |
+| #36 | Wardrobe ViewModel matching state | 9 tests passed |
+| [#37](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/37) | Chat feedback API and satisfaction aggregation | 13 new tests passed |
+| #37 | Chat repository feedback | 4 new tests passed |
+| #37 | Chat ViewModel feedback | 6 tests passed |
+| [#39](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/39) | Evaluation scoring, error classification and case validation | 21 tests passed |
+| [#41](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/41) | HomeViewModel | 14 new tests passed |
+| #41 | ChatViewModel | 20 new tests passed |
+| #41 | CodiBookViewModel | 4 new tests passed |
+
+The full Android JVM suites recorded 114 passing tests on PR #36, 110 on PR #37 and 138 on PR #41. Suite totals are recorded separately for each PR commit.
+
+| Area | Test method | Checked behaviours |
+|---|---|---|
+| Matching recommendation | pytest with controlled model distributions | Target-slot restrictions, attribute and pattern prediction, explanation probabilities, owned-item ranking, search keywords and model failures |
+| Matching API | Django TestCase | Authentication, saved-item ownership, invalid requests, unsupported shoes, model errors and owned-match scope |
+| Matching Android client | MockWebServer and coroutine tests | Request/response contracts, URL validation, loading, retry, close, late responses and latest-request handling |
+| Chat satisfaction | Django TestCase | Like/dislike/cancel, outfit-row reuse, Codibook-row attachment, validation, satisfaction counting and threshold comparison |
+| Chat feedback client | MockWebServer and coroutine tests | Pending state, feedback changes, taste persistence, cancellation, duplicate taps and failure-state preservation |
+| HomeViewModel | JUnit, MockWebServer and kotlinx-coroutines-test | Loading, missing profile, weather fallback, retry, profile changes, next outfit, feedback, saving and action guards |
+| ChatViewModel | JUnit, MockWebServer and kotlinx-coroutines-test | Session reuse, draft limits, locks, directions, send guards, edit results, snapshots, retry, unlock-and-retry, undo/restore and saving |
+| CodiBookViewModel | JUnit, MockWebServer and kotlinx-coroutines-test | Loading, load failure, removal and failed removal |
+
+PR #41 adds 38 ViewModel tests and implements the coroutine-based testing follow-up identified in the earlier coverage results.
+
+Follow-up checks:
+- Run the external-recommendation device tests and verify Musinsa navigation.
+- Verify chat feedback persistence on a real device.
+- Collect chat satisfaction data and run the aggregation command.
+- Measure integrated coverage after merging the feature PRs.
 
 **Results below the coverage targets, reasons and corrective actions:**
 
