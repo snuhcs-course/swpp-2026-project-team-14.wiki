@@ -13,6 +13,7 @@
 | Body analysis: pose pipeline, measurement API and Android client | Dongkun Moon |
 | Android client | Hyeon U Jung, Juhyeon Choi |
 | Coverage configuration and CI coverage reports | Dongkun Moon |
+| Iteration 3 matching recommendations, chat satisfaction, chat-intent evaluation and Home/Chat/Codibook ViewModel tests | Ki Hwan Kim |
 
 **Policy for new code:** The author of each new feature writes its tests and submits them in the same PR as the implementation. Relevant tests are updated whenever the feature changes.
 
@@ -43,6 +44,8 @@ Device (instrumented) tests need an emulator or a phone, so they do not run in C
 | Recommendation logic | pytest 9.1.1, fixtures, monkeypatch | coverage.py 7.16.2 through pytest-cov 7.1.0 |
 | Body analysis (pipeline and measurement API) | pytest 9.1.1; `FakeEstimator` and `FakeDetector` replace MediaPipe and the clothing detector; synthetic mannequin poses (`tests/synthetic.py`) | coverage.py 7.16.2 through pytest-cov 7.1.0 |
 | Android data and presentation layers | JUnit 4.13.2, MockWebServer 4.12.0; AndroidX Test and Compose UI Test for device tests | JaCoCo 0.8.14 through the Android Gradle Plugin 9.1.1 (`enableUnitTestCoverage`; `enableAndroidTestCoverage` with `-PandroidTestCoverage`) |
+
+Iteration 3 adds `kotlinx-coroutines-test` for Android ViewModel tests. JUnit and MockWebServer provide controlled responses, while coroutine test dispatchers exercise loading, completion, error, retry and cancellation transitions. PR #41 adds `RoutedServer`, which routes responses by HTTP method and path.
 
 pytest and the Django test runner write to one coverage data file, so each backend number includes every backend test that reaches that code.
 
@@ -338,7 +341,105 @@ transitive version failed before tests started on API 37.
 
 ## 3. AI Module Testing
 
-To be completed in Iteration 3.
+### 3.1 Evaluation target and fixed cases
+
+PR #39 evaluates `recommendation/chat_intent.py::parse`, which converts natural-language requests into structured editing intent.
+
+The evaluation set contains 34 fixed cases and one synthetic 14-item wardrobe.
+
+| Category | Cases |
+|---|---:|
+| Single directions | 8 |
+| Slot restrictions | 5 |
+| Keep and change | 3 |
+| Negation and colours | 4 |
+| Occasion-to-direction mapping | 4 |
+| Undo | 2 |
+| Named garments | 3 |
+| Unsupported or contradictory requests | 3 |
+| Locks and conversation history | 2 |
+| **Total** | **34** |
+
+Each case specifies the request, current outfit, locks, history and expected fields.
+
+### 3.2 Scoring method and success criteria
+
+The runner compares the structured output with each case's specified expectations. Every specified expectation must pass for the case to pass.
+
+Scored fields include action, included/excluded directions, changed/kept slots, requested/excluded colours, exact garment IDs and outerwear removal.
+
+Critical errors include case-specific negation and keep violations, invented garment IDs, and assigning the same slot to both keep and change. Invalid JSON or schema responses count as format errors. Infrastructure failures are retried; unresolved infrastructure errors produce an INCOMPLETE run.
+
+| Metric | Predefined pass criterion |
+|---|---:|
+| Case pass rate | ≥80%: at least 28/34 cases |
+| Critical errors | 0 |
+| Format errors | 0 |
+
+Cases and criteria were committed before the official evaluation:
+
+| Commit | Content |
+|---|---|
+| f5b4255 | Fixed cases and rubric |
+| eab64a0 | Evaluation runner |
+| 046fcac | Invalid Gemini response classification |
+| d16ae21 | Official evaluation results |
+
+### 3.3 Execution and results
+
+| Item | Recorded value |
+|---|---|
+| Execution time | 2026-10-31 01:13:59 KST |
+| Provider | Gemini |
+| Model | gemini-3.1-flash-lite |
+| Temperature | 0 |
+| Case-set version | 1 |
+| Scored cases | 34 |
+| Passed cases | 33 |
+| Pass rate | 97.06% |
+| Critical errors | 0 |
+| Format errors | 0 |
+| Unresolved infrastructure errors | 0 |
+| Verdict | PASS |
+
+The first attempt encountered a transient API error. Error classification was corrected, and the complete rerun above was committed as the official result.
+
+### 3.4 Findings
+
+Case dir-02, “전체적으로 차분한 느낌으로 바꿔줘”, failed because the model selected formal while the case expected darker. This phrase is an improvement target for subsequent prompt development and evaluation cases.
+
+The measured pass rate describes structured request interpretation on the fixed case set.
+
+### 3.5 Evidence and reproduction
+
+- [Fixed cases](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/d16ae21/backend/eval/chat/cases.json)
+- [Rubric](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/d16ae21/backend/eval/chat/RUBRIC.md)
+- [Runner](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/d16ae21/backend/scripts/eval_chat.py)
+- [Per-case results](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/d16ae21/backend/eval/chat/results/20261031-011359.json)
+
+Run from backend/ with the configured Gemini API key:
+
+```bash
+python scripts/eval_chat.py
+```
+
+### 3.6 Chat satisfaction metric
+
+PR #37 adds in-chat feedback collection and aggregation.
+
+| Item | Definition |
+|---|---|
+| Data | Current liked/disliked feedback on source=chat outfit rows |
+| Metric | likes / (likes + dislikes) |
+| Excluded rows | Home recommendations and unrated/cancelled chat feedback |
+| Predefined threshold | ≥50% |
+| Collection status | User-data collection scheduled after deployment/device verification |
+
+Aggregation command:
+
+```bash
+python manage.py chat_satisfaction
+```
 
 ## 4. Acceptance Testing
 
