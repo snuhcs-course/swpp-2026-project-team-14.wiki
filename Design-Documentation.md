@@ -13,7 +13,7 @@
 | 0.6 | 2026-10-21 | Ki Hwan Kim | Remove old API Information. |
 | 0.7 | 2026-10-22 | Dongkun Moon | Removed member names from the section headings. Redrew the five body analysis and outfit recommendation diagrams (overall architecture, body analysis architecture and class diagram, outfit recommendation architecture and data model) with hand-placed layouts and right-angle connectors, as light PNG images with SVG sources. The overall and body analysis architectures now also show the account API (`apps/users`) and where the body profile is saved; the chat feature is marked as in progress (PR #28). |
 | 0.8 | 2026-10-22 | Juhyeon Choi | Marked conversational editing as implemented; added the chat API and §5.7 design covering garment locks, text interpretation, outfit previews, saving and error handling. |
-| 0.9 | 2026-10-31 | Ki Hwan Kim | Added the matching-item/search-link architecture and API (PR #36), chat feedback persistence and satisfaction aggregation (PR #37), and evaluation/test tooling for chat interpretation and ViewModels (PR #39, #41). |
+| 0.9 | 2026-11-01 | Ki Hwan Kim | Added the matching-item/search-link architecture and API (PR #36), chat feedback persistence and satisfaction aggregation (PR #37), and evaluation/test tooling for chat interpretation and ViewModels (PR #39, #41). |
 
 ---
 
@@ -262,8 +262,7 @@ Body analysis, garment landmarks and Gemini analysis retain their existing roles
 Outfit recommendation (PR #25) reuses the shared Android app and Django backend. The home tab asks the
 backend for today's outfits; the backend reads the user's saved garments, calls a Django-independent
 `recommendation` package, and stores the outfits it produced so that feedback and 코디북 (lookbook)
-saving can refer to them by id. The learned taste weights stay on the device and
-are sent with each request, so the recommender itself holds no user state.
+saving can refer to them by id. ThThe app stores taste weights on the device and sends them with recommendation requests. The feedback backend also stores an account-specific baseline and feedback records so that chat rating changes and cancellations can recalculate taste consistently.
 
 ![Outfit recommendation architecture](images/recommendation-architecture.png)
 
@@ -966,6 +965,7 @@ the Testing Documentation page. The Korean working notes are in `docs/recommenda
 | `GET /api/weather/?lat=&lon=` | Optional coordinates (Seoul by default) | Current Open-Meteo weather and its season band. Cached for 10 minutes; `502 WEATHER_UNAVAILABLE` on failure |
 | `POST /api/outfits/match-external/` | Owner Bearer token and a saved garment's `garment_id` | Matching attributes, headline, reason, Musinsa search URL and up to three matching owned garments |
 | `POST /api/outfits/chat/feedback/` | Owner Bearer token; `garment_ids`, `feedback` (`liked`, `disliked` or null), and `preference` | Persisted chat feedback, the outfit record and updated taste weights |
+| POST /api/outfits/chat/feedback/state/ | Owner Bearer token and garment_ids | Returns the garment-combination key and its saved in-chat rating. An unrated combination returns feedback=null. |
 
 Every route requires a valid Bearer token and is scoped to the owner; a foreign outfit id returns `404`.
 Recommendation errors are returned as `{"error", "hint"}` with a Korean hint: `422 WARDROBE_TOO_SMALL`
@@ -996,6 +996,15 @@ it. Shoes are also excluded from the measurement pipeline (no garment dimensions
 advice was to keep the search space small (one top, one bottom, outerwear optional), which this follows.
 A one-piece slot (원피스) exists in the engine and in the K-Fashion vocabulary but has no wardrobe
 category yet, so in `mode="wardrobe"` it never produces an outfit.
+
+PR #37 adds two feedback-related tables:
+
+| Model | Fields and relationship | Purpose |
+|---|---|---|
+| FeedbackTaste | One-to-one User relation; baseline JSON | Stores the account's taste document before its first recorded feedback event. |
+| FeedbackRecord | User, channel, key, feedback, garments JSON and rated_at | Stores one current chat rating per account and garment combination, plus home/Codi Book taste-learning events. |
+
+FeedbackRecord has a unique constraint on (user, channel, key). For channel=chat, key is the sorted garment-combination key. For channel=outfit, each learning event has its own key. The garments field preserves the attribute snapshot used for taste calculation.
 
 ### 5.3 Garment labels from measurements and the body profile
 
@@ -1131,7 +1140,7 @@ body numbers but no photos.
 | **Request limits are explicit** | 64 KiB body, `count` ≤ 5, ≤ 100 `seen_keys`, ≤ 1,000 taste weights, each clipped to the allowed range, so a device-held taste document cannot grow without bound or skew scores. |
 | **Unknown vocabulary is tolerated** | Values outside the model vocabulary are logged and ignored rather than raising; whitespace (including NBSP) is normalised before lookup. |
 | **Weather is a separate endpoint** | `GET /api/weather/` is cached for 10 minutes and its result is passed back into the recommendation request, so a weather outage degrades to a plain temperature instead of blocking recommendations. |
-| **Feedback changes the device's taste document, not a server profile** | `POST /api/outfits/{id}/feedback/` stores `liked`/`disliked` on the outfit and returns recomputed attribute weights for every garment in it; the app persists them in `TasteStore`. A dislike therefore lowers every similar garment, not just that outfit. |
+| **Feedback history supports reproducible taste recalculation** | The backend stores a per-account baseline and feedback attribute snapshots. Chat rating changes replace the corresponding contribution, and cancellation removes it before replaying the remaining records with the existing taste algorithm. The updated taste document is returned to the app and persisted in TasteStore. |
 
 Garment deletion, shoe recommendation and occasion-aware scoring (`occasion` is recorded only) are
 outside this recommendation iteration. Conversational editing is described separately in §5.7.
@@ -1162,21 +1171,22 @@ there is no silent fallback interpretation of free text. The full request and re
 
 | Component | Responsibility |
 |---|---|
-| ChatScreen | Displays recommendation reasons and like/dislike controls on revised-outfit cards. |
-| ChatViewModel | Tracks feedback, pending requests and result messages per outfit key; prevents duplicate submission and preserves state on failure. |
-| ChatRepository | Sends garment IDs, feedback and current taste weights to POST /api/outfits/chat/feedback/. |
-| chat_feedback_view | Validates ownership and outfit composition, creates or reuses a source=chat outfit row, and applies feedback. |
-| chat_satisfaction command | Aggregates rated source=chat outfit rows and compares the like ratio with the predefined 50% threshold. |
+| ChatScreen | Displays recommendation reasons and feedback controls. Loads the persisted chat rating before enabling the controls and provides retry after lookup failure. |
+| ChatViewModel | Tracks loaded/loading ratings, pending submissions and messages per outfit key. Prevents duplicate requests and preserves state on submission failure. |
+| ChatRepository | Sends ratings to POST /api/outfits/chat/feedback/ and retrieves saved ratings through POST /api/outfits/chat/feedback/state/. |
+| chat_feedback_view | Validates ownership and outfit composition, creates or reuses the chat outfit, and updates the account's combination-specific chat rating. |
+| FeedbackTaste / FeedbackRecord | Persist the baseline taste and feedback attribute snapshots used for recalculation. |
+| chat_satisfaction command | Aggregates scoped in-chat ratings and applies the minimum-sample and satisfaction thresholds. |
 
-The combination key is built from sorted garment IDs. An existing source=chat row for the owner and combination is reused, with a Codibook row preferred. Otherwise, feedback creates a row with saved=false.
+The combination key is built from sorted garment IDs. Saving a rated chat outfit reuses the existing outfit row and preserves save-retry tokens.
 
-Changing feedback to liked or disliked updates the existing attribute-based taste weights. Sending the same value again leaves the weights unchanged. Clearing feedback stores null and keeps the current weights.
+Chat ratings use channel=chat and are unique per account and garment combination. Changing a rating replaces its contribution. Cancelling stores null and recalculates taste from the baseline and remaining feedback records. Repeating the same rating preserves its timestamp and does not add another learning event.
 
-Satisfaction is calculated from current outfit-row feedback:
+The satisfaction metric uses current, non-null channel=chat records within the specified period and participant allowlist. Home and Codi Book ratings are excluded.
 
-`liked / (liked + disliked)`
+Satisfaction = liked / (liked + disliked).
 
-Unrated and cancelled feedback are excluded from the denominator.
+At least 20 valid ratings are required. A rate of 50% or higher produces PASS; a lower rate produces FAIL. Fewer than 20 ratings produce INCOMPLETE.
 
 ### 5.9 Matching-item recommendation and shopping search
 
@@ -1196,6 +1206,10 @@ Unrated and cancelled feedback are excluded from the denominator.
 
 The displayed probabilities describe the model's distribution over allowed attribute candidates.
 
+Owned-item ranking averages category, colour and fit scores across all three attributes. A missing, unknown or unscorable value receives the lowest valid model score for that attribute minus 1. Items with no usable attributes are excluded.
+
+Model loading and prediction errors are handled separately. Expected file, JSON and ONNX loading failures and ExternalModelUnavailable return a retryable 503. Recognised ONNX inference failures are converted to ExternalModelUnavailable. Unexpected programming errors propagate to the standard server error handler.
+
 ### 5.10 Evaluation and test tooling
 
 | Tool | Responsibility |
@@ -1207,6 +1221,12 @@ The displayed probabilities describe the model's distribution over allowed attri
 | kotlinx-coroutines-test | Controls coroutine execution for ViewModel state-transition tests. |
 
 Evaluation measurements and coverage results are recorded in Testing Documentation.
+
+The service and evaluation runner share chat_intent.model_config() for provider and model selection. Production serving uses OpenRouter, while internal testing uses the Gemini API directly. OPENROUTER_CHAT_MODEL selects the production model.
+
+The runner records the resolved provider, model and temperature. --show-config displays configuration metadata without calling a model or exposing API keys. --expected-provider and --expected-model stop evaluation before model calls when the configuration differs from the expected deployment settings.
+
+ChatModelError carries explicit kind and code fields. Format errors count as failed cases; infrastructure errors are retried and produce INCOMPLETE if unresolved.
 
 ---
 
