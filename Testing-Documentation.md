@@ -211,12 +211,12 @@ python scripts/coverage_by_layer.py app/build/intermediates/aggregated_code_cove
 
 Additional feature-test records:
 
-| PR | Tested commit | Reproduction commands |
+| PR | Tested revision | Reproduction commands |
 |---|---|---|
-| [#36](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/36) | f0a06c9 | Backend: `python -m pytest tests/recommendation/test_external.py`; `python manage.py test apps.outfits.test_external --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon createDebugUnitTestCoverageReport`. |
-| [#37](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/37) | 079984a | Backend: `python manage.py test apps.outfits --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon createDebugUnitTestCoverageReport`. |
-| [#39](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/39) | d16ae21 | `python -m pytest tests/recommendation/test_eval_chat.py` |
-| [#41](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/41) | cd2e281 | `./gradlew --no-daemon createDebugUnitTestCoverageReport` |
+| #36 | 34-ext-pr working tree | Backend: `python -m pytest tests/recommendation/test_external.py`; `python manage.py test apps.outfits.test_external --settings=config.test_settings --noinput`. |
+| #37 | 78fd2e6 | Backend: `python manage.py test apps.outfits.test_chat_feedback --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon testDebugUnitTest assembleDebug`. |
+| #39 | ad416e4 | `python -m pytest tests/recommendation/test_eval_chat.py tests/recommendation/test_chat_intent.py` |
+| #41 | cd2e281 | `./gradlew --no-daemon createDebugUnitTestCoverageReport` |
 
 Backend commands run from `backend/`; Android commands run from `frontend/`. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
@@ -333,31 +333,30 @@ Additional feature-test results:
 
 | PR | Test scope | Result |
 |---|---|---|
-| [#36](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/36) | Matching recommendation logic | 18 tests passed |
-| #36 | Matching recommendation API | 8 tests passed |
+| #36 | Matching recommendation logic | 29 tests passed |
+| #36 | Matching recommendation API | 11 tests passed |
 | #36 | External recommendation repository | 5 tests passed |
 | #36 | Wardrobe ViewModel matching state | 9 tests passed |
-| [#37](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/37) | Chat feedback API and satisfaction aggregation | 13 new tests passed |
-| #37 | Chat repository feedback | 4 new tests passed |
-| #37 | Chat ViewModel feedback | 6 tests passed |
-| [#39](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/39) | Evaluation scoring, error classification and case validation | 21 tests passed |
-| [#41](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/41) | HomeViewModel | 14 new tests passed |
-| #41 | ChatViewModel | 20 new tests passed |
-| #41 | CodiBookViewModel | 4 new tests passed |
+| #37 | Chat feedback API and satisfaction aggregation | 24 tests passed |
+| #37 | Chat repository | 11 tests passed |
+| #37 | Chat ViewModel feedback | 10 tests passed |
+| #39 | Evaluation scoring, provider/model selection, error classification and case validation | 60 tests passed |
+| #41 | HomeViewModel | 14 tests passed |
+| #41 | ChatViewModel | 20 tests passed |
+| #41 | CodiBookViewModel | 4 tests passed |
 
 **Android JVM unit-test results — PR #41, commit cd2e281.** All 138 tests passed, with 0 failures and 0 skipped tests. The suite includes 20 ChatViewModel tests, 14 HomeViewModel tests and 4 CodiBookViewModel tests.
 <img width="876" height="789" alt="3" src="https://github.com/user-attachments/assets/06753908-075d-42bb-88a9-169c1daa5165" />
 
-
-The full Android JVM suites recorded 114 passing tests on PR #36, 110 on PR #37 and 138 on PR #41. Suite totals are recorded separately for each PR commit.
+The full Android JVM suites recorded 114 passing tests on PR #36, 116 on PR #37 and 138 on PR #41. Suite totals are recorded separately for each PR revision.
 
 | Area | Test method | Checked behaviours |
 |---|---|---|
-| Matching recommendation | pytest with controlled model distributions | Target-slot restrictions, attribute and pattern prediction, explanation probabilities, owned-item ranking, search keywords and model failures |
-| Matching API | Django TestCase | Authentication, saved-item ownership, invalid requests, unsupported shoes, model errors and owned-match scope |
+| Matching recommendation | pytest with controlled model distributions | Target-slot restrictions, attribute and pattern prediction, explanation probabilities, missing-attribute penalties, complete-attribute score preservation, owned-item ranking and search keywords |
+| Matching API | Django TestCase | Authentication, saved-item ownership, invalid requests, unsupported shoes, expected model failures returning 503, unexpected programming errors propagating and owned-match scope |
 | Matching Android client | MockWebServer and coroutine tests | Request/response contracts, URL validation, loading, retry, close, late responses and latest-request handling |
-| Chat satisfaction | Django TestCase | Like/dislike/cancel, outfit-row reuse, Codibook-row attachment, validation, satisfaction counting and threshold comparison |
-| Chat feedback client | MockWebServer and coroutine tests | Pending state, feedback changes, taste persistence, cancellation, duplicate taps and failure-state preservation |
+| Chat satisfaction | Django TestCase | Like/dislike/cancel, rating→save→cancel→rate flows, single-count aggregation, taste recalculation preserving other feedback, participant/period filters, minimum sample size and threshold comparison |
+| Chat feedback client | MockWebServer and coroutine tests | Pending state, persisted-rating restoration, lookup retry, session isolation, feedback changes, taste persistence, cancellation, duplicate requests and failure-state preservation |
 | HomeViewModel | JUnit, MockWebServer and kotlinx-coroutines-test | Loading, missing profile, weather fallback, retry, profile changes, next outfit, feedback, saving and action guards |
 | ChatViewModel | JUnit, MockWebServer and kotlinx-coroutines-test | Session reuse, draft limits, locks, directions, send guards, edit results, snapshots, retry, unlock-and-retry, undo/restore and saving |
 | CodiBookViewModel | JUnit, MockWebServer and kotlinx-coroutines-test | Loading, load failure, removal and failed removal |
@@ -450,7 +449,7 @@ The runner compares the structured output with each case's specified expectation
 
 Scored fields include action, included/excluded directions, changed/kept slots, requested/excluded colours, exact garment IDs and outerwear removal.
 
-Critical errors include case-specific negation and keep violations, invented garment IDs, and assigning the same slot to both keep and change. Invalid JSON or schema responses count as format errors. Infrastructure failures are retried; unresolved infrastructure errors produce an INCOMPLETE run.
+Critical errors include case-specific negation and keep violations, invented garment IDs, and assigning the same slot to both keep and change. ChatModelError carries explicit kind and code fields. Invalid JSON or schema responses are classified as format errors and count as failed cases without retry. Infrastructure failures are retried; unresolved infrastructure errors produce an INCOMPLETE run.
 
 | Metric | Predefined pass criterion |
 |---|---:|
@@ -472,7 +471,7 @@ Cases and criteria were committed before the official evaluation:
 | Item | Recorded value |
 |---|---|
 | Execution time | 2026-10-31 01:13:59 KST |
-| Provider | Gemini |
+| Provider | Gemini API, direct call |
 | Model | gemini-3.1-flash-lite |
 | Temperature | 0 |
 | Case-set version | 1 |
@@ -484,7 +483,7 @@ Cases and criteria were committed before the official evaluation:
 | Unresolved infrastructure errors | 0 |
 | Verdict | PASS |
 
-**Chat-intent evaluation — PR #39, commit d16ae21.** The run passed 33 of 34 cases (97.06%), with 0 critical errors, 0 format errors and a PASS verdict. Execution time: 2026-10-31 01:13:59 KST.
+Chat-intent evaluation — PR #39, commit d16ae21. Direct Gemini API evaluation with gemini-3.1-flash-lite passed 33 of 34 cases (97.06%), with 0 critical errors, 0 format errors and a PASS verdict. Execution time: 2026-10-31 01:13:59 KST. Production serving uses OpenRouter, with its model configured through OPENROUTER_CHAT_MODEL; internal testing uses the Gemini API directly.
 <img width="321" height="507" alt="7" src="https://github.com/user-attachments/assets/f4770978-6529-46d3-b2d9-b3b90ecee711" />
 
 
@@ -503,29 +502,51 @@ The measured pass rate describes structured request interpretation on the fixed 
 - [Runner](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/d16ae21/backend/scripts/eval_chat.py)
 - [Per-case results](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/d16ae21/backend/eval/chat/results/20261031-011359.json)
 
-Run from backend/ with the configured Gemini API key:
+Run from backend/. The service and evaluator share model_config() for provider/model selection. The runner records the resolved provider, model and temperature.
 
-```bash
-python scripts/eval_chat.py
+Inspect the configuration without making a model call:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/eval_chat.py --show-config
 ```
+
+Reproduce the recorded direct-Gemini configuration:
+
+```powershell
+$env:CHAT_PROVIDER = 'gemini'
+$env:GEMINI_TEXT_MODEL = 'gemini-3.1-flash-lite'
+.\.venv\Scripts\python.exe scripts/eval_chat.py --expected-provider gemini --expected-model gemini-3.1-flash-lite
+```
+
+For production-path evaluation, configure OpenRouter and the deployed model. The --expected-provider and --expected-model options stop execution before model calls if the resolved configuration differs.
 
 ### 3.6 Chat satisfaction metric
 
-PR #37 adds in-chat feedback collection and aggregation.
+PR #37 collects in-chat ratings separately from home and Codi Book feedback.
 
 | Item | Definition |
 |---|---|
-| Data | Current liked/disliked feedback on source=chat outfit rows |
+| Data | Latest non-null channel=chat rating per account and garment combination |
+| Scope | Explicit participant allowlist and evaluation period |
 | Metric | likes / (likes + dislikes) |
-| Excluded rows | Home recommendations and unrated/cancelled chat feedback |
-| Predefined threshold | ≥50% |
+| Excluded | Cancelled/unrated combinations, home/Codi Book ratings, accounts outside the allowlist and ratings outside the period |
+| Minimum sample | 20 valid account–garment-combination ratings |
+| PASS | At least 20 valid ratings and satisfaction ≥50% |
+| FAIL | At least 20 valid ratings and satisfaction <50% |
+| INCOMPLETE | Fewer than 20 valid ratings |
 | Collection status | User-data collection scheduled after deployment/device verification |
 
-Aggregation command:
+Saving a rated chat outfit reuses the existing outfit. Rating changes and cancellation recalculate taste from the baseline and remaining feedback records. Repeating the same rating preserves its timestamp and does not create another learning event.
 
-```bash
-python manage.py chat_satisfaction
+The minimum sample counts ratings, not distinct participants. Team/test accounts are excluded from the participant allowlist. The evaluation period and participant list are fixed before collection.
+
+Aggregation command; replace the example dates and account names with the actual evaluation scope:
+
+```powershell
+python manage.py chat_satisfaction --since "2026-11-03T00:00:00+09:00" --until "2026-11-04T00:00:00+09:00" --participants he_user01 he_user02
 ```
+
+The command reports the period, selected account count, rating counts, satisfaction rate and verdict.
 
 ## 4. Acceptance Testing
 
