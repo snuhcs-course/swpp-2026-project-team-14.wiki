@@ -12,7 +12,7 @@
 | 0.6 | 2026-10-20 | Dongkun Moon | Iteration 2: replaced the optional-account requirements with the login-required app that PR #27 produced. Added the implementation status of every US-L and US-N story in §4.4 and a new NFR-L6 (authentication required for every service feature); rewrote the acceptance criteria that described guest wardrobes, guest drafts and a guest return state, keeping the user stories themselves unchanged; narrowed US-L4 to the legacy on-device snapshot that is still importable; updated the §4.2 wardrobe paragraph, NFR-W5, NFR-N1 and the §6.4 screen table. Named the branch wherever `origin/main` and `origin/develop` differ. |
 | 0.7 | 2026-10-22 | Dongkun Moon | Removed member names from the section headings. |
 | 0.8 | 2026-10-22 | Juhyeon Choi | Updated conversational editing requirements, implementation status, screen flows and lock semantics to match PR #28 on `develop`. |
-| 0.9 | 2026-10-31 | Ki Hwan Kim | Added Iteration 3 matching-item recommendations and external shopping links (PR #36), in-chat satisfaction feedback (PR #37), and chat-intent evaluation criteria and results (PR #39). |
+| 0.9 | 2026-11-01 | Ki Hwan Kim | Added Iteration 3 matching-item recommendations and external shopping links (PR #36), in-chat satisfaction feedback (PR #37), and chat-intent evaluation criteria and results (PR #39). |
 
 ---
 
@@ -217,7 +217,7 @@ conversation while preserving garments they lock by tapping them.
 | US-O3 · Keep selected garments fixed | **implemented** | Tapping an outfit item toggles a persistent lock. A text request to keep an item applies only to the current edit and does not create a lock; the chat API supports multiple `locked_ids`. |
 | US-O4 · Manage my style preferences | **implemented** | Preferred fit, styles and favourite colours are edited in 마이프로필 (My Profile) and are applied to every recommendation; body-aware scoring runs whenever a body profile exists. A separate on/off switch for body-aware styling is not implemented: recommendations work with or without a body profile. |
 | US-O5 · Product recommendations for wardrobe gaps | **Matching-item/search-link flow implemented in PR #36** | Selecting a saved garment produces matching attributes, up to three matching owned garments, and a Musinsa search shortcut. |
-| US-O6 · Tell StyleMate what I think of an outfit | **Home feedback implemented; chat feedback added in PR #37** | Home and chat results support like/dislike feedback. Chat feedback is stored as source=chat outfit data and updates the device-held taste weights. |
+| US-O6 · Tell StyleMate what I think of an outfit | **Home feedback implemented; chat feedback added in PR #37** | Home and chat results support like/dislike feedback. Chat ratings are stored separately by account and garment combination. The server recalculates taste from recorded feedback and returns the updated weights for storage on the device. |
 | US-O7 · Keep an outfit in my 코디북 | **implemented** | Saving, browsing and removing saved outfits in the 코디북 tab. A detail view per saved outfit is not implemented. |
 
 Shoes are registered in the wardrobe but are not part of a recommended outfit in this iteration: the
@@ -321,10 +321,12 @@ towards the clothes and combinations I actually wear.*
 | O6-3 | **Given** I tap 별로예요 on the home recommendation screen, **when** the feedback is recorded, **then** the next outfit of the current set is shown. |
 | O6-4 | **Given** the request fails, **when** the feedback cannot be recorded, **then** the outfit keeps its previous mark and a message explains it; my earlier feedback is not lost. |
 | O6-5 | **Given** a revised outfit in chat, **when** I tap like or dislike, **then** the feedback is stored for my account and garment combination and the updated taste weights are saved on the device. |
-| O6-6 | **Given** an active feedback choice in chat, **when** I tap the same button again, **then** the feedback is cleared. |
+| O6-6 | Given an active feedback choice in chat, when I tap the same button again, then the feedback is cleared and taste is recalculated with that chat rating removed while preserving other recorded feedback. |
 | O6-7 | **Given** a feedback request is running, **when** I tap again, **then** the app prevents duplicate submission. |
 | O6-8 | **Given** a feedback request fails, **when** the error is shown, **then** the previous feedback and taste state are preserved. |
-| O6-9 | **Given** rated chat outfits exist, **when** satisfaction is aggregated, **then** the system calculates likes / (likes + dislikes) from source=chat outfit rows. |
+| O6-9 | Given an evaluation period and an explicit participant list, when chat satisfaction is aggregated, then the system calculates likes / (likes + dislikes) from each participant's latest in-chat rating per garment combination. Cancelled ratings, home/Codi Book ratings and ratings outside the selected scope are excluded. |
+| O6-10 | Given I previously rated a garment combination in chat, when the same combination appears on a chat result card again, then the app retrieves its saved chat rating before enabling the feedback controls. A failed lookup provides a retry action. |
+| O6-11 | Given I rate a chat outfit and then save it to the Codi Book, when saving or feedback is retried, then the outfit is reused and its chat rating is counted once. |
 
 #### US-O7 · Keep an outfit in my 코디북
 
@@ -473,7 +475,7 @@ These requirements cover preference storage and editing. Recommendation behavior
 | NFR-O9 | **Explainability** | A recommendation must state why it was chosen and how each garment fits, without judging the user's body. | Implemented: each outfit carries a 0–100 score with its five components, Korean reasons and a per-garment fit note; wording about the body is styling-only, which unit tests check. |
 | NFR-O10 | **Base recommendation cost** | Ordinary outfit recommendation must not depend on a paid language-model call. | Implemented: compatibility statistics and the 1.8 MB ONNX model run on the server's CPU. Free-text chat interpretation is a separate model call; direction buttons do not call a language model. The signed-in user's body profile is stored as account data, while chat previews are not saved as outfits. |
 | NFR-O11 | **Chat-intent interpretation quality** | Fixed-case pass rate ≥ 80%, critical errors = 0, and format errors = 0. Cases and criteria are committed before evaluation. | PR #39 evaluates 34 fixed cases: 33 passed (97.06%), with 0 critical errors and 0 format errors. |
-| NFR-O12 | **Chat recommendation satisfaction** | Likes / (likes + dislikes) ≥ 50%. | PR #37 implements feedback collection and the chat_satisfaction aggregation command with a predefined 50% threshold. |
+| NFR-O12 | **Chat recommendation satisfaction** | At least 20 valid participant–garment-combination ratings, with likes / (likes + dislikes) ≥50%. Fewer than 20 valid ratings produce INCOMPLETE. | PR #37 implements period and participant filtering, separate in-chat rating records and the chat_satisfaction aggregation command. |
 
 ---
 
@@ -576,10 +578,11 @@ or server failure.
 
 #### Chat Satisfaction
 1. Read the revised outfit and its recommendation reasons.
-2. Tap 좋아요 or 별로예요 on the result card.
-3. The app submits the feedback and updates the selected state and taste weights.
-4. Tapping the active choice again clears the feedback.
-5. A failed submission preserves the previous state and displays an error.
+2. The app retrieves the saved chat rating for the garment combination before enabling feedback controls.
+3. Tap 좋아요 or 별로예요 to save the rating and update taste.
+4. Tapping the active choice again clears the rating and recalculates taste while preserving other recorded feedback.
+5. Saving the outfit to the Codi Book reuses the existing chat outfit.
+6. A failed lookup provides a retry action. A failed submission preserves the previous feedback and taste state.
 
 #### Matching Items
 1. Select a saved garment in the wardrobe.
