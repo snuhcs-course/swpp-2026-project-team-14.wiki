@@ -201,6 +201,19 @@ judgement, so that outfit recommendations use the fit, length, sleeve and season
 | W6-4 | **Given** I have no body profile, **when** the labels are computed, **then** the fit, length and "too small" judgements are left for me to choose and the remaining labels (season, colour, category, design details) are still filled. |
 | W6-5 | **Given** the labels are being computed or the computation failed, **when** I try to save, **then** saving is blocked while it runs, and on failure I can retry or enter the labels myself and confirm them with 수동 입력 완료. |
 
+#### US-W7 · Delete an item from my wardrobe
+
+*As a user, I want to remove clothes I no longer own, so that my wardrobe and saved outfits remain up to date.*
+
+| # | Acceptance criterion |
+|---|---|
+| W7-1 | **Given** a saved garment card, **when** I tap its upper-right delete icon, **then** the app asks “해당 의상을 삭제하시겠습니까?” with 예 and 아니요, and explains that outfits containing the garment will also be deleted. |
+| W7-2 | **Given** the confirmation dialog, **when** I select 아니요 or dismiss it before deletion, **then** no delete request is sent and the garment and its outfits remain. |
+| W7-3 | **Given** I confirm with 예, **when** the server succeeds, **then** the selected garment and every outfit containing it are removed from my account, while other garments, unrelated outfits and other accounts remain unchanged. The card and count update. |
+| W7-4 | **Given** deletion is pending or fails, **then** repeated requests are blocked while pending; on failure the dialog and garment remain with an error and a retry option. |
+| W7-5 | **Given** an unauthenticated request or another account's garment ID, **when** deletion is attempted, **then** the server rejects it without deleting data. |
+| W7-6 | **Given** deletion succeeded, **when** I reopen the app, home or Codibook, **then** the deleted garment and related outfits are not restored from stale account caches. |
+
 ### 4.3 Outfit recommendation and conversational styling
 
 StyleMate builds outfit recommendations using clothing items registered in the user's wardrobe.
@@ -514,9 +527,16 @@ The wireframe shows garment capture, review, analysis and saving. Red branches s
 
 ![Wardrobe screen flow and failure handling](images/wardrobe-wireframe.png)
 
+**Deleting a garment**
+
+| Wardrobe card | Confirmation | After deletion |
+|---|---|---|
+| <img src="images/wardrobe-delete-list.png" width="220"> | <img src="images/wardrobe-delete-confirmation.png" width="220"> | <img src="images/wardrobe-delete-result.png" width="220"> |
+
+
 | Screen | What it does | Allowed inputs | Not allowed / failure handling | What happens on click |
 |---|---|---|---|---|
-| **1 Wardrobe** | Shows saved items, count and category filters. | Filter, photo card, 촬영하기; retry after a load error. | Camera permission denial does not block browsing. Loading failures show 다시 불러오기. | Card → action popup. 옷 정보 수정하기 → garment editor. 이 옷과 어울리는 옷 무신사에서 보기 → matching recommendation popup. 촬영하기 → permission check and capture. |
+| **1 Wardrobe** | Shows saved items, count and category filters. | Filter, photo card, registration and upper-right delete icon; retry after a load error. | Camera permission denial does not block browsing. Loading failures show 다시 불러오기. Deletion requires confirmation; failure preserves the garment and allows retry. | Card → action popup. 옷 정보 수정하기 → garment editor. 이 옷과 어울리는 옷 무신사에서 보기 → matching recommendation popup. Delete icon → 예 / 아니요 → remove the garment and its related outfits after success. Registration → permission check and capture. |
 | **2 Capture** | Shows the live camera and available points. | Garment type and 촬영. | Capture requires usable AR tracking. Unsupported AR or missing permission prevents capture. | 촬영 → frozen measurement review. |
 | **3 Measurement review** | Shows points and calculated lengths on the frozen image. | Measurement selection, manual endpoints, 재촬영, 확인. | 확인 is disabled without a completed measurement, during detection, or with an unfinished point pair. | 확인 → photo confirmation. 재촬영 → live camera. |
 | **4 Photo confirmation** | Shows the photo and measurement summary. | 다시 촬영 and 분석하기. | While analyzing, duplicate analysis is disabled. Failure keeps the photo and shows a retry or retake message. | 분석하기 → progress, then editor on success. |

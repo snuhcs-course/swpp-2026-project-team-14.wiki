@@ -420,6 +420,23 @@ transitive version failed before tests started on API 37.
 
 **Changes to previously submitted targets, if any:** None. These are the first coverage targets of the project.
 
+#### Wardrobe deletion validation (2026-11-03)
+
+The change adds confirmed deletion from the upper-right corner of a wardrobe card. Confirming removes the owner garment and every outfit referencing it in one transaction. Other garments, unrelated outfits and other accounts are preserved.
+
+| Layer | Evidence | Result |
+|---|---|---|
+| Backend deletion API | `backend/apps/wardrobe/test_delete.py`: owner success, list/detail/image removal, all linked outfits, unrelated records, authentication, foreign IDs, repeated deletion, generation cascade and transaction rollback | 7 new tests passed |
+| Android repository / ViewModel / cache | `WardrobeDeleteTest.kt`: success, error/retry, overlapping mutations, already-deleted response and 401; account caches are checked after the request | 5 new JVM tests passed |
+| Home / Codibook state | `HomeViewModelTest.garmentDeletionInvalidatesOldRecommendationsOnlyOncePerRevision`; `CodiBookViewModelTest.garmentDeletionClearsOldOutfitsEvenIfTheFollowingReloadFails` | 2 new JVM regressions passed |
+| Device UI | `WardrobeScreenTest` plus `WardrobeDeletePreviewTest`: existing browsing/capture, icon vs card action, confirmation, cancellation, count/empty state, disabled controls, failure/retry and flow screenshots | 9 tests passed on Samsung SM-G977N / Android 12 |
+| Regression | Django users/wardrobe/outfits, Python suite, Android JVM suite, debug app/test APK build and lint | 204 Django tests; 230 pytest passed / 1 skipped; 175 JVM tests; builds and lint passed |
+| Database compatibility | `manage.py makemigrations --check --dry-run --settings=config.test_settings` | No migration changes |
+
+Reproduction uses the existing commands with `config.test_settings`; the device selection is `-Pandroid.testInstrumentationRunnerArguments.class=com.swpp.stylemate.wardrobe.WardrobeScreenTest,com.swpp.stylemate.wardrobe.WardrobeDeletePreviewTest`. Android unit tests use MockWebServer; device screenshots use sample screen records; database checks use isolated SQLite. No school account data was deleted by these checks. The skipped Python smoke test needs a local pose-model file. Production MySQL concurrency and deployed-server deletion were not exercised by these local checks.
+
+Implementation: [PR #53 — Add Confirmed Wardrobe Deletion](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/53), commit [`bfdcdda`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bfdcddae4d604f671ea082e28eaad4acd67a6484), based on `develop` at `e8b5dad8bc05e81d28f1e2a1cf158366ba084657`.
+
 ## 3. AI Module Testing
 
 ### 3.1 Evaluation target and fixed cases

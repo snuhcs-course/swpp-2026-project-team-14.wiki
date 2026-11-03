@@ -405,6 +405,7 @@ All routes are under `/api/wardrobe/`.
 | `GET items/` | Owner Bearer token; optional `after` cursor | Owner's saved items, newest first, with `next` pagination (§4.5) |
 | `GET items/{id}/` | Owner Bearer token; garment UUID | Current garment record, including a draft when its ID is known |
 | `PUT items/{id}/` | Owner Bearer token; JSON: `attributes`, `dimensions`, `notes`; ≤16 KiB | Replaces the editable values and marks the same record as saved |
+| `DELETE items/{id}/` | Owner Bearer token; garment UUID | Deletes the owned garment and all of its linked outfits in one transaction; `200 {"deleted_id": "UUID"}` |
 | `GET items/{id}/image/` | Owner Bearer token; saved garment UUID | Stored JPEG |
 
 Image requests use raw image bytes, not multipart forms. Invalid input, rejected photos, busy services, missing configuration and timeouts produce error responses that the app maps to messages.
@@ -412,6 +413,14 @@ Image requests use raw image bytes, not multipart forms. Invalid input, rejected
 Every route requires a valid Bearer token (PR #27). `analyze/`, item reads/updates and stored-photo reads additionally need an owner-scoped database record. Missing, expired or revoked credentials return `401`; a foreign item ID returns `404`.
 
 `requestAnalysis` in the app now always calls `analyze/`. The wardrobe is read and written only through the account API, and `LocalUserStore` holds a cache of it (§4.5).
+
+#### Confirmed garment deletion
+
+Each wardrobe card exposes an upper-right delete icon. The dialog uses 예 / 아니요 and states that outfits containing the garment will also be deleted. Cancelling sends no request. The ViewModel exposes pending/error/success state, blocks overlapping refresh/save/delete requests, and removes the card only after server acknowledgement.
+
+`DELETE items/{id}/` authenticates the owner and takes the same user-row lock used by outfit creation/imports. A database transaction deletes all owner outfits referencing the garment and then the garment, including its dependent rows. Failure rolls the transaction back. Unknown or foreign IDs return `404 GARMENT_NOT_FOUND`; missing credentials follow the existing `401` flow. Existing GET/PUT contracts are unchanged, and no schema migration or seed-data reset is required.
+
+After success, the repository removes the garment and linked outfits from the account cache. A retry receiving `GARMENT_NOT_FOUND` clears stale local data as an already-completed deletion. Other failures preserve local data. A deletion revision invalidates the home recommendations; Codibook also clears its old state before its entry reload so a failed reload cannot redisplay deleted outfits. Stored-image file cleanup remains governed by the existing storage policy; this endpoint removes database records.
 
 ### 3.2 Key data structures
 
@@ -620,7 +629,7 @@ HRNet is used without additional training or fine-tuning. It predicts landmark l
 | **Bundle the model reproducibly** | The Docker build downloads pinned source and weights, verifies checksums, exports ONNX and includes the model, manifest and license in the final image. PyTorch is used only during the build. |
 | **Keep secrets on the backend** | Gemini and MySQL credentials come from backend environment configuration. They are not embedded in the Android app. |
 
-Abandoned drafts are not automatically expired or deleted. User ownership is enforced for every garment record and stored photo. Manual imports of the legacy device snapshot use version checks to detect changes after review (§4.6); ordinary garment edits do not provide general version-based conflict resolution, and garment deletion remains outside this feature. Server photo storage must persist independently of disposable application containers.
+Abandoned drafts are not automatically expired or deleted. User ownership is enforced for every garment record and stored photo. Manual imports of the legacy device snapshot use version checks to detect changes after review (§4.6); ordinary garment edits do not provide general version-based conflict resolution. Confirmed garment deletion is described in §3.1. Server photo storage must persist independently of disposable application containers.
 
 ---
 
@@ -986,7 +995,7 @@ Recommendation errors are returned as `{"error", "hint"}` with a Korean hint: `4
 | **Recommended outfits are stored, not only returned** | Feedback and saving address an outfit by id. `saved=false` rows are the recommendation history; only `saved=true` rows appear in the 코디북. |
 | **`score`, `components`, `reasons` and `context` are stored with the outfit** | The explanation shown in the app ("이 코디를 고른 이유") and the weather/preferences the outfit was made for stay attached to it, so a saved outfit still explains itself later even though the weather has changed. |
 | **Slots are the wardrobe category codes** | `outerwear`, `top`, `bottom` are the same codes the wardrobe uses, so no mapping table is needed between the two apps. The engine's internal Korean slots (아우터·상의·하의·원피스) are translated at the API boundary. |
-| **Deleting a garment deletes its outfit items** (`on_delete=CASCADE`) | An outfit must never show a garment the user no longer owns. Changing a saved garment's category is refused with `409 GARMENT_CATEGORY_IN_USE` while it is part of an outfit, because the slot would no longer match. |
+| **Delete complete outfits containing a removed garment** | The owner-scoped garment DELETE endpoint removes each referencing outfit in the same transaction before deleting the garment; the foreign-key cascade removes dependent outfit items. An outfit must never show a garment the user no longer owns. Changing a saved garment's category is refused with `409 GARMENT_CATEGORY_IN_USE` while it is part of an outfit, because the slot would no longer match. |
 
 **Why shoes are not outfit members.** `shoes` is a wardrobe category and can be registered and browsed,
 but `OutfitItem.Slot` has no shoe slot and the engine's slots stop at outerwear/top/bottom. The
@@ -1142,7 +1151,7 @@ body numbers but no photos.
 | **Weather is a separate endpoint** | `GET /api/weather/` is cached for 10 minutes and its result is passed back into the recommendation request, so a weather outage degrades to a plain temperature instead of blocking recommendations. |
 | **Feedback history supports reproducible taste recalculation** | The backend stores a per-account baseline and feedback attribute snapshots. Chat rating changes replace the corresponding contribution, and cancellation removes it before replaying the remaining records with the existing taste algorithm. The updated taste document is returned to the app and persisted in TasteStore. |
 
-Garment deletion, shoe recommendation and occasion-aware scoring (`occasion` is recorded only) are
+Shoe recommendation and occasion-aware scoring (`occasion` is recorded only) are
 outside this recommendation iteration. Conversational editing is described separately in §5.7.
 
 ### 5.7 Conversational outfit editing
