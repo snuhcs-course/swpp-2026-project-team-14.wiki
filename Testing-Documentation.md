@@ -658,7 +658,7 @@ After HE, the whole user flow was walked through again with the Iteration 3 demo
 | Step | What happens now | Why it is a problem | Improvement |
 |---|---|---|---|
 | Onboarding → 홈 | Body analysis can be skipped in onboarding, but 홈 then shows only "체형 정보가 필요해요"; recommendations and chat need a body profile | A user who skips reaches a dead end on the main tab, and US-O4 says recommendations work without a body profile | Recommend without a body profile (body/fit score left neutral) and suggest body analysis as an upgrade |
-| Onboarding → 홈 | A new account has an empty wardrobe, so 홈 asks for more garments ("옷을 조금 더 등록해 주세요") | The first recommendation needs several garments, and AR registration takes about a minute per garment | Offer worn-photo registration in the onboarding wardrobe step (up to three garments per photo), and say how many more garments 홈 needs |
+| Onboarding → 홈 | A new account has an empty wardrobe, so 홈 asks for more garments ("옷을 조금 더 등록해 주세요") | The first recommendation needs several garments, and AR registration takes several steps per garment | Offer worn-photo registration in the onboarding wardrobe step (up to three garments per photo), and say how many more garments 홈 needs |
 | 홈 | Each outfit shows a single score ("어울림 75점") with the reasons below | The score is hard to read and does not say what lowered it (TA feedback) | Show up to three strengths and three weaknesses, each with the reason points were taken off |
 | 홈 | A refresh icon at the top and a refresh button at the bottom | Two controls for one action (HE) | Keep one refresh control |
 | 홈 | Weather is always for Seoul | Users elsewhere get the wrong temperature band | Use the device location, with Seoul as the fallback |
