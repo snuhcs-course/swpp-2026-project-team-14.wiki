@@ -216,7 +216,7 @@
 
 - [ ] Hyeon U Jeong (Group 1): try-on view and backend API, recommendation model evaluation, API latency, Auth/GuestImport ViewModel tests
 - [ ] Juhyeon Choi (Group 2): gallery-photo registration, garment and body analysis evaluation, Wardrobe/GarmentAnalysis ViewModel tests
-- [ ] Kihwan Kim (Group 3): recommendation reasons, chat rating, product recommendation, chat evaluation, Chat/Home ViewModel tests, HE APK by Tue 11/03 23:59, share the wiki-to-PDF tool
+- [x] Kihwan Kim (Group 3): recommendation reasons, chat rating, product recommendation, chat evaluation, Chat/Home ViewModel tests, HE APK by Tue 11/03 23:59, share the wiki-to-PDF tool
 - [ ] Dongkun Moon (PM): help Group 1 with testing, update the wiki after HE
 - [ ] All: merge the HE screens into `develop` by 11/03
 
