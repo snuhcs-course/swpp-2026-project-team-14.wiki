@@ -437,6 +437,27 @@ Reproduction uses the existing commands with `config.test_settings`; the device 
 
 Implementation: [PR #53 — Add Confirmed Wardrobe Deletion](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/53), commit [`bfdcdda`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bfdcddae4d604f671ea082e28eaad4acd67a6484), based on `develop` at `e8b5dad8bc05e81d28f1e2a1cf158366ba084657`.
 
+#### Garment photo cleanup validation (2026-11-05)
+
+The follow-up fixes files left behind by garment deletion. The database change stays atomic; physical cleanup runs after commit and checks remaining references across all accounts. The results below are a separate run from the 2026-11-03 deletion checks above.
+
+| Check | Evidence | Result |
+|---|---|---|
+| Commit and rollback | `DeleteGarmentMediaTests` checks callback timing and outer rollback; `DeleteGarmentCommitTests` calls the API through a real SQLite commit without manually executing callbacks | Files remain before commit and on rollback; unused files are removed after commit |
+| Generated and source photos | The deletion suite checks original, segmented and generated outputs, duplicate names, the last source-photo reference and unrelated files | Each unused name is deleted once; an unused source row and file are removed with the last related garment |
+| Shared references | Another account's garment, an unsaved draft, every generation image field, source-photo references and a reference added before commit | Shared files remain, including legacy HE demo images |
+| Failures and access checks | Missing files, storage exceptions, continued cleanup, unauthenticated requests, foreign IDs and unknown IDs | Missing files are harmless; storage errors are logged while the committed DELETE succeeds; rejected requests schedule no cleanup |
+| Backend regression | `python manage.py test apps.users apps.wardrobe apps.outfits --settings=config.test_settings --noinput` | 219 tests passed, including 14 new media-cleanup tests; the deletion file now contains 21 tests |
+| Python regression | `python -m pytest -q` | 231 passed, 1 skipped because the local pose-model file was absent |
+| New cleanup module coverage | coverage.py statement and branch report for `apps/wardrobe/media.py` | 100% statements and branches for this module; this is not an updated whole-wardrobe coverage figure |
+| Compatibility and documentation | Migration drift check, Django system check, Python compilation, whitespace check and local document links | No migration changes or system issues; the other checks passed |
+
+The deletion suite can be reproduced from `backend/` with `python manage.py test apps.wardrobe.test_delete --settings=config.test_settings --noinput`. Its file tests use temporary storage and isolated SQLite, not existing account photos. Android and the API contract did not change, so this follow-up does not require a new APK. Production MySQL concurrency and deletion on the school server were not exercised.
+
+Both Backend CI jobs (`test` and `image`) passed for [PR #62](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/62), [PR #63](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/63) and the merged main commit. The main [CI run](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/41988429818) verified model loading and health checks inside the container. The [deployment workflow](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/41988429808) built and pushed the image and updated its deployment tag; it does not establish that the school endpoint has synced or is healthy.
+
+Implementation: [`7cd6bf9`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/7cd6bf9ec1a8ccba5937c192c404a50865167e16), merged into main as [`4c7199b`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/4c7199b8aa605dfa73ad86e208ad17bf1e536510). Existing orphan files and automatic retry or recovery of failed cleanup are outside this fix.
+
 ## 3. AI Module Testing
 
 ### 3.1 Evaluation target and fixed cases

@@ -217,6 +217,8 @@ judgement, so that outfit recommendations use the fit, length, sleeve and season
 | W7-4 | **Given** deletion is pending or fails, **then** repeated requests are blocked while pending; on failure the dialog and garment remain with an error and a retry option. |
 | W7-5 | **Given** an unauthenticated request or another account's garment ID, **when** deletion is attempted, **then** the server rejects it without deleting data. |
 | W7-6 | **Given** deletion succeeded, **when** I reopen the app, home or Codibook, **then** the deleted garment and related outfits are not restored from stale account caches. |
+| W7-7 | **Given** a deleted garment's photos are no longer used by any garment or registration draft, **when** deletion succeeds and file storage is available, **then** its unused original, separated and generated photos are removed from storage. |
+| W7-8 | **Given** a photo is still used by another garment, draft or account, **when** I delete my garment, **then** the remaining items keep their photos. A rolled-back deletion also keeps the original records and files. |
 
 ### 4.3 Outfit recommendation and conversational styling
 

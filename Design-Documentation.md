@@ -423,7 +423,19 @@ Each wardrobe card exposes an upper-right delete icon. The dialog uses 예 / 아
 
 `DELETE items/{id}/` authenticates the owner and takes the same user-row lock used by outfit creation/imports. A database transaction deletes all owner outfits referencing the garment and then the garment, including its dependent rows. Failure rolls the transaction back. Unknown or foreign IDs return `404 GARMENT_NOT_FOUND`; missing credentials follow the existing `401` flow. Existing GET/PUT contracts are unchanged, and no schema migration or seed-data reset is required.
 
-After success, the repository removes the garment and linked outfits from the account cache. A retry receiving `GARMENT_NOT_FOUND` clears stale local data as an already-completed deletion. Other failures preserve local data. A deletion revision invalidates the home recommendations; Codibook also clears its old state before its entry reload so a failed reload cannot redisplay deleted outfits. Stored-image file cleanup remains governed by the existing storage policy; this endpoint removes database records.
+After success, the repository removes the garment and linked outfits from the account cache. A retry receiving `GARMENT_NOT_FOUND` clears stale local data as an already-completed deletion. Other failures preserve local data. A deletion revision invalidates the home recommendations; Codibook also clears its old state before its entry reload so a failed reload cannot redisplay deleted outfits.
+
+#### Photo cleanup after deletion
+
+`backend/apps/wardrobe/media.py` handles the physical files. Storage cannot roll back with the database, so deleting a file before commit could leave a restored garment without its photo. The existing DELETE transaction therefore uses this order:
+
+1. Collect `Garment.image` and the related `WornGeneration.original`, `segmented` and `candidate` names before their rows are removed.
+2. Delete the garment and dependent generation. Remove its `WornPhoto` source record only when no other generation still uses it; saved garments and unsaved drafts both count. Include the removed source image in the cleanup set.
+3. Register a `transaction.on_commit` callback. After commit, check every account's `Garment.image`, `WornPhoto.image` and all three generation image fields again. Delete each collected name once, and only if no reference remains. This also protects shared photos left from the HE demo wardrobe.
+
+Rollback discards the callback and preserves the files. A missing file is harmless; other cleanup failures are logged and do not turn an already-committed deletion into a failed API response. Processing continues for the remaining files. Cleanup is best effort: there is no automatic retry queue, recovery after a process stops between commit and cleanup, or sweep of files orphaned before this fix.
+
+The DELETE response, Android flow, database schema and deployment settings are unchanged; no migration or replacement APK is required. Implementation: [PR #62](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/62), promoted to main through [PR #63](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/63).
 
 ### 3.2 Key data structures
 
