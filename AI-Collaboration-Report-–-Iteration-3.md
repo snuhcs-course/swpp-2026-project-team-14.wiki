@@ -5,6 +5,7 @@
 | Version | Date | Author | Changes |
 |---|---|---|---|
 | 0.1 | 2026-11-01 | Ki Hwan Kim | Documented AI-assisted matching recommendations, chat satisfaction feedback, chat-intent evaluation and ViewModel tests, including prompt revisions, corrections and local verification evidence. |
+| 0.2 | 2026-11-05 | Dongkun Moon | Added the PM, HE preparation and deployment section (PR #47, #51, #58, #60): where AI was used, prompts, results, errors, prompt revisions and decisions. |
 
 
 ---
@@ -80,3 +81,72 @@ Representative prompts, as recorded in the [[Iteration 3 – Prompt Log]]:
 - Define evaluation cases and thresholds before running the model.
 
 ---
+
+## PM, HE preparation and deployment (PR #47, #51, #58, #60) — Dongkun Moon
+
+| | |
+|---|---|
+| **Scope** | Iteration 3 plan and schedule; HE dummy wardrobe and device check; recommendation variety; production diagnosis; UAT plan, HE summary and demo README |
+| **Tool / model** | Claude Code (Anthropic), with access to the repository, the terminal and the connected Galaxy S22 over adb |
+| **Period** | 2026-10-28 ~ 2026-11-05 |
+| **Merged work** | [PR #47](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/47), [PR #51](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/51), [PR #58](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/58), [PR #60](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/60), released through #55, #59 and #61 |
+
+### a) Where AI was used
+
+| Area | Files | Evidence |
+|---|---|---|
+| HE dummy wardrobe, given once per account and removed after HE | `apps/wardrobe/dummy_wardrobe.py`, `infra/apps/config.yaml` | PR #51 (9d23a00), PR #60 (c085b63) |
+| CI race, debug launcher icon, committed coverage files, dislike moving to the next outfit | `frontend/`, `backend/` | PR #47 (1e91831), dd9f4a3 |
+| Different outfits on each refresh | `recommendation/search.py`, `apps/outfits/views.py` and two tests | PR #58 (2cf56cd) |
+| Diagnosing chat and garment-analysis failures on the school server | A diagnostic script that prints only the key's length and hash prefix and the HTTP status of two OpenRouter calls | Server key was missing; after the fix both calls returned 200 |
+| HE run-through on the phone, UAT plan, HE summary, demo README | Wiki Testing Documentation §4 and §6; `iteration-3-demo` README | Wiki commit d9b4f4b; 5d29d58 |
+
+**Deliberately not done by AI**
+- Choosing the dummy images: K-Fashion photos were ruled out because of the AI Hub licence, so we used our own AI-generated set.
+- Server access: I ran every SSH and kubectl command myself. The AI never received or stored the private keys or the API key.
+- Choosing the five UAT stories and the 80 % pass threshold.
+
+### b) Prompt history
+
+| Date | Stage | Prompt |
+|---|---|---|
+| 11-03 | HE prep | "전신 사진 분석할 때에도 더미 파일이 이미 있어야 하지 않아? 모든 로그인 계정에 이 더미 파일도 있다는 것 확실해?" |
+| 11-04 | Variety | "기기당 랜덤성이 조금은 있는 거지?" → "랜덤성 추가" |
+| 11-04 | Diagnosis | "왜 이렇게 대화로 수정하기에서 뭐만 하면 요청을 해석하지 못 해서 다시 시도하라고 해? … openrouter 키로 연결된 것 맞지?" |
+| 11-05 | Docs | "Tell me what's left over and what my part is left. Proceed what I should do for my part" |
+
+### c) What AI did well
+
+| Case | Evidence | Effect |
+|---|---|---|
+| Reproduced the production chat and vision errors locally with the same code and model | 36/36 local chat requests and the worn-photo call succeeded | Showed the code was fine and the server key was the cause, before anyone changed code |
+| Measured the variety change before merging | 40 simulated requests: 9 different first outfits, mean score −0.18 / 100 | The change was merged with evidence that quality barely dropped |
+
+### d) Hallucinations and errors
+
+| What the AI asserted | Why it was wrong | How it was caught | Cost |
+|---|---|---|---|
+| A new random seed per request would vary the outfits | With 15 garments per slot the exploration pool is empty, so the seed changed nothing | The simulation showed the same first outfit every time | One more change (random pick order) |
+| Its new test was placed correctly | It was inserted inside an existing test, splitting it | Reading the diff before committing | Moved the asserts back |
+| A phone screenshot saved to `/sdcard` was harmless | It appeared in the gallery and the photo picker selected it during the HE test | The screenshot showed our own capture selected | Unselected it; later screenshots used `/data/local/tmp` |
+
+### e) Prompt revisions
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** | "그냥 너가 좀 해줘 제발" (asking the AI to log in to the server with the team keys) | The AI declined to handle the private keys and passwords |
+| **After** | "지금 기환이랑 할 테니까, 뭘 돌려야 하는지 다시 알려줘" | A script I ran myself: it checked the key file, ran the diagnosis inside the pod and changed the secret only after I typed Y |
+
+**Why it did not work:** the first prompt asked the AI to act with credentials it should not hold. Asking for the commands kept the keys with us and still fixed the server.
+
+### f) Manual fixes and why
+
+| What I did by hand | Why |
+|---|---|
+| Put the OpenRouter key into the server secret and restarted the backend | Secrets and server access stay with the team |
+| Tested the HE APK on the phone as an evaluator would | To see what evaluators see, beyond the unit tests |
+
+### Takeaways for Iteration 4
+- List the server secrets in the deployment document, so that a missing key is found before a demo.
+- Check that a fix actually changes the behaviour with a quick simulation or test before merging it.
+
