@@ -2,7 +2,6 @@
 
 Selected prompt log for the [[AI Collaboration Report – Iteration 3]] (2026-10-27 ~ 2026-11-05). Dates and times are KST.
 
-- Korean prompts are edited summaries of actual messages: spelling, informal wording and long attachments are normalized or shortened while preserving the technical intent. They are not verbatim transcripts.
 - Outcomes are retrospective summaries. A cited commit can include corrections made in subsequent turns.
 - Omitted: one-word confirmations, routine commit/push commands, account/credential values, personal file paths and general concept questions.
 

@@ -16,6 +16,7 @@
 | 0.9 | 2026-11-01 | Ki Hwan Kim | Added the matching-item/search-link architecture and API (PR #36), chat feedback persistence and satisfaction aggregation (PR #37), and evaluation/test tooling for chat interpretation and ViewModels (PR #39, #41). |
 | 1.0 | 2026-11-05 | Dongkun Moon | Iteration 3: described the random pick order that makes each 홈 refresh return different outfits (PR #58) in §5 step 5, and why the exploration pool alone did not vary results for small wardrobes. |
 | 1.1 | 2026-11-05 | Ki Hwan Kim | Fixed a typo in §1.7, formatted the chat-feedback API paths, and listed the error responses of the matching (PR #36) and chat-feedback (PR #37) APIs. |
+| 1.2 | 2026-11-05 | Dongkun Moon | Added the 어울림 점수 formula and its components to §5.4, the finding that the colour (H) and taste (T) components barely vary, and the planned Iteration 4 transform that spreads them. |
 
 ---
 
@@ -1096,6 +1097,34 @@ local demo pages.
 With a six-garment wardrobe one request takes about 10 ms of engine time on a laptop CPU
 (onnxruntime, models loaded once per process via `lru_cache`). End-to-end latency on the course server
 has not been benchmarked.
+
+**The 어울림 점수 shown on 홈.** The score shown with each outfit is the combination score of step 3 on a 0–100 scale:
+
+어울림 점수 = round(100 × clip₀,₁(0.30 C + 0.25 B + 0.15 H + 0.15 S + 0.15 T − P))
+
+| Symbol | Component | How it is computed |
+|---|---|---|
+| C | Compatibility | Mean of the K-Fashion PMI score and the masked transformer score (§5.5) |
+| B | Body and fit | Per garment 0.6 × preferred-fit match + 0.4 × body-shape rules, averaged over the outfit |
+| H | Colour harmony | 0.65 × colour rules + 0.35 × colour-pair PMI (step 4) |
+| S | Season | Distance between the outfit's total warmth and the warmth the current temperature needs |
+| T | Taste | Per garment 0.65 × feedback-based taste + 0.35 × preferred-style match, averaged over the outfit |
+| P | Penalties | Outfits already shown, garments included only by relaxing the weather band, materials unsuitable for rain or snow, and similar |
+
+**Finding: H and T hardly vary.** In the HE wardrobe, C and S spread widely across outfits, but H stays at about 70–75 and T at about 50–67.5. Because these two components barely change, they add almost the same amount to every outfit, so they do little to rank outfits and make the scores of different outfits look alike.
+
+**Planned change (Iteration 4): spread H and T before they are added.** A proposed transform is
+
+g(x) = 100 · x² / (x² + (100 − x)²)
+
+It keeps 0, 50 and 100 fixed and is steepest at 50, where it doubles differences. Applied directly, it barely helps H, whose values lie far from 50:
+
+| Component | Observed range | g(x) applied directly | g(x − median + 50) |
+|---|---|---|---|
+| H | 70–75 (spread 5) | 84.5–90.0 (spread 5.5, ×1.10) | 45–55 (spread 10, ×2.00) |
+| T | 50–67.5 (spread 17.5) | 50.0–81.2 (spread 31.2, ×1.78) | 33–67 (spread 34, ×1.94) |
+
+Applied directly, g also raises the mean of H by about 15 points and of T by about 8, which would lift every 어울림 점수 by about 3.5 points without changing the ranking. Centring each component on its median before applying g (the last column) avoids both problems. The median is taken from the scores of the candidate outfits in the same request. Before it replaces the current scores, the change is checked with the recommendation tests and by comparing the outfits picked before and after on the same wardrobes. It is related to the TA's 11/04 feedback that a single score is hard to read: the spread components are also the ones the planned strengths-and-weaknesses explanation will quote.
 
 ### 5.5 Models and why these models
 
