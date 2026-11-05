@@ -131,3 +131,27 @@ Selected prompts from the fitting collaboration, grouped by topic across late Oc
 | V17 | Full-flow testing | “Add tests throughout the try-on process and measure coverage.” | Added backend, HTTP/storage, worker and UI tests; reported fitting-only C0/C1 separately from model quality. |
 
 The outcomes summarize the delivered feature and its investigation; an early prompt does not imply that its initial model, latency target or UI was retained. The original K-Fashion recommender-evaluation request is a separate evaluation scope, not a measured result of these fitting experiments.
+
+---
+
+## Juhyeon Choi — Codex (OpenAI, GPT-6.1), garment vision analysis (PR #49)
+
+Selected messages from the actual conversation history. Korean wording is lightly edited or shortened without changing the request. Times are KST; outcomes summarize the subsequent work. G01–G02 cover the earlier PR #46 experiment; J01–J06 cover PR #49.
+
+### Image-output refinement during PR #46 (11-02)
+
+| ID | Date · KST | Prompt | Outcome |
+|---|---|---|---|
+| G01 | 11-02 13:59 | 전체 화면·API를 구현하기 전에 Gemini 이미지 편집으로 착용 사진 속 옷을 펼친 이미지처럼 만들 수 있는지 작은 실험을 해 주세요. 기존 옷 분석 모델과 이미지 편집 모델을 혼동하지 말고, 원본에서 확인 가능한 특징이 보존됐는지도 비교해 주세요. | Set up the image-generation experiment and the original-feature comparison criteria. |
+| G02 | 11-02 15:22 | 현재 결과는 착용한 옷의 보이는 픽셀만 분리한 이미지이고, 원하는 최종 옷장 이미지는 그 옷 한 벌을 벗어서 평평하게 펼쳐 촬영한 듯한 이미지입니다. 분할은 이미지 재생성의 입력 단계로 사용해 주세요. 원본·분할·재생성 이미지를 나란히 보여주고, 원본에서 가려진 부분은 추정한 결과로 구분해 주세요. | Clarified the role of segmentation, the expected flat-lay output and the visual review method for the following experiment. |
+
+### PR #49 · OpenRouter analysis and validation (11-03)
+
+| ID | Date · KST | Prompt | Outcome |
+|---|---|---|---|
+| J01 | 11-03 18:33 | 옷 사진 분석이랑 착용 사진 옷 찾기는 OpenRouter가 아니라 서버 Gemini 키를 쓰는데 괜찮겠죠? 무료 키라 여러 명이 동시에 등록할 때 사용량 제한에 걸릴 것 같아서요. | Raised the quota concern in the existing analysis paths. |
+| J02 | 11-03 18:33 | 그래서 OpenRouter 쓰려고! 그 부분도. | Implemented the provider change in [PR #49](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/49). |
+| J03 | 11-03 19:17 | 그 PR은 이미 머지했으니 새로 만들어야 해. | Opened the follow-up separately from PR #46; the request was repeated at 19:23. |
+| J04 | 11-03 19:26 | 지금 그러면 Gemini 안 쓰는 거 맞나? | Clarified the difference between the API provider and the Gemini model used through it. |
+| J05 | 11-03 19:37 | [테스트 사진] 이거 에뮬레이터 갤러리에 넣어줘. | Made the supplied photo selectable in the app. |
+| J06 | 11-03 19:39 | “분석 결과를 읽지 못했어요. 잠시 후 사진을 다시…”라는 오류가 나오잖아. | Found and corrected the validation that rejected a distinct skirt and trousers; added a regression case. |
