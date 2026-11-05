@@ -751,6 +751,74 @@ Direct API measurements include upload, provider processing and image receipt, w
 
 The feature's acceptance checks cover the implemented flow and manually reviewed local previews. A controlled visual-quality study, physical-fit accuracy, 50-user production load, provider-side immediate deletion, and live school-server end-to-end generation are not established by these results. K-Fashion FITB and chat-intent evaluations retain their separate cases and criteria.
 
+### 3.8 Body analysis
+
+**Evaluation target.** `body_analysis` turns a front and a side photo plus the height into 14 garment measurements (MediaPipe pose landmarker heavy, a clothing detector and a ridge correction model, as deployed).
+
+**Fixed set and ground truth.** Real photos with tape measurements are not available yet, so the module is evaluated on a synthetic benchmark: 8 fixed 3D bodies (4 female, 4 male, from slim to heavy and short to tall) rendered from the front and the side in underwear, tight and loose clothing. The true values are measured on each body's 3D mesh (`docs/body-analysis/04-synthetic-benchmark.md` §3). This gives 112 measurements per clothing condition. The correction model was trained on 240 other, randomly sampled bodies and is also checked on 48 held-out random bodies.
+
+**Scoring and criteria.** Per measurement, accuracy = 100 − |estimate − truth| / truth × 100, and the error in cm. The benchmark plan (`docs/body-analysis/03-benchmark-plan.md`, committed on 2026-09-24 before the results of 10-03) expects a measurement error of 3–6 cm on real photos and sets its pass targets (ratio error ≤ 0.08, silhouette κ ≥ 0.6, invalid photos rejected ≥ 90 %) for the real-photo set. On the synthetic set the result is reported against the 3 cm end of that range, and loose clothing must be flagged rather than measured silently.
+
+**Results** (run `backend/scripts/accuracy_report.py`, 2026-10-03, 56 s):
+
+| Clothing | Mean accuracy | Lowest single value | Mean error (cm) | Measurements | Detected clothing |
+|---|---|---|---|---|---|
+| Underwear | **98.7 %** | 94.5 % | 0.55 | 112 | fitted (8/8) |
+| Tight | **98.8 %** | 95.1 % | 0.53 | 112 | fitted (8/8) |
+| Loose | 81.5 % | 21.2 % | 9.84 | 97 | top and bottom flagged (8/8) |
+
+On the 48 held-out bodies the correction model lowers the error of every measurement by 40–90 % compared with geometry alone (for example waist 3.64 → 0.81 cm in underwear). The largest remaining errors are the neck and wrist circumferences (mean 97.3 % and 97.7 %).
+
+**Findings.**
+- In underwear and tight clothing every mean error is below 1 cm, well inside the 3 cm bound.
+- Loose clothing inflates circumferences (waist 24.5 cm, chest 19.4 cm). The detector flagged it on all 8 bodies, so the app warns the user and lowers its confidence instead of showing those values as accurate.
+- The result is optimistic: bodies, renders and the correction's training data come from the same 3D model, and the photos are perfectly framed. Validation on real photos with tape measurements (the plan's T1–T4 sets) is planned for Iteration 4.
+
+**Evidence and reproduction.** [Benchmark plan](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/cd3fbac/docs/body-analysis/03-benchmark-plan.md) · [synthetic benchmark](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/develop/docs/body-analysis/04-synthetic-benchmark.md) · [learned correction](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/develop/docs/body-analysis/05-learned-correction.md) · [accuracy report](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/develop/docs/body-analysis/07-accuracy-report.md). From `backend/`, with the benchmark photos in `private/benchmark_photos/`:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/accuracy_report.py
+```
+
+### 3.9 Recommendation model
+
+**Evaluation target.** The compatibility score used to rank outfits: the K-Fashion PMI statistics and the masked attribute transformer's pair score, each calibrated and averaged (Design Documentation §5.4–5.5).
+
+**Fixed set and ground truth.** 5,000 fill-in-the-blank questions from K-Fashion validation outfits that have a top and a bottom (`backend/scripts/kfashion/eval_masked.py`, seed 3). In each question the top or the bottom is hidden and must be picked back among 4 garments of the same kind: the real one and 3 random others. The real garment is the ground truth; chance is 25 %. A separate 4,000 validation outfits are used only for calibration. The questions are rebuilt from the dataset by the script with a fixed seed; the dataset itself is not committed because AI Hub does not allow redistribution.
+
+**Results.** All rows answer the same questions.
+
+| Model | Accuracy | Questions |
+|---|---|---|
+| **Our app** (PMI + masked transformer) | **48.8 %** | 5,000 |
+| PMI statistics only | 44.5 % | 5,000 |
+| Masked transformer only | 42.8 % | 5,000 |
+| Untrained masked transformer (same vocabulary, random weights) | 24.3 % | 5,000 |
+| LLM (`google/gemini-3.1-flash-lite`, temperature 0, attributes as text); our app on the same questions: 50.0 % | 39.0 % | first 300 |
+| FashionCLIP (`patrickjohncyh/fashion-clip`), garment photo with the background removed; our app on the same questions: 49.0 % | 53.2 % (95 % CI 48.8–57.6) | first 500 |
+| Chance | 25 % | |
+
+**Supplementary checks.**
+
+| Check | Result | What it shows |
+|---|---|---|
+| Our app on 5,000 questions built the same way from **training** outfits | 49.6 % | Almost the same as on validation (48.8 %), so the model is not overfitting: with attributes only, about 50 % is the ceiling of this question format, because random garments of the same kind often match as well as the real one |
+| FashionCLIP on the full box crop, background kept | 66.4 % | Inflated: the real garment comes from the same photo as the rest of the outfit |
+| FashionCLIP on the background only (garment pixels removed) | 42.2 % | Confirms that the same-photo background alone gives a large advantage, so only the background-removed result is comparable |
+| Agreement between our app and FashionCLIP (500 questions) | Same answer 36.8 % (about 34 % if they were independent); at least one right 74.2 % | The two models get different questions right (attributes vs. appearance), so combining them has room to improve |
+
+**Findings.**
+- Training helps (24.3 % → 42.8 %), and combining it with PMI is better than either alone.
+- Our app is 10 points above the LLM and about level with a public fashion image model, although it uses only attributes.
+- Fill-in-the-blank accuracy cannot reach high values with this question format, so it is reported as a comparison, not as a pass/fail target. No threshold was committed before these runs, so this subsection is an exploratory comparison.
+
+**Next evaluation (Iteration 4).** The cases and thresholds below are committed before they are run:
+1. **Rule compliance (≥ 95 %):** on 30+ fixed wardrobes, every outfit uses only owned garments, fits the weather band, keeps locked garments, excludes garments that are too small, and does not repeat an outfit already shown.
+2. **Avoiding clearly bad outfits (≥ 90 %):** the model scores a real K-Fashion outfit above the same outfit with one rule broken (for example a padded jacket with shorts).
+3. **Pairwise human preference:** testers choose between our outfit and a baseline outfit from the same wardrobe without knowing which is which; ours should win more than 50 % of the pairs.
+
+**Evidence and reproduction.** [`eval_masked.py`](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/develop/backend/scripts/kfashion/eval_masked.py) builds the questions and scores our app and its parts; the FITB numbers are stored in `backend/recommendation/models/masked_vocab.json` (`fitb_top_bottom`). The LLM, FashionCLIP, agreement and training-split checks reuse the same question builder (seed 3, same calibration) and need the K-Fashion dataset locally.
+
 ## 4. Acceptance Testing
 
 This section is the Iteration 3 plan. The results are added in Iteration 4, after the UAT sessions on 11/16 and 11/18.
