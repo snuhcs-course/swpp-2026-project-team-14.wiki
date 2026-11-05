@@ -9,6 +9,7 @@
 | 0.3 | 2026-11-05 | Ki Hwan Kim | Added the section heading, corrected the period and merged-work entry, listed the review-fix commits, and completed the reason for the external-shopping prompt revision. |
 | 0.4 | 2026-11-05 | Dongkun Moon | Put the PM, HE preparation and deployment section in the same layout as the other sections: summary table with the prompt log entries D01–D30, items a)–f) and the takeaways. |
 | 0.5 | 2026-11-05 | Hyeon U Jeong | Added virtual-fitting model investigation, final API integration, prompt revisions, test/CI corrections, human decisions and lessons from issue #33 / PR #66. |
+| 0.6 | 2026-11-05 | Juhyeon Choi | Added the PR #49 collaboration record, the earlier PR #46 image-output prompt revision, validation results, personal decisions and selected actual prompts. |
 
 ---
 
@@ -246,3 +247,61 @@ The prompt log groups the instructions by investigation, product flow, integrati
 - Keep image-quality experiments separate from deterministic software tests and coverage.
 - Isolate connected-device testing and await asynchronous cleanup before releasing shared test infrastructure.
 - Keep the user in control of product tradeoffs, paid usage and publication.
+
+---
+
+## Garment vision analysis (PR #49) — Juhyeon Choi
+
+| | |
+|---|---|
+| **Scope** | OpenRouter garment analysis and layered-garment validation (PR #49), with an earlier image-output clarification from PR #46 |
+| **Tool / model** | Codex (OpenAI), GPT-6.1 |
+| **Period** | 2026-11-02 ~ 2026-11-03 |
+| **Merged work** | [PR #49](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/49), following the worn-photo registration in PR #46 |
+| **Full prompt log** | [[Iteration 3 – Prompt Log]] (G01–G02: image-output refinement; J01–J06: PR #49) |
+
+### a) Where AI was used
+
+Codex inspected the existing analysis paths and implemented the OpenRouter request/response handling, provider-error messages and separate analysis/landmark concurrency limits. It also helped investigate the app error reported during testing and added regression tests for the corrected validation.
+
+### b) Prompt history
+
+The selected messages in [[Iteration 3 – Prompt Log]] cover the image-output clarification during PR #46, followed by the provider decision and app feedback for PR #49.
+
+### c) Results of AI-assisted work
+
+| Check | Recorded result |
+|---|---|
+| Backend regression | 197 Django tests passed; pytest recorded 230 passed and 1 skipped. These are full-suite totals for the PR revision. |
+| Android regression | JVM tests and the debug APK build passed in CI. The PR also reports 168 passing JVM tests and a successful local lint run. |
+| Live API checks | Ordinary garment analysis completed in 3.43 s and worn-photo detection in 3.23 s. The corrected layered-photo case returned three garments in 3.26 s. |
+
+Evidence: [PR test report](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/49), [Backend CI](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/41621949008), [Frontend CI](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/41621949004). Test cases and reproduction commands are in [[Testing Documentation]], under “Garment vision analysis validation (2026-11-03)”. The live calls are individual examples, not an accuracy or load benchmark.
+
+### d) Issues found during testing and corrections
+
+| Issue | Cause and correction |
+|---|---|
+| A skirt-over-trousers photo was rejected. | Server validation allowed only one bottom candidate. The fix accepts a distinct skirt and trousers while rejecting repeated or ambiguous groups. Regression tests cover detection and preparing/saving the garments separately. |
+
+### e) Prompt revisions
+
+**Clarifying the expected garment image during worn-photo registration (PR #46)**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (G01) | “Gemini 이미지 편집으로 착용 사진 속 옷을 펼친 이미지처럼 만들 수 있는지 작은 실험을 해 주세요.” | Started exploring the image output for worn-photo registration. |
+| **After** (G02) | “현재 결과는 착용한 옷의 보이는 픽셀만 분리한 이미지이고, 제가 원하는 최종 옷장 이미지는 그 옷 한 벌을 벗어서 평평하게 펼쳐 촬영한 듯한 이미지입니다. 분할은 최종 결과가 아니라 이미지 재생성의 입력 단계로 사용해 주세요.” | Clarified the role of segmentation and the expected final image. The subsequent experiment compared the original photo, segmentation and generated flat-lay output. |
+
+**Why the revision helped:** I made the expected output explicit after inspecting the intermediate result. Separating segmentation from image generation gave us a concrete basis for reviewing the next output.
+
+### f) Decisions and checks I owned
+
+- I chose the provider change in response to the free-key quota concern.
+- I supplied the test photo and reported the analysis error encountered in the app.
+- I required a separate PR because the earlier registration work had already merged.
+
+### Takeaways for Iteration 4
+
+- Include distinct garments sharing a category in the regression cases.
+- Assess concurrent usage separately from single-call success.
