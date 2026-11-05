@@ -15,7 +15,7 @@
 | 0.8 | 2026-10-22 | Juhyeon Choi | Marked conversational editing as implemented; added the chat API and §5.7 design covering garment locks, text interpretation, outfit previews, saving and error handling. |
 | 0.9 | 2026-11-01 | Ki Hwan Kim | Added the matching-item/search-link architecture and API (PR #36), chat feedback persistence and satisfaction aggregation (PR #37), and evaluation/test tooling for chat interpretation and ViewModels (PR #39, #41). |
 | 1.0 | 2026-11-05 | Dongkun Moon | Iteration 3: described the random pick order that makes each 홈 refresh return different outfits (PR #58) in §5 step 5, and why the exploration pool alone did not vary results for small wardrobes. |
-| 1.1 | 2026-11-05 | Ki Hwan Kim | Fixed a typo in §1.7, removed `develop`-only wording now that the Iteration 3 PRs are on `main`, and formatted the chat-feedback API paths. |
+| 1.1 | 2026-11-05 | Ki Hwan Kim | Fixed a typo in §1.7, formatted the chat-feedback API paths, and listed the error responses of the matching (PR #36) and chat-feedback (PR #37) APIs. |
 
 ---
 
@@ -270,7 +270,7 @@ saving can refer to them by id. The app stores taste weights on the device and s
 
 <sub>Diagram source: [recommendation-architecture.svg](images/recommendation-architecture.svg)</sub>
 
-Conversational editing connects `HomeScreen(onChat = …)` to the chat screen.
+Conversational editing connects `HomeScreen(onChat = …)` to the chat screen on `develop`.
 The chat API returns revised outfit previews. Explicit saving persists a preview through `POST /api/outfits/` with `source=chat`. PR #37 also persists chat feedback by creating or reusing a source=chat outfit row; feedback-only rows use saved=false.
 
 #### External libraries and services
@@ -983,6 +983,12 @@ Recommendation errors are returned as `{"error", "hint"}` with a Korean hint: `4
 (no top and bottom that fit the body), `422 ANCHOR_NOT_FOUND`, `422 ANCHOR_TOO_SMALL`, `422 NO_MATCH`,
 `409 GARMENT_CATEGORY_CHANGED` (a garment's category changed while the outfits were being scored),
 `400 INVALID_REQUEST`, `413 BODY_TOO_LARGE`, `415 JSON_REQUIRED`.
+
+The matching API (PR #36) returns `400 INVALID_EXTERNAL_REQUEST`, `404 EXTERNAL_GARMENT_NOT_FOUND`
+(not a saved garment of the signed-in account), `422 UNSUPPORTED_EXTERNAL_CATEGORY` (shoes and other
+categories without a target slot) and a retryable `503 EXTERNAL_MODEL_UNAVAILABLE`. The chat-feedback
+APIs (PR #37) return `400 INVALID_FEEDBACK` and `404 CHAT_FEEDBACK_NOT_FOUND`. Both also use
+`413 BODY_TOO_LARGE` and `415 JSON_REQUIRED`.
 
 ### 5.2 Data model
 

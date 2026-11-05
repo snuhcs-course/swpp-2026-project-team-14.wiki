@@ -14,7 +14,7 @@
 | 0.8 | 2026-10-22 | Juhyeon Choi | Updated conversational editing requirements, implementation status, screen flows and lock semantics to match PR #28 on `develop`. |
 | 0.9 | 2026-11-01 | Ki Hwan Kim | Added Iteration 3 matching-item recommendations and external shopping links (PR #36), in-chat satisfaction feedback (PR #37), and chat-intent evaluation criteria and results (PR #39). |
 | 1.0 | 2026-11-05 | Dongkun Moon | Iteration 3: froze the five user stories used for user acceptance testing (UAT) in a new note at the top of §4; the test plan is in Testing Documentation §4. |
-| 1.1 | 2026-11-05 | Ki Hwan Kim | Recorded that O5-1 to O5-4 are not implemented (UAT-5 covers O5-5 to O5-9), aligned the Given/When/Then formatting of O6-6 and O6-9 to O6-11, and removed `develop`-only wording. |
+| 1.1 | 2026-11-05 | Ki Hwan Kim | Recorded that O5-1 to O5-4 are not implemented (UAT-5 covers O5-5 to O5-9), aligned the Given/When/Then formatting of O6-6 and O6-9 to O6-11. |
 
 ---
 
@@ -225,7 +225,7 @@ Recommendations may consider saved fit and style preferences, body-profile infor
 and current context such as weather or occasion. Users can refine outfits through natural-language
 conversation while preserving garments they lock by tapping them.
 
-**Implementation status.** Wardrobe-based recommendation and conversational editing are implemented. Iteration 3 adds matching-item recommendations and external shopping search links in PR #36, and in-chat satisfaction feedback in PR #37.
+**Implementation status.** Wardrobe-based recommendation and conversational editing are implemented on `develop`. Iteration 3 adds matching-item recommendations and external shopping search links in PR #36, and in-chat satisfaction feedback in PR #37.
 
 | Story | Implementation status | Notes |
 |---|---|---|
@@ -277,7 +277,7 @@ training data contains no footwear (Design Documentation §5.2).
 
 #### Conversational editing implementation note
 
-Conversational editing implements US-O2 and US-O3. The flow
+Conversational editing implements US-O2 and US-O3 on `develop`. The flow
 starts from the current outfit on 홈 through 대화로 수정하기 and keeps a separate in-memory conversation
 for each home outfit. It shows the current outfit, requests and responses, changed garments, and the
 revised outfit. Users can select a direction button, type a request, undo a revision, or explicitly

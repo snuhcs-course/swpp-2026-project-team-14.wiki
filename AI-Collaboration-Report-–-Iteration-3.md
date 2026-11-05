@@ -6,15 +6,19 @@
 |---|---|---|---|
 | 0.1 | 2026-11-01 | Ki Hwan Kim | Documented AI-assisted matching recommendations, chat satisfaction feedback, chat-intent evaluation and ViewModel tests, including prompt revisions, corrections and local verification evidence. |
 | 0.2 | 2026-11-05 | Dongkun Moon | Added the PM, HE preparation and deployment section (PR #47, #51, #58, #60): where AI was used, prompts, results, errors, prompt revisions and decisions. |
+| 0.3 | 2026-11-05 | Ki Hwan Kim | Added the section heading, corrected the period and merged-work entry, listed the review-fix commits, and completed the reason for the external-shopping prompt revision. |
 
 
 ---
+
+## Matching recommendations, chat satisfaction, chat evaluation and ViewModel tests (PR #36, #37, #39, #41) — Ki Hwan Kim
+
 | | |
 |---|---|
 | **Scope** | Matching-item recommendations and shopping links; in-chat satisfaction; fixed-case chat-intent evaluation; Home/Chat/Codibook ViewModel tests |
 | **Tool / model** | Codex (OpenAI) and Claude Code (Anthropic) |
-| **Period** | 2026-10-30 ~ 2026-10-31 |
-| **Submitted work** | [PR #36](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/36), [PR #37](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/37), [PR #39](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/39), [PR #41](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/41), targeting develop |
+| **Period** | 2026-10-30 ~ 2026-11-01 |
+| **Merged work** | [PR #36](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/36), [PR #37](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/37), [PR #39](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/39), [PR #41](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/41), merged into `develop` on 2026-11-03 as [87cbfbe](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/87cbfbe), [99002c9](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/99002c9), [8a0e721](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/8a0e721) and [30968f2](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/30968f2), and released to `main` |
 | **Full prompt log** | [[Iteration 3 – Prompt Log]] |
 
 ### a) Where AI was used
@@ -23,9 +27,9 @@ I used Codex and Claude Code to inspect the existing Android and Django implemen
 
 | Area | Files | Evidence |
 |---|---|---|
-| Matching recommendations and shopping links | `backend/recommendation/external.py`, `apps/outfits/views.py`, `ExternalRecommendationDialog.kt`, `WardrobeViewModel.kt` and `OutfitRepository.kt` | PR #36; commits 772e7f7 and f0a06c9 |
-| In-chat satisfaction feedback | `ChatScreen.kt`, `ChatViewModel.kt`, `ChatRepository.kt`, `apps/outfits/views.py` and `management/commands/chat_satisfaction.py` | PR #37; commits d11e3e3, 11ac003 and 079984a |
-| Chat-intent evaluation | `backend/eval/chat/cases.json`, `RUBRIC.md`, `scripts/eval_chat.py` and the committed result JSON | PR #39; commits f5b4255, eab64a0, 046fcac and d16ae21 |
+| Matching recommendations and shopping links | `backend/recommendation/external.py`, `apps/outfits/views.py`, `ExternalRecommendationDialog.kt`, `WardrobeViewModel.kt` and `OutfitRepository.kt` | PR #36; commits 772e7f7, f0a06c9 and 1584404 (review fixes) |
+| In-chat satisfaction feedback | `ChatScreen.kt`, `ChatViewModel.kt`, `ChatRepository.kt`, `apps/outfits/views.py` and `management/commands/chat_satisfaction.py` | PR #37; commits d11e3e3, 11ac003, 079984a and 78fd2e6 (review fixes) |
+| Chat-intent evaluation | `backend/eval/chat/cases.json`, `RUBRIC.md`, `scripts/eval_chat.py` and the committed result JSON | PR #39; commits f5b4255, eab64a0, 046fcac, d16ae21 and ad416e4 (review fixes) |
 | ViewModel unit tests | `ChatViewModelTest.kt`, `HomeViewModelTest.kt`, `RoutedServer.kt` and coroutine-test dependencies | PR #41; commit cd2e281 |
 | Documentation and evidence | Requirements and Specifications, Design Documentation, Testing Documentation and coverage screenshots | Wiki updates based on the four PRs and local reports |
 
@@ -66,7 +70,7 @@ Representative prompts, as recorded in the [[Iteration 3 – Prompt Log]]:
 | **Before** | “모델이 어울리는 속성을 예측하면 무신사 검색 결과의 상위 상품 이미지·이름·링크를 가져오면 되지 않나요?” | The proposed flow required automatic extraction of shopping results. |
 | **After** | “검색 URL만 바로가기 버튼으로 만들어서 사용자가 무신사로 이동하게 하면 되지 않나요?” | The implementation generates model-based search keywords and opens the shopping page through an explicit user action. |
 
-**Why it did not work:** 
+**Why it did not work:** Collecting product images, names and links from Musinsa search results would have meant crawling the shopping site, which the team ruled out on 10/28 (product data only with acceptable terms, no Musinsa crawling). A search link reaches the same products without the app reading or storing any shopping-site data.
 
 
 ### f) Manual fixes and why
