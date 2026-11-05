@@ -17,6 +17,7 @@
 | 1.0 | 2026-11-05 | Dongkun Moon | Iteration 3: described the random pick order that makes each 홈 refresh return different outfits (PR #58) in §5 step 5, and why the exploration pool alone did not vary results for small wardrobes. |
 | 1.1 | 2026-11-05 | Ki Hwan Kim | Fixed a typo in §1.7, formatted the chat-feedback API paths, and listed the error responses of the matching (PR #36) and chat-feedback (PR #37) APIs. |
 | 1.2 | 2026-11-05 | Dongkun Moon | Added the 어울림 점수 formula and its components to §5.4, the finding that the colour (H) and taste (T) components barely vary, and the planned Iteration 4 transform that spreads them. |
+| 1.3 | 2026-11-05 | Juhyeon Choi | Added §3.5 for the PR #49 OpenRouter vision integration: shared request/response handling, configuration, separate inference limits, provider errors and skirt-over-trousers candidate validation. |
 
 ---
 
@@ -645,6 +646,52 @@ HRNet is used without additional training or fine-tuning. It predicts landmark l
 | **Keep secrets on the backend** | Gemini and MySQL credentials come from backend environment configuration. They are not embedded in the Android app. |
 
 Abandoned drafts are not automatically expired or deleted. User ownership is enforced for every garment record and stored photo. Manual imports of the legacy device snapshot use version checks to detect changes after review (§4.6); ordinary garment edits do not provide general version-based conflict resolution. Confirmed garment deletion is described in §3.1. Server photo storage must persist independently of disposable application containers.
+
+### 3.5 Garment vision analysis through OpenRouter
+
+[PR #49](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/49) moves ordinary garment-photo analysis and worn-photo analysis from the direct Gemini API to OpenRouter. This section records the current routing and concurrency design for those paths, updating the earlier descriptions in §1.5 and §3.4. The vision model still describes the original photo; flat-lay image generation uses its separate image-model setting. No database migration is introduced by this change.
+
+#### Request and response flow
+
+1. **Enter through the account API.** `POST /api/wardrobe/analyze/` and `analyze-worn/` call `analysis.analyze_image`; `POST /api/wardrobe/worn-photos/` calls `worn_detection.detect`. Each route requires the owner's Bearer token.
+2. **Prepare the original image.** The backend validates JPEG / PNG / WebP input, applies EXIF orientation and normalizes it to JPEG with a maximum long edge of 1536 pixels. The existing 5 MiB / 12-million-pixel input limits apply. Worn-photo prompts isolate each target and exclude hidden or uncertain garment features.
+3. **Build one shared vision request.** `analysis._build_vision_request` sends a base64 image data URL, prompt and JSON Schema to `https://openrouter.ai/api/v1/chat/completions`. The server key is sent only in the Authorization header. Requests use strict structured output, `require_parameters=true` and `allow_fallbacks=false`.
+4. **Validate the response.** `_response_json` accepts one complete, non-refused result with `finish_reason=stop` and parses its JSON text. Existing garment attribute, detail and target checks then run. Malformed or incomplete output becomes `AI_INVALID_RESPONSE`; rejected photos and unclear targets retain their specific `IMAGE_*` errors. The HTTP read is bounded to 256 KiB plus one byte so oversized responses can be rejected.
+5. **Return the existing feature result.** Ordinary analysis creates an owner-linked garment draft; worn-photo detection returns independently selectable candidates through the existing photo-state response. The response's `model` field uses the configured vision model. User review and explicit saving remain separate from analysis.
+
+#### Configuration and inference limits
+
+| Setting / resource | Default | Purpose |
+|---|---|---|
+| `OPENROUTER_API_KEY` | Empty; required on the backend | Reuses the server's existing OpenRouter credential for vision analysis. These paths do not use `GEMINI_API_KEY`. |
+| `OPENROUTER_VISION_MODEL` | `google/gemini-3.5-flash-lite` | Selects the vision model for ordinary analysis, selected worn-garment analysis and worn-photo candidate detection. |
+| `OPENROUTER_IMAGE_MODEL` | `google/gemini-2.5-flash-image` | Selects the separate flat-lay generation model; changing the vision model does not change this setting. |
+| `WARDROBE_ANALYSIS_CONCURRENCY` | 2, clamped to 1–4 | Sizes the process-local `ANALYSIS_SLOTS` semaphore shared by the vision-analysis routes. |
+| CPU landmark inference | 1 request per process | Uses a separate `LANDMARK_SLOTS` semaphore, so an external analysis does not occupy the CPU inference slot. |
+
+Semaphore acquisition is non-blocking: exhausted capacity returns `429 AI_BUSY` instead of adding a queue. Slots are released in `finally`. These are per-process limits, not a distributed quota across workers. Provider requests use a 30-second socket timeout, reject HTTP redirects, and make no automatic retry or fallback call. Android garment analysis uses 5-second connection and 45-second read timeouts.
+
+#### Provider errors and Android guidance
+
+Both HTTP errors and error objects embedded in an OpenRouter response use the same normalization. The table shows the resulting `AnalysisError` codes and HTTP statuses for direct analysis responses. Worn-photo detection instead records a provider failure as `status=failed` with the normalized `error` code in its photo-state response; capacity rejection still returns `429 AI_BUSY`.
+
+| Failure | Normalized code / HTTP status | Android handling |
+|---|---|---|
+| Missing server key; provider 401 / 403 | `AI_NOT_CONFIGURED` / 503; `AI_AUTH_FAILED` / 503 | Ask for the server API key or configuration to be checked. |
+| Provider 402 | `AI_CREDITS_REQUIRED` / 503 | Explain that analysis credit is exhausted and ask the user to contact the administrator for a top-up. |
+| Provider 429; local capacity exhausted | `AI_RATE_LIMITED` / 429; `AI_BUSY` / 429 | Ask the user to try again later. |
+| Provider 400 | `AI_REQUEST_INVALID` / 502 | Show analysis configuration or server-error guidance. |
+| Provider 404; empty model setting | `AI_MODEL_UNAVAILABLE` / 503 | Ask for the server's analysis API configuration to be checked. |
+| Socket timeout; provider 408 / 504 | `AI_TIMEOUT` / 504 | Explain that analysis timed out and offer another attempt. |
+| Other provider failure | `AI_PROVIDER_ERROR` / 502 | Show a generic analysis-service failure message. |
+
+Provider messages and credentials are not returned to the app. Android maps the normalized codes to Korean messages; the analysis adapter does not repeat the paid request.
+
+#### Distinct garments in layered photos
+
+`worn_detection.detect` requires exactly one person and at most three garments. It permits at most one top and one outerwear item. Bottom candidates are grouped as skirt, trousers or unknown: a visibly distinct skirt and trousers may coexist even though both have `category=bottom`; repeated or ambiguous bottom groups are rejected. Each accepted candidate receives its own UUID, bounds, attributes and details, allowing the existing prepare/save flow to keep them as separate garments.
+
+The provider's normalized `box_2d` order is `[ymin, xmin, ymax, xmax]`; the server validates the bounds and converts them to the `[xmin, ymin, xmax, ymax]` order used by Android. Candidate crops contain original pixels only. Validation warnings record a fixed stage name without photo data, provider output or keys.
 
 ---
 
