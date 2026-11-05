@@ -262,7 +262,7 @@ Body analysis, garment landmarks and Gemini analysis retain their existing roles
 Outfit recommendation (PR #25) reuses the shared Android app and Django backend. The home tab asks the
 backend for today's outfits; the backend reads the user's saved garments, calls a Django-independent
 `recommendation` package, and stores the outfits it produced so that feedback and 코디북 (lookbook)
-saving can refer to them by id. ThThe app stores taste weights on the device and sends them with recommendation requests. The feedback backend also stores an account-specific baseline and feedback records so that chat rating changes and cancellations can recalculate taste consistently.
+saving can refer to them by id. The app stores taste weights on the device and sends them with recommendation requests. The feedback backend also stores an account-specific baseline and feedback records so that chat rating changes and cancellations can recalculate taste consistently.
 
 ![Outfit recommendation architecture](images/recommendation-architecture.png)
 
