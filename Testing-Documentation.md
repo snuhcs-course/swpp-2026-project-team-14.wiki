@@ -10,6 +10,7 @@
 | Wardrobe analysis and labels | Hyeon U Jung, Dongkun Moon |
 | Recommendation and outfit APIs, and their Android screens (home, Codibook (코디북), garment labels, front photo) | Dongkun Moon |
 | Conversational outfit editing (chat API and Android chat screen) | Juhyeon Choi |
+| OpenRouter garment vision integration and layered-garment regression (PR #49) | Juhyeon Choi |
 | Body analysis: pose pipeline, measurement API and Android client | Dongkun Moon |
 | Android client | Hyeon U Jung, Juhyeon Choi |
 | Coverage configuration and CI coverage reports | Dongkun Moon |
@@ -219,6 +220,7 @@ Additional feature-test records:
 | #37 | 78fd2e6 | Backend: `python manage.py test apps.outfits.test_chat_feedback --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon testDebugUnitTest assembleDebug`. |
 | #39 | ad416e4 | `python -m pytest tests/recommendation/test_eval_chat.py tests/recommendation/test_chat_intent.py` |
 | #41 | cd2e281 | `./gradlew --no-daemon createDebugUnitTestCoverageReport` |
+| [#49](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/49) | cc25b5e; CI merge 4079b0a | Backend: `python manage.py test apps.wardrobe --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon createDebugUnitTestCoverageReport assembleDebug`; local lint: `./gradlew --no-daemon lintDebug`. |
 
 Backend commands run from `backend/`; Android commands run from `frontend/`. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
@@ -421,6 +423,41 @@ those ViewModel branches. Espresso 3.7.0 is used for the local device run becaus
 transitive version failed before tests started on API 37.
 
 **Changes to previously submitted targets, if any:** None. These are the first coverage targets of the project.
+
+#### Garment vision analysis validation (2026-11-03)
+
+[PR #49](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/49), head commit [`cc25b5e`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/cc25b5e4e56929f0979d9dff1a11f9f5876b8c5f), moves garment-photo analysis and worn-photo detection to OpenRouter and fixes skirt-over-trousers candidate validation. The final PR CI checked the temporary merge commit `4079b0a` against base `1e91831`. The results below are historical PR/CI records, not a new test run for this documentation update.
+
+| Area | Test method | Checked behaviours |
+|---|---|---|
+| Vision request and response contract | `OpenRouterVisionTests` in `backend/apps/wardrobe/tests.py`, with the HTTP opener mocked | OpenRouter endpoint, Authorization header, configured model, image data URL, strict JSON Schema, disabled provider fallback and no key in the URL or body |
+| Provider failures | `OpenRouterVisionTests`, controlled HTTP and embedded error responses | Credit shortages, rate limits, invalid requests, model/authentication failures and timeouts produce safe codes; failed calls are not retried |
+| Analysis capacity and configuration | `AnalysisEndpointTests`, mocked analysis and occupied semaphore slots | A second external analysis can proceed while the landmark slot is occupied; a full analysis pool returns 429; a missing OpenRouter key is rejected even when a Google key exists |
+| Original-image candidate validation | `WornDetectionTests` in `backend/apps/wardrobe/test_worn_batch.py`, mocked provider output | Original-only attributes, bounds conversion, one person and at most three garments; a skirt and trousers have distinct IDs and regions; duplicate trouser groups are rejected |
+| Layered-garment persistence | `WornBatchFlowTests`, Django test client with detection and image generation mocked | Coat, skirt and trousers are prepared and saved as three separate garments with distinct generation candidate IDs |
+
+Django tests use isolated SQLite and temporary media storage. Mocked vision responses and image generation keep automated regression tests independent of paid calls. Backend CI uses Ubuntu and Python 3.12; Frontend CI uses Ubuntu and Temurin JDK 21.
+
+| Check | Evidence | Result |
+|---|---|---|
+| Django application regression | Final [Backend CI](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/41621949008), `test` job; users, wardrobe and outfit suites | 197 tests passed |
+| Python regression | Same CI job: `python -m pytest -q --cov --cov-report=` | 230 passed, 1 skipped |
+| Migration drift | Same CI job: `python manage.py makemigrations --check --dry-run --settings=config.test_settings` | Passed; no changes detected |
+| Container checks | Same CI run, `image` job | Pose model, wardrobe inference, recommendation models and server health checks passed |
+| Android JVM tests and debug APK | Final [Frontend CI](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/41621949004): `createDebugUnitTestCoverageReport`, then `assembleDebug` | Both steps passed; coverage report and APK uploaded |
+| Local Android validation | PR #49 test report | 168 JVM tests, debug build and lint reported as passed; lint is a local result, not a step in the linked Frontend CI |
+
+The full Django CI command is `python -m coverage run --append manage.py test apps.users apps.wardrobe apps.outfits --settings=config.test_settings --noinput`, run after pytest as in §2.1. The focused wardrobe command is listed in the feature-test record above. CI uploads `backend-coverage` and `android-unit-coverage`; existing coverage figures elsewhere in this document retain their original dates and commits.
+
+**Live OpenRouter checks.** The PR report records the following individual calls using the configured vision model. These are examples of successful routing and parsing, not an accuracy benchmark or a latency percentile.
+
+| Check | Observed result | Time | Reported cost (USD) |
+|---|---|---|---|
+| Ordinary garment analysis | One analysis succeeded | 3.43 s | $0.0012485 |
+| Worn-photo detection | Shorts and outerwear detected | 3.23 s | $0.0023237 |
+| Previously rejected layered photo | Coat, skirt and trousers parsed successfully | 3.26 s | $0.0029764 |
+
+These live checks made no flat-lay generation calls or database writes. The layered prepare/save check above instead uses isolated test records and mocked generation. An [approving reviewer](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/49#pullrequestreview-5750855705) also reported verifying garment analysis and worn-photo detection on an emulator with the same labels as before. This is a manual review record, not an additional automated UI-test result.
 
 #### Wardrobe deletion validation (2026-11-03)
 
