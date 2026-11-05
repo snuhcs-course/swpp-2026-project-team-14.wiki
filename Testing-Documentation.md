@@ -364,8 +364,8 @@ The full Android JVM suites recorded 114 passing tests on PR #36, 116 on PR #37 
 PR #41 adds 38 ViewModel tests and implements the coroutine-based testing follow-up identified in the earlier coverage results.
 
 Follow-up checks:
-- Run the external-recommendation device tests and verify Musinsa navigation.
-- Verify chat feedback persistence on a real device.
+- (Finished) Run the external-recommendation device tests and verify Musinsa navigation.
+- (Finished) Verify chat feedback persistence on a real device.
 - Collect chat satisfaction data and run the aggregation command.
 - Measure integrated coverage after merging the feature PRs.
 

@@ -14,40 +14,40 @@ The entries below are grouped by pull request. The AI tools had repository and t
 
 ### PR #36 · Matching-item recommendation and shopping search (issue #34)
 
-| ID | Date · KST | Prompt | Outcome |
+| ID | Date | Prompt | Outcome |
 |---|---|---|---|
-| M01 | 10-30 --:-- | TODO: 기능 요청 프롬프트 (옷장에서 고른 옷과 어울리는 옷을 기존 masked 모델로 예측) | TODO |
-| M02 | 10-30 --:-- | 모델이 어울리는 속성을 예측하면 무신사 검색 결과의 상위 상품 이미지·이름·링크를 가져오면 되지 않나요? | The proposed flow required automatic extraction of shopping results; not adopted (see M03). |
-| M03 | 10-30 --:-- | 검색 URL만 바로가기 버튼으로 만들어서 사용자가 무신사로 이동하게 하면 되지 않나요? | Model-predicted colour, fit, pattern and category became a URL-encoded Musinsa search keyword, opened only by an explicit user action; [772e7f7](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/772e7f7). |
-| M04 | 10-31 --:-- | TODO: 다이얼로그 테스트 컴파일 오류 보고 프롬프트 | Removed the invalid `assertDoesNotExist` import from the generated dialog test; [f0a06c9](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f0a06c9). |
-| M05 | 11-01 --:-- | TODO: #34 리뷰 피드백 반영 프롬프트 | Applied the review feedback on matching recommendations; [1584404](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/1584404). |
+| M01 | 10-30 | 옷장에서 옷 카드를 누르면 '옷 정보 수정하기'와 '이 옷과 어울리는 옷 보기'를 고르는 팝업을 띄워주세요. 어울리는 옷은 새 모델을 만들지 말고 기존 masked 모델로 상의면 하의, 하의·아우터면 상의의 카테고리·색상·핏을 예측하고, 내 옷장에 있는 어울리는 옷도 최대 3개 보여주세요. | Added the wardrobe-card action popup, `POST /api/outfits/match-external/` and `recommendation/external.py`, which reuses the masked model to predict the target slot's attributes and rank up to three owned garments; [772e7f7](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/772e7f7). |
+| M02 | 10-30 | 모델이 어울리는 속성을 예측하면 무신사 검색 결과의 상위 상품 이미지·이름·링크를 가져오면 되지 않나요? | The proposed flow required automatic extraction of shopping results; not adopted (see M03). |
+| M03 | 10-30 | 검색 URL만 바로가기 버튼으로 만들어서 사용자가 무신사로 이동하게 하면 되지 않나요? | Model-predicted colour, fit, pattern and category became a URL-encoded Musinsa search keyword, opened only by an explicit user action; [772e7f7](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/772e7f7). |
+| M04 | 10-31 | ExternalRecommendationDialogTest가 컴파일되지 않습니다. `assertDoesNotExist` import에서 오류가 나는데 확인하고 고쳐주세요. | Removed the invalid `assertDoesNotExist` import from the generated dialog test; [f0a06c9](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f0a06c9). |
+| M05 | 11-01 | #34 PR 리뷰 코멘트를 반영해주세요. 누락되거나 모델 어휘에 없는 속성의 점수 처리, 신발 등 지원하지 않는 카테고리, 모델 로딩 실패 시 503 응답, 팝업을 닫거나 다시 요청했을 때 늦게 온 응답 처리를 확인해주세요. | Applied the review feedback on matching recommendations; [1584404](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/1584404). |
 
 ### PR #37 · Recommendation reasons and in-chat satisfaction rating (issue #35)
 
-| ID | Date · KST | Prompt | Outcome |
+| ID | Date | Prompt | Outcome |
 |---|---|---|---|
-| S01 | 10-31 --:-- | TODO: 만족도 지표·통과 기준 정의 프롬프트 | Defined the satisfaction metric (likes / (likes + dislikes)), the 20-rating minimum and the 50% pass threshold before implementation; [d11e3e3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d11e3e3). |
-| S02 | 10-31 --:-- | TODO: 채팅 결과 카드에 좋아요/별로예요 추가 프롬프트 | Added feedback controls to the chat result card, account-owned chat outfit records, taste recalculation and the `chat_satisfaction` command; [11ac003](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/11ac003). |
-| S03 | 10-31 --:-- | TODO: 테스트 작성 프롬프트 | Added Django, repository and ViewModel tests for chat feedback; [079984a](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/079984a). |
-| S04 | 11-01 --:-- | TODO: #35 리뷰 피드백 반영 프롬프트 | Added saved-rating lookup before enabling the controls, single counting after save, and recalculation on cancel; [78fd2e6](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/78fd2e6). |
+| S01 | 10-31 | 대화로 수정하기 결과에 대한 만족도를 측정하려고 합니다. 구현 전에 지표와 통과 기준부터 정해서 문서로 남겨주세요. 홈·코디북 피드백과는 분리하고, 최소 표본 수와 통과 기준(만족도 50%)을 포함해주세요. | Defined the satisfaction metric (likes / (likes + dislikes)), the 20-rating minimum and the 50% pass threshold before implementation; [d11e3e3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d11e3e3). |
+| S02 | 10-31 | 채팅 결과 카드에 추천 이유와 함께 홈 코디처럼 좋아요/별로예요 버튼을 추가해주세요. 평가는 계정과 옷 조합별로 DB에 저장하고 취향 학습에도 반영해주세요. 같은 버튼을 다시 누르면 취소되게 하고, 기간과 참가자를 지정해서 만족도를 집계하는 명령도 만들어주세요. | Added feedback controls to the chat result card, account-owned chat outfit records, taste recalculation and the `chat_satisfaction` command; [11ac003](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/11ac003). |
+| S03 | 10-31 | 채팅 만족도 기능의 테스트를 작성해주세요. 좋아요·별로예요·취소, 중복 요청 방지, 실패 시 이전 상태 유지, 집계 범위(기간·참가자)와 최소 표본·통과 기준 판정을 포함해주세요. | Added Django, repository and ViewModel tests for chat feedback; [079984a](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/079984a). |
+| S04 | 11-01 | #35 PR 리뷰 코멘트를 반영해주세요. 같은 조합이 다시 나오면 저장된 평가를 먼저 불러온 뒤 버튼을 활성화하고, 평가한 코디를 코디북에 저장해도 한 번만 집계되게 하고, 취소하면 다른 피드백은 유지한 채 취향을 다시 계산해주세요. | Added saved-rating lookup before enabling the controls, single counting after save, and recalculation on cancel; [78fd2e6](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/78fd2e6). |
 
 ### PR #39 · AI module test: chat intent with thresholds (issue #38)
 
-| ID | Date · KST | Prompt | Outcome |
+| ID | Date | Prompt | Outcome |
 |---|---|---|---|
-| E01 | 10-31 --:-- | TODO: 고정 평가 케이스·통과 기준 작성 프롬프트 | Committed 34 fixed cases, a 14-item wardrobe and the rubric (≥80%, 0 critical, 0 format errors) before any model run; [f5b4255](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f5b4255). |
-| E02 | 10-31 --:-- | TODO: 평가 스크립트 작성 프롬프트 | Added `scripts/eval_chat.py`, which calls the real intent model and saves per-case results and a verdict; [eab64a0](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/eab64a0). |
-| E03 | 10-31 --:-- | TODO: 첫 실행 API 오류 보고 프롬프트 | Classified invalid Gemini responses as format errors and retried infrastructure errors; [046fcac](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/046fcac). |
-| E04 | 10-31 --:-- | TODO: 공식 평가 실행 프롬프트 | Official run: 33/34 (97.06%), 0 critical and 0 format errors, PASS; [d16ae21](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d16ae21). |
-| E05 | 11-01 --:-- | TODO: #38 리뷰 피드백 반영 프롬프트 | Shared `model_config()` between service and runner, recorded provider/model/temperature, added `--show-config` and expected-provider checks; [ad416e4](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/ad416e4). |
+| E01 | 10-31 | 채팅 의도 해석(chat_intent.parse)을 AI 모듈 테스트로 평가하려고 합니다. 모델을 돌리기 전에 고정 케이스와 공용 옷장, 채점 기준과 통과 기준(통과율 80% 이상, 치명적 오류 0, 형식 오류 0)을 먼저 만들어서 커밋해주세요. | Committed 34 fixed cases, a 14-item wardrobe and the rubric (≥80%, 0 critical, 0 format errors) before any model run; [f5b4255](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f5b4255). |
+| E02 | 10-31 | 고정 케이스로 실제 의도 해석 모델을 호출하고, 케이스별 결과와 전체 판정을 JSON으로 저장하는 평가 스크립트를 만들어주세요. | Added `scripts/eval_chat.py`, which calls the real intent model and saves per-case results and a verdict; [eab64a0](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/eab64a0). |
+| E03 | 10-31 | 평가를 처음 돌렸더니 Gemini API 오류로 중간에 멈췄습니다. 모델이 잘못된 JSON을 준 경우와 네트워크·서버 오류를 구분해서, 형식 오류는 실패 케이스로 세고 인프라 오류는 재시도하도록 고쳐주세요. | Classified invalid Gemini responses as format errors and retried infrastructure errors; [046fcac](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/046fcac). |
+| E04 | 10-31 | 수정한 스크립트로 전체 34개 케이스를 처음부터 다시 실행하고, 결과 파일을 공식 결과로 커밋해주세요. 실패한 케이스가 있으면 원인도 정리해주세요. | Official run: 33/34 (97.06%), 0 critical and 0 format errors, PASS; [d16ae21](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d16ae21). |
+| E05 | 11-01 | #38 PR 리뷰 코멘트를 반영해주세요. 서비스와 평가 스크립트가 같은 provider·model 설정을 쓰도록 하고, 결과에 실제 사용한 provider·model·temperature를 기록하고, API 키 노출 없이 설정만 확인하는 옵션과 배포 설정과 다르면 모델 호출 전에 멈추는 옵션을 추가해주세요. | Shared `model_config()` between service and runner, recorded provider/model/temperature, added `--show-config` and expected-provider checks; [ad416e4](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/ad416e4). |
 
 ### PR #41 · ViewModel unit tests: Chat, Home (issue #40)
 
-| ID | Date · KST | Prompt | Outcome |
+| ID | Date | Prompt | Outcome |
 |---|---|---|---|
-| T01 | 10-31 --:-- | TODO: ViewModel 테스트 작성 프롬프트 | Added `kotlinx-coroutines-test`, `RoutedServer`, and 20 Chat, 14 Home and 4 Codibook ViewModel tests; [cd2e281](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/cd2e281). |
-| T02 | 10-31 --:-- | TODO: Gradle daemon 오류 보고 프롬프트 | Clarified whether the generated coverage reports were usable after the local Gradle daemon error. |
-| T03 | 11-01 --:-- | TODO: 커버리지 수치 확인 프롬프트 | Corrected Home 97% / Chat 96% from line to instruction coverage after comparing the JaCoCo columns, XML counters and screenshots; class line coverage is 100%. |
+| T01 | 10-31 | Iteration 2 커버리지에서 ViewModel이 목표에 못 미쳤습니다. kotlinx-coroutines-test를 추가하고 ChatViewModel, HomeViewModel, CodiBookViewModel의 JVM 단위 테스트를 작성해주세요. 로딩·성공·실패·재시도·저장 상태 전이를 확인하고, 서버 응답은 MockWebServer로 대신해주세요. | Added `kotlinx-coroutines-test`, `RoutedServer`, and 20 Chat, 14 Home and 4 Codibook ViewModel tests; [cd2e281](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/cd2e281). |
+| T02 | 10-31 | createDebugUnitTestCoverageReport를 실행했더니 Gradle daemon 오류가 났습니다. 생성된 커버리지 리포트를 그대로 써도 되는지 확인해주세요. | Clarified whether the generated coverage reports were usable after the local Gradle daemon error. |
+| T03 | 11-01 | 문서에 HomeViewModel 97%, ChatViewModel 96%를 line coverage라고 적었는데 리포트 화면과 다른 것 같습니다. JaCoCo 리포트의 열과 XML 수치를 확인해서 맞게 고쳐주세요. | Corrected Home 97% / Chat 96% from line to instruction coverage after comparing the JaCoCo columns, XML counters and screenshots; class line coverage is 100%. |
 
 ---
 
