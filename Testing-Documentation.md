@@ -200,6 +200,8 @@ python scripts/coverage_by_layer.py app/build/intermediates/aggregated_code_cove
 
 ### 2.2 Results
 
+Historical measurements below retain their original dates and commits. The latest Android JVM-only ViewModel results are in [Android ViewModel testing expansion (2026-11-05)](#android-viewmodel-testing-expansion-2026-11-05).
+
 #### Test date, commit hash (or tag), and command used
 
 | Item | CI run | Local run with coverage |
@@ -457,6 +459,59 @@ The deletion suite can be reproduced from `backend/` with `python manage.py test
 Both Backend CI jobs (`test` and `image`) passed for [PR #62](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/62), [PR #63](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/63) and the merged main commit. The main [CI run](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/41988429818) verified model loading and health checks inside the container. The [deployment workflow](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/41988429808) built and pushed the image and updated its deployment tag; it does not establish that the school endpoint has synced or is healthy.
 
 Implementation: [`7cd6bf9`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/7cd6bf9ec1a8ccba5937c192c404a50865167e16), merged into main as [`4c7199b`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/4c7199b8aa605dfa73ad86e208ad17bf1e536510). Existing orphan files and automatic retry or recovery of failed cleanup are outside this fix.
+
+#### Android ViewModel testing expansion (2026-11-05)
+
+[PR #65](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/65), commit [`e210131`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/e2101315305e74e9b888f707195f80d98f836f2e), adds **98 Android JVM tests** to the existing 175-test suite. All **273 tests passed locally**, with **0 failures, 0 errors and 0 skipped tests**. The local debug APK build and Android lint also passed. These results use `develop` at `6dec3a6` as the baseline.
+
+**Behavior covered**
+
+| Test class | New tests | Main assertions |
+| --- | ---: | --- |
+| `WardrobeViewModelTest` | 16 | Cached and paged loading, empty lists, options fallback, malformed responses, saving existing/new garments, same-ID retry, cache updates, 401 and overlapping-action guards |
+| `GarmentAnalysisViewModelTest` | 7 | Draft restoration, photo selection, analysis success/failure/retry, duplicate requests, stale responses and cancellation |
+| `WornBatchViewModelTest` | 21 | Detection and candidate selection, stable operation IDs after lost responses, sequential generation, partial failure, credit/network failures, GET polling without repeated paid POSTs, explicit regeneration, review/edit/save and reset |
+| `WornGenerationViewModelTest` | 14 | Analysis and generation IDs, polling limits, explicit retry/regeneration, generated/crop approval, rejection, failed review, cancellation and temporary/transferred photo ownership |
+| `AuthViewModelTest` | 19 | Missing/valid/expired/corrupt sessions, storage failures, login/signup/logout, confirmation mismatch, 429 countdown, exact expiry boundary, duplicate guards, verification 401 and late-response cancellation |
+| `GuestImportViewModelTest` | 21 | No automatic import, consent, fresh snapshots, explicit conflict decisions, ordered imports, linked-outfit blocking after a garment failure, recoverable and aborting errors, account/session cancellation, refresh-only retry and bounded error display |
+
+Expected outcomes are linked to individual test methods in the [wardrobe test specification](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/e2101315305e74e9b888f707195f80d98f836f2e/docs/wardrobe/wardrobe-viewmodel-spec.md) and [authentication/import test specification](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/e2101315305e74e9b888f707195f80d98f836f2e/docs/login/viewmodel-testing.md).
+
+Wardrobe list/save and authentication tests connect the real ViewModels and repositories to MockWebServer and temporary or in-memory stores. Analysis, generation and import tests control the image/file/repository execution boundaries while exercising the production state transitions. Coroutine test dispatchers, a shared virtual clock and response gates control timing; the tests do not wait for arbitrary wall-clock sleeps. Existing repository tests remain in the full suite, including 17 authentication and 9 import tests. No new dependencies were added, and the public screen constructors still delegate to the existing production operations.
+
+**Regression found by the tests.** Initially, two reset-and-restart tests failed: a cancelled worn-photo job's `finally` block cleared `busy` after a new job had started. The single- and multi-garment ViewModels now prevent cancelled jobs from publishing error or completion state. Both tests pass after the fix without changing their expected outcomes; the new request remains busy until its own response arrives.
+
+**Latest JVM-only coverage — Frontend CI**
+
+| ViewModel and its coroutine classes | Lines (C0) | Branches (C1) |
+| --- | --- | --- |
+| `WardrobeViewModel` | 93.4% (71/76) | 82.5% (33/40) |
+| `GarmentAnalysisViewModel` | 79.3% (23/29) | 80.0% (8/10) |
+| `WornBatchViewModel` | 89.5% (136/152) | 86.4% (57/66) |
+| `WornGenerationViewModel` | 86.5% (77/89) | 68.8% (22/32) |
+| `AuthViewModel` | 95.4% (62/65) | 80.8% (42/52) |
+| `GuestImportViewModel` | 96.7% (89/92) | 93.4% (71/76) |
+
+| Aggregate scope | Lines (C0) | Branches (C1) | Comparison with existing target |
+| --- | --- | --- | --- |
+| All app ViewModels | 69.4% (768/1106) | 61.4% (444/723) | Meets 60% lines / 40% branches |
+| Wardrobe ViewModels | 77.5% (316/408) | 61.1% (135/221) | Exceeds the ViewModel reference target |
+| Android data layer | 74.8% (1126/1505) | 50.9% (591/1160) | 75% line target remains unmet |
+
+In the local before/after runs, all-app ViewModel line coverage increased from 34.5% to 69.5%, and wardrobe ViewModel line coverage from 15.5% to 77.5%. The same commit's CI artifact gives the figures in the tables above. Locally, one additional line was covered in `AuthRepository` and one in the `AuthViewModel` refresh coroutine: local data-layer coverage was 74.9% (1127/1505), all-app ViewModel coverage 69.5% (769/1106), and AuthViewModel-family coverage 96.9% (63/65). Local and CI runs are recorded separately, not merged.
+
+Aggregation uses the existing `coverage_by_layer.py` rules, exclusions and targets. Constructor/callback boundaries increased the measured source denominator; no class was removed to raise coverage. The wardrobe aggregate also includes Kotlin helper classes whose names contain `ViewModel`, so it is not the simple sum of the four class-family rows.
+
+These are JVM-only results, not a replacement for the earlier merged JVM/device measurements. No new camera, AR, Keystore or device UI run, live AI accuracy evaluation, or production-server check was performed for this change. Remaining work includes the data-layer line target and device/integration paths outside these controlled operations.
+
+Reproduce from `frontend/`:
+
+```sh
+./gradlew --no-daemon createDebugUnitTestCoverageReport assembleDebug lintDebug
+python3 scripts/coverage_by_layer.py app/build/reports/coverage/test/debug/report.xml
+```
+
+On Windows PowerShell, use `.\gradlew.bat` and `python` with the same arguments. The [Frontend CI run](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/42003661937) **passed**, including unit tests, coverage reporting and the debug APK build. Its `android-unit-coverage` and `stylemate-debug-apk` artifacts were uploaded; the downloaded coverage XML was checked against the figures above. Lint was run locally.
 
 ## 3. AI Module Testing
 
