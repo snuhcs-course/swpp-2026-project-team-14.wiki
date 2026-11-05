@@ -19,6 +19,7 @@
 | 1.2 | 2026-11-05 | Dongkun Moon | Added the 어울림 점수 formula and its components to §5.4, the finding that the colour (H) and taste (T) components barely vary, and the planned Iteration 4 transform that spreads them. |
 | 1.3 | 2026-11-05 | Juhyeon Choi | Added §3.5 for the PR #49 OpenRouter vision integration: shared request/response handling, configuration, separate inference limits, provider errors and skirt-over-trousers candidate validation. |
 | 1.4 | 2026-11-05 | Hyeon U Jeong | Added virtual-fitting architecture, the investigation of 2D/API and 3D candidates, Nano Banana selection, API/job lifecycle, privacy and deployment limits (issue #33, PR #66). |
+| 1.5 | 2026-11-05 | Dongkun Moon | Filled §6 Design Patterns with the patterns used in the code (Strategy, Repository, MVVM, constructor injection, Decorator, lazy singleton, bounded job queue). |
 
 ---
 
@@ -1349,7 +1350,15 @@ ChatModelError carries explicit kind and code fields. Format errors count as fai
 
 ## 6. Design Patterns
 
-> **TODO (as a team).** Candidates in body analysis: Strategy (`PoseEstimator` / `BodyAnalyzer` interfaces with real and fake implementations) and a lazily created shared pipeline in `services.py`.
+| Pattern | Where | Why we use it |
+|---|---|---|
+| **Strategy** | Backend: `body_analysis/pose.py` defines the `PoseEstimator` protocol; `MediaPipePoseEstimator` is the real one and the tests use `FakeEstimator` and `FakeDetector`. Android: the `BodyAnalyzer` interface with `RemoteBodyAnalyzer` (calls the server) and `FakeBodyAnalyzer` | The pipeline and the screens depend only on the interface, so the pose model or the server can be replaced, and unit tests run without MediaPipe or a network |
+| **Repository** | Android `data/`: `AuthRepository`, `OutfitRepository`, `ChatRepository`, `WardrobeRepository`, `FittingRepository`, `GuestImportRepository` | ViewModels ask for data without knowing whether it comes from the server or the per-account cache; HTTP, tokens and error codes stay in one layer |
+| **MVVM with observable state** | Every screen has a ViewModel (`HomeViewModel`, `ChatViewModel`, `WardrobeViewModel`, …) that exposes a `StateFlow`; Compose screens collect it and send user actions back | Screen state survives recomposition and rotation, and each ViewModel can be tested with `kotlinx-coroutines-test` without the UI (Testing Documentation §2) |
+| **Dependency injection through constructors** | ViewModels and repositories take their collaborators as parameters with production defaults, e.g. `BodyProfileViewModel(analyzer = …)` and `AuthRepository(baseUrl, storage: AuthSessionStore)` with `KeystoreSessionStore` in the app and in-memory stores in tests | Tests pass fakes and a `MockWebServer` URL without a DI framework |
+| **Decorator** | Django views are wrapped with `@require_auth` (23 views) and `@require_database` from `apps/users/auth.py` | Authentication, the 401 response and the database check are written once and applied to every service API |
+| **Lazy singleton** | `@lru_cache(maxsize=1)` on the recommendation models (`apps/outfits/views.py`), the clothes segmentation model (`apps/wardrobe/worn.py`) and the body-shape rules; `get_jobs()` in `apps/fittings/views.py` creates one job queue under a lock | Models load once per process on first use, so start-up stays fast and requests share one copy |
+| **Bounded producer–consumer queue** | `apps/fittings/jobs.py`: `Jobs` keeps at most 20 jobs, runs `FITTING_CONCURRENCY` (2) at a time and expires results after 15 minutes | Limits paid image-generation calls and memory, and returns a clear "busy" error instead of overloading the server |
 
 ## 7. Design Details (virtual fitting)
 
