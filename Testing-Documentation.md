@@ -650,3 +650,25 @@ The heuristic evaluation was held in class on 11/04 with the HE APK (`main` on 1
 ### 6.3 Follow-up
 
 The fixes above and the three requests are planned for Iteration 4 and were reviewed in the 11/04 TA meeting (Meeting Log). The severity of each issue per evaluator is recorded in the HE sheet.
+
+### 6.4 User flow review
+
+After HE, the whole user flow was walked through again with the Iteration 3 demo build (`iteration-3-demo`, demo video in the README) and checked against the app code. The flow is: sign up → onboarding (style, optional body analysis, optional first garments) → 홈 → 대화로 수정하기 → 옷장 (matching items, deletion, worn-photo registration) → 코디북.
+
+| Step | What happens now | Why it is a problem | Improvement |
+|---|---|---|---|
+| Onboarding → 홈 | Body analysis can be skipped in onboarding, but 홈 then shows only "체형 정보가 필요해요"; recommendations and chat need a body profile | A user who skips reaches a dead end on the main tab, and US-O4 says recommendations work without a body profile | Recommend without a body profile (body/fit score left neutral) and suggest body analysis as an upgrade |
+| Onboarding → 홈 | A new account has an empty wardrobe, so 홈 asks for more garments ("옷을 조금 더 등록해 주세요") | The first recommendation needs several garments, and AR registration takes about a minute per garment | Offer worn-photo registration in the onboarding wardrobe step (up to three garments per photo), and say how many more garments 홈 needs |
+| 홈 | Each outfit shows a single score ("어울림 75점") with the reasons below | The score is hard to read and does not say what lowered it (TA feedback) | Show up to three strengths and three weaknesses, each with the reason points were taken off |
+| 홈 | A refresh icon at the top and a refresh button at the bottom | Two controls for one action (HE) | Keep one refresh control |
+| 홈 | Weather is always for Seoul | Users elsewhere get the wrong temperature band | Use the device location, with Seoul as the fallback |
+| 대화로 수정하기 | Eight quick-reply chips and the keyboard take most of the screen; new replies do not scroll into view | The revised outfit and the reply are hidden while typing (HE) | Collapse the chips into one row, scroll to the newest message, keep the current outfit visible |
+| 대화로 수정하기 | Saving to the 코디북 has no undo | User control (HE) | Show an undo snackbar after saving |
+| 어울리는 옷 찾기 | The result is a dialog titled "분석 완료!" with attribute names and probabilities in text | The predicted item is hard to picture, and the title does not say what was found | Title it as a matching result, show the owned matches as thumbnails first, then the predicted attributes, then the shopping link |
+| 어울리는 옷 찾기 | Reached only from 옷장 | From an outfit on 홈 the user cannot ask what else would go with it | Add the entry to each garment on 홈 and in the 코디북 |
+| 옷장 deletion | A small delete mark on every card in the grid | Easy to tap by mistake while scrolling, and it was read as an edit icon (HE) | Move delete into the garment detail (or a long press), with a trash icon |
+| 착용 사진으로 등록 | Analysis, then a confirmation dialog before images are generated, then a review screen with every attribute open | Three waits and a long dialog for one task | Start generation without the extra dialog, show progress per garment, and fold the attributes the user rarely changes |
+| Across tabs | Features are split over 홈, 옷장 and the chat screen, with no hint where to go next | New users do not find matching items or worn-photo registration on their own | Add short next-step prompts (for example, after registering garments, "오늘의 코디 보기") |
+
+The UAT tasks in §4 follow this flow, so the items on onboarding, 홈 and chat are the ones to fix before the UAT APK.
+
