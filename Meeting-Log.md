@@ -226,6 +226,39 @@
 
 <br>
 
+# 2026.11.01
+
+**Participants:** Hyeon U Jeong, Dongkun Moon (PM), Kihwan Kim, Juhyeon Choi
+
+**Agenda:** Mid-iteration check-in and HE preparation
+
+### Discussion
+
+**Iteration 3 Tasks**
+- Went through the schedule rows P1–P20 and confirmed the owner and deadline of each task.
+- Features shown in HE (worn-photo registration, recommendation reasons and chat rating, matching items) are finished by Tue 11/03; AI module tests and ViewModel tests by 11/04.
+- Virtual try-on: FASHN VTON gives the best quality so far (Vertex AI is paid, CatVTON is lower quality), but waiting time and broken results are still a problem. It is left out of HE if it is not stable by 11/02.
+
+**HE Preparation**
+- HE is on Wed 11/04. The APK is submitted to eTL as a ZIP by Tue 11/03 23:59.
+- Evaluators install the APK on their own phones and start from login, so every account needs a ready wardrobe to see recommendations right away.
+- K-Fashion photos cannot be used for the dummy wardrobe because of the AI Hub licence.
+- Check the school server and the APK on the team phone over eduroam before HE.
+
+### Action Items
+
+- [x] All: merge the HE features into `develop` and deploy them to `main` by 11/03
+- [x] Kihwan Kim: build the HE APK and submit it by 11/03 23:59
+- [x] Dongkun Moon (PM): prepare a dummy wardrobe for every account and check the server and the APK on the team phone
+- [x] Hyeon U Jeong: decide whether virtual try-on goes into HE (left out; moved to Iteration 4)
+- [ ] All: finish the AI module tests and ViewModel tests by 11/04
+
+<br>
+
+---
+
+<br>
+
 # 2026.11.04
 
 **Participants:** Hyeon U Jeong, Dongkun Moon (PM), Kihwan Kim, Juhyeon Choi
