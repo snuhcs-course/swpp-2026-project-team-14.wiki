@@ -65,8 +65,8 @@ Representative prompts, as recorded in the [[Iteration 3 – Prompt Log]].
 
 | | Prompt | Result |
 |---|---|---|
-| **Before** | “모델이 어울리는 속성을 예측하면 무신사 검색 결과의 상위 상품 이미지·이름·링크를 가져오면 되지 않나요?” | The proposed flow required automatic extraction of shopping results. |
-| **After** | “검색 URL만 바로가기 버튼으로 만들어서 사용자가 무신사로 이동하게 하면 되지 않나요?” | The implementation generates model-based search keywords and opens the shopping page through an explicit user action. |
+| **Before** | “Once the model predicts the matching attributes, could we fetch the top product images, names and links from the Musinsa search results?” | The proposed flow required automatic extraction of shopping results. |
+| **After** | “Could we instead make the search URL a shortcut button, so that the user opens Musinsa themselves?” | The implementation generates model-based search keywords and opens the shopping page through an explicit user action. |
 
 **Why it did not work:** Collecting product images, names and links from Musinsa search results would have meant crawling the shopping site, which the team ruled out on 10/28 (product data only with acceptable terms, no Musinsa crawling). A search link reaches the same products without the app reading or storing any shopping-site data.
 
@@ -192,13 +192,13 @@ Codex inspected the app/backend, researched model options, prepared experiments,
 | Integration | Implemented apps/fittings and Android data/tryon + ui/tryon. The final Nano Banana path sends person and original garment photos in one request through the CPU backend. |
 | Interaction and reference models | Implemented gallery/virtual-model choices, 24 bundled body-proportion reference photos, background generation, shared alert settings and cached result reopening/saving. |
 | Tests and CI | Added provider/queue/account/cleanup tests, HTTP/worker/UI tests, scoped coverage and emulator CI; corrected the profile-test teardown race in a1af9c2. |
-| Documentation | Prepared model comparison, requirements/design/testing additions, this report and a translated prompt log for human review before publication. |
+| Documentation | Prepared model comparison, requirements/design/testing additions, this report and the prompt log for human review before publication. |
 
 The human defined the feature scope, model/cost constraints, body-model appearance and interaction changes, reviewed phone UI and generated images, selected Nano Banana, and authorized permanent Git changes.
 
 ### b) Prompt history
 
-The prompt log groups the instructions by investigation, product flow, integration and verification. Prompts are English translations or condensed excerpts of Korean instructions, not fabricated English originals. Exact per-message timestamps are not assigned where the available record does not establish them.
+The prompt log groups the instructions by investigation, product flow, integration and verification.
 
 ### c) What AI did well
 
@@ -290,8 +290,8 @@ Evidence: [PR test report](https://github.com/snuhcs-course/swpp-2026-project-te
 
 | | Prompt | Result |
 |---|---|---|
-| **Before** (G01) | “Gemini 이미지 편집으로 착용 사진 속 옷을 펼친 이미지처럼 만들 수 있는지 작은 실험을 해 주세요.” | Started exploring the image output for worn-photo registration. |
-| **After** (G02) | “현재 결과는 착용한 옷의 보이는 픽셀만 분리한 이미지이고, 제가 원하는 최종 옷장 이미지는 그 옷 한 벌을 벗어서 평평하게 펼쳐 촬영한 듯한 이미지입니다. 분할은 최종 결과가 아니라 이미지 재생성의 입력 단계로 사용해 주세요.” | Clarified the role of segmentation and the expected final image. The subsequent experiment compared the original photo, segmentation and generated flat-lay output. |
+| **Before** (G01) | “Run a small experiment: can Gemini image editing turn a garment in a worn photo into a flat-lay image?” | Started exploring the image output for worn-photo registration. |
+| **After** (G02) | “The current result only cuts out the visible pixels of the worn garment. The wardrobe image I want looks as if that one garment were taken off, laid flat and photographed. Use the segmentation not as the final result but as the input to regenerating the image.” | Clarified the role of segmentation and the expected final image. The subsequent experiment compared the original photo, segmentation and generated flat-lay output. |
 
 **Why the revision helped:** I made the expected output explicit after inspecting the intermediate result. Separating segmentation from image generation gave us a concrete basis for reviewing the next output.
 

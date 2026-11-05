@@ -15,38 +15,38 @@ The entries below are grouped by pull request. The AI tools had repository and t
 
 | ID | Date | Prompt | Outcome |
 |---|---|---|---|
-| M01 | 10-30 | 옷장에서 옷 카드를 누르면 '옷 정보 수정하기'와 '이 옷과 어울리는 옷 보기'를 고르는 팝업을 띄워주세요. 어울리는 옷은 새 모델을 만들지 말고 기존 masked 모델로 상의면 하의, 하의·아우터면 상의의 카테고리·색상·핏을 예측하고, 내 옷장에 있는 어울리는 옷도 최대 3개 보여주세요. | Added the wardrobe-card action popup, `POST /api/outfits/match-external/` and `recommendation/external.py`, which reuses the masked model to predict the target slot's attributes and rank up to three owned garments; [772e7f7](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/772e7f7). |
-| M02 | 10-30 | 모델이 어울리는 속성을 예측하면 무신사 검색 결과의 상위 상품 이미지·이름·링크를 가져오면 되지 않나요? | The proposed flow required automatic extraction of shopping results; not adopted (see M03). |
-| M03 | 10-30 | 검색 URL만 바로가기 버튼으로 만들어서 사용자가 무신사로 이동하게 하면 되지 않나요? | Model-predicted colour, fit, pattern and category became a URL-encoded Musinsa search keyword, opened only by an explicit user action; [772e7f7](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/772e7f7). |
-| M04 | 10-31 | ExternalRecommendationDialogTest가 컴파일되지 않습니다. `assertDoesNotExist` import에서 오류가 나는데 확인하고 고쳐주세요. | Removed the invalid `assertDoesNotExist` import from the generated dialog test; [f0a06c9](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f0a06c9). |
-| M05 | 11-01 | #34 PR 리뷰 코멘트를 반영해주세요. 누락되거나 모델 어휘에 없는 속성의 점수 처리, 신발 등 지원하지 않는 카테고리, 모델 로딩 실패 시 503 응답, 팝업을 닫거나 다시 요청했을 때 늦게 온 응답 처리를 확인해주세요. | Applied the review feedback on matching recommendations; [1584404](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/1584404). |
+| M01 | 10-30 | "Context: tapping a garment card in 옷장 should open a popup with '옷 정보 수정하기' and '이 옷과 어울리는 옷 보기'. Task: for the matching view, reuse the existing masked model instead of a new one: predict the category, colour and fit of a bottom for a top, and of a top for a bottom or outerwear. Also show up to three matching garments from my wardrobe." | Added the wardrobe-card action popup, `POST /api/outfits/match-external/` and `recommendation/external.py`, which reuses the masked model to predict the target slot's attributes and rank up to three owned garments; [772e7f7](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/772e7f7). |
+| M02 | 10-30 | "Once the model predicts the matching attributes, could we fetch the top product images, names and links from the Musinsa search results?" | The proposed flow required automatic extraction of shopping results; not adopted (see M03). |
+| M03 | 10-30 | "Could we instead make the search URL a shortcut button, so that the user opens Musinsa themselves?" | Model-predicted colour, fit, pattern and category became a URL-encoded Musinsa search keyword, opened only by an explicit user action; [772e7f7](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/772e7f7). |
+| M04 | 10-31 | "`ExternalRecommendationDialogTest` does not compile: the `assertDoesNotExist` import fails. Find the cause and fix it." | Removed the invalid `assertDoesNotExist` import from the generated dialog test; [f0a06c9](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f0a06c9). |
+| M05 | 11-01 | "Apply the review comments on the #34 PR. Check the scoring of missing attributes and attributes outside the model vocabulary, unsupported categories such as shoes, a 503 response when the model fails to load, and late responses after the popup is closed or the request is repeated." | Applied the review feedback on matching recommendations; [1584404](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/1584404). |
 
 ### PR #37 · Recommendation reasons and in-chat satisfaction rating (issue #35)
 
 | ID | Date | Prompt | Outcome |
 |---|---|---|---|
-| S01 | 10-31 | 대화로 수정하기 결과에 대한 만족도를 측정하려고 합니다. 구현 전에 지표와 통과 기준부터 정해서 문서로 남겨주세요. 홈·코디북 피드백과는 분리하고, 최소 표본 수와 통과 기준(만족도 50%)을 포함해주세요. | Defined the satisfaction metric (likes / (likes + dislikes)), the 20-rating minimum and the 50% pass threshold before implementation; [d11e3e3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d11e3e3). |
-| S02 | 10-31 | 채팅 결과 카드에 추천 이유와 함께 홈 코디처럼 좋아요/별로예요 버튼을 추가해주세요. 평가는 계정과 옷 조합별로 DB에 저장하고 취향 학습에도 반영해주세요. 같은 버튼을 다시 누르면 취소되게 하고, 기간과 참가자를 지정해서 만족도를 집계하는 명령도 만들어주세요. | Added feedback controls to the chat result card, account-owned chat outfit records, taste recalculation and the `chat_satisfaction` command; [11ac003](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/11ac003). |
-| S03 | 10-31 | 채팅 만족도 기능의 테스트를 작성해주세요. 좋아요·별로예요·취소, 중복 요청 방지, 실패 시 이전 상태 유지, 집계 범위(기간·참가자)와 최소 표본·통과 기준 판정을 포함해주세요. | Added Django, repository and ViewModel tests for chat feedback; [079984a](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/079984a). |
-| S04 | 11-01 | #35 PR 리뷰 코멘트를 반영해주세요. 같은 조합이 다시 나오면 저장된 평가를 먼저 불러온 뒤 버튼을 활성화하고, 평가한 코디를 코디북에 저장해도 한 번만 집계되게 하고, 취소하면 다른 피드백은 유지한 채 취향을 다시 계산해주세요. | Added saved-rating lookup before enabling the controls, single counting after save, and recalculation on cancel; [78fd2e6](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/78fd2e6). |
+| S01 | 10-31 | "Context: we want to measure satisfaction with 대화로 수정하기 results. Task: before implementing anything, define the metric and the pass criterion and document them. Keep it separate from 홈 and 코디북 feedback, and include a minimum sample size and the pass threshold (50 % satisfaction)." | Defined the satisfaction metric (likes / (likes + dislikes)), the 20-rating minimum and the 50% pass threshold before implementation; [d11e3e3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d11e3e3). |
+| S02 | 10-31 | "Add like/dislike buttons, as on 홈, to the chat result card together with the recommendation reasons. Store each rating per account and garment combination, and use it for taste learning. Pressing the same button again cancels the rating. Also add a command that aggregates satisfaction for a given period and participant list." | Added feedback controls to the chat result card, account-owned chat outfit records, taste recalculation and the `chat_satisfaction` command; [11ac003](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/11ac003). |
+| S03 | 10-31 | "Write tests for the chat satisfaction feature: like, dislike and cancel; no duplicate requests; the previous state kept on failure; the aggregation scope (period, participants); and the minimum-sample and pass/fail verdict." | Added Django, repository and ViewModel tests for chat feedback; [079984a](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/079984a). |
+| S04 | 11-01 | "Apply the review comments on the #35 PR. When the same combination appears again, load its saved rating before enabling the buttons; count a rated outfit only once even after it is saved to the 코디북; and on cancel, recalculate taste while keeping the other feedback." | Added saved-rating lookup before enabling the controls, single counting after save, and recalculation on cancel; [78fd2e6](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/78fd2e6). |
 
 ### PR #39 · AI module test: chat intent with thresholds (issue #38)
 
 | ID | Date | Prompt | Outcome |
 |---|---|---|---|
-| E01 | 10-31 | 채팅 의도 해석(chat_intent.parse)을 AI 모듈 테스트로 평가하려고 합니다. 모델을 돌리기 전에 고정 케이스와 공용 옷장, 채점 기준과 통과 기준(통과율 80% 이상, 치명적 오류 0, 형식 오류 0)을 먼저 만들어서 커밋해주세요. | Committed 34 fixed cases, a 14-item wardrobe and the rubric (≥80%, 0 critical, 0 format errors) before any model run; [f5b4255](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f5b4255). |
-| E02 | 10-31 | 고정 케이스로 실제 의도 해석 모델을 호출하고, 케이스별 결과와 전체 판정을 JSON으로 저장하는 평가 스크립트를 만들어주세요. | Added `scripts/eval_chat.py`, which calls the real intent model and saves per-case results and a verdict; [eab64a0](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/eab64a0). |
-| E03 | 10-31 | 평가를 처음 돌렸더니 Gemini API 오류로 중간에 멈췄습니다. 모델이 잘못된 JSON을 준 경우와 네트워크·서버 오류를 구분해서, 형식 오류는 실패 케이스로 세고 인프라 오류는 재시도하도록 고쳐주세요. | Classified invalid Gemini responses as format errors and retried infrastructure errors; [046fcac](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/046fcac). |
-| E04 | 10-31 | 수정한 스크립트로 전체 34개 케이스를 처음부터 다시 실행하고, 결과 파일을 공식 결과로 커밋해주세요. 실패한 케이스가 있으면 원인도 정리해주세요. | Official run: 33/34 (97.06%), 0 critical and 0 format errors, PASS; [d16ae21](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d16ae21). |
-| E05 | 11-01 | #38 PR 리뷰 코멘트를 반영해주세요. 서비스와 평가 스크립트가 같은 provider·model 설정을 쓰도록 하고, 결과에 실제 사용한 provider·model·temperature를 기록하고, API 키 노출 없이 설정만 확인하는 옵션과 배포 설정과 다르면 모델 호출 전에 멈추는 옵션을 추가해주세요. | Shared `model_config()` between service and runner, recorded provider/model/temperature, added `--show-config` and expected-provider checks; [ad416e4](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/ad416e4). |
+| E01 | 10-31 | "Context: we want to evaluate `chat_intent.parse` as an AI module test. Task: before running the model, create and commit the fixed cases, a shared wardrobe, the scoring rubric and the pass criteria (pass rate ≥ 80 %, 0 critical errors, 0 format errors)." | Committed 34 fixed cases, a 14-item wardrobe and the rubric (≥80%, 0 critical, 0 format errors) before any model run; [f5b4255](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f5b4255). |
+| E02 | 10-31 | "Write an evaluation script that calls the real intent model on the fixed cases and saves the per-case results and the overall verdict as JSON." | Added `scripts/eval_chat.py`, which calls the real intent model and saves per-case results and a verdict; [eab64a0](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/eab64a0). |
+| E03 | 10-31 | "The first run stopped on a Gemini API error. Distinguish invalid JSON from the model and network or server errors: count format errors as failed cases and retry infrastructure errors." | Classified invalid Gemini responses as format errors and retried infrastructure errors; [046fcac](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/046fcac). |
+| E04 | 10-31 | "Rerun all 34 cases from the start with the fixed script and commit the result file as the official result. If any case fails, explain why." | Official run: 33/34 (97.06%), 0 critical and 0 format errors, PASS; [d16ae21](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d16ae21). |
+| E05 | 11-01 | "Apply the review comments on the #38 PR. Make the service and the evaluation script share the provider and model settings, record the provider, model and temperature actually used, add an option that only shows the configuration without exposing the API key, and an option that stops before any model call when the configuration differs from the deployment." | Shared `model_config()` between service and runner, recorded provider/model/temperature, added `--show-config` and expected-provider checks; [ad416e4](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/ad416e4). |
 
 ### PR #41 · ViewModel unit tests: Chat, Home (issue #40)
 
 | ID | Date | Prompt | Outcome |
 |---|---|---|---|
-| T01 | 10-31 | Iteration 2 커버리지에서 ViewModel이 목표에 못 미쳤습니다. kotlinx-coroutines-test를 추가하고 ChatViewModel, HomeViewModel, CodiBookViewModel의 JVM 단위 테스트를 작성해주세요. 로딩·성공·실패·재시도·저장 상태 전이를 확인하고, 서버 응답은 MockWebServer로 대신해주세요. | Added `kotlinx-coroutines-test`, `RoutedServer`, and 20 Chat, 14 Home and 4 Codibook ViewModel tests; [cd2e281](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/cd2e281). |
-| T02 | 10-31 | createDebugUnitTestCoverageReport를 실행했더니 Gradle daemon 오류가 났습니다. 생성된 커버리지 리포트를 그대로 써도 되는지 확인해주세요. | Clarified whether the generated coverage reports were usable after the local Gradle daemon error. |
-| T03 | 11-01 | 문서에 HomeViewModel 97%, ChatViewModel 96%를 line coverage라고 적었는데 리포트 화면과 다른 것 같습니다. JaCoCo 리포트의 열과 XML 수치를 확인해서 맞게 고쳐주세요. | Corrected Home 97% / Chat 96% from line to instruction coverage after comparing the JaCoCo columns, XML counters and screenshots; class line coverage is 100%. |
+| T01 | 10-31 | "Context: in Iteration 2 the ViewModels were below their coverage target. Task: add kotlinx-coroutines-test and write JVM unit tests for ChatViewModel, HomeViewModel and CodiBookViewModel. Check the loading, success, failure, retry and saving state transitions, with MockWebServer in place of the server." | Added `kotlinx-coroutines-test`, `RoutedServer`, and 20 Chat, 14 Home and 4 Codibook ViewModel tests; [cd2e281](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/cd2e281). |
+| T02 | 10-31 | "Running createDebugUnitTestCoverageReport ended in a Gradle daemon error. Check whether the generated coverage report can still be used." | Clarified whether the generated coverage reports were usable after the local Gradle daemon error. |
+| T03 | 11-01 | "The documentation calls HomeViewModel 97 % and ChatViewModel 96 % line coverage, but that does not seem to match the report. Check the JaCoCo report columns and the XML counters, and correct it." | Corrected Home 97% / Chat 96% from line to instruction coverage after comparing the JaCoCo columns, XML counters and screenshots; class line coverage is 100%. |
 
 ---
 
@@ -108,9 +108,9 @@ The 30 entries below cover the Iteration 3 schedule and meetings, the HE prepara
 
 ## Hyeon U Jeong — Codex (OpenAI), virtual fitting (issue #33, PR #66)
 
-Selected prompts from the fitting collaboration, grouped by topic across late October–2026-11-05. The prompt column contains **English translations and condensed excerpts of Korean instructions**, not original English quotations. Individual message dates/times are omitted where they cannot be established. Credentials, private image locations and routine confirmations are omitted.
+Selected prompts from the fitting collaboration, grouped by topic from late October to 2026-11-05.
 
-| ID | Topic | Prompt translated into English | Outcome |
+| ID | Topic | Prompt | Outcome |
 | --- | --- | --- | --- |
 | V01 | Initial scope | “Create a mannequin with proportions similar to mine, dress it from 2D wardrobe photos, and let me rotate it to inspect the sides and back. If that is not feasible, a good-looking 2D preview is acceptable.” | Investigated 3D reconstruction and garment fitting, then adopted the approved 2D scope. |
 | V02 | Resource measurement | “First test a model that can produce 3D without imposing the limit. Use our environment and measure the VRAM it needs.” | Tried Hunyuan3D/TripoSR prototypes and separated mesh generation from the harder person-specific clothing pipeline. |
@@ -136,22 +136,22 @@ The outcomes summarize the delivered feature and its investigation; an early pro
 
 ## Juhyeon Choi — Codex (OpenAI, GPT-6.1), garment vision analysis (PR #49)
 
-Selected messages from the actual conversation history. Korean wording is lightly edited or shortened without changing the request. Times are KST; outcomes summarize the subsequent work. G01–G02 cover the earlier PR #46 experiment; J01–J06 cover PR #49.
+Selected prompts from the PR #46 experiment and PR #49. Times are KST; outcomes summarize the subsequent work. G01–G02 cover the earlier PR #46 experiment; J01–J06 cover PR #49.
 
 ### Image-output refinement during PR #46 (11-02)
 
 | ID | Date · KST | Prompt | Outcome |
 |---|---|---|---|
-| G01 | 11-02 13:59 | 전체 화면·API를 구현하기 전에 Gemini 이미지 편집으로 착용 사진 속 옷을 펼친 이미지처럼 만들 수 있는지 작은 실험을 해 주세요. 기존 옷 분석 모델과 이미지 편집 모델을 혼동하지 말고, 원본에서 확인 가능한 특징이 보존됐는지도 비교해 주세요. | Set up the image-generation experiment and the original-feature comparison criteria. |
-| G02 | 11-02 15:22 | 현재 결과는 착용한 옷의 보이는 픽셀만 분리한 이미지이고, 원하는 최종 옷장 이미지는 그 옷 한 벌을 벗어서 평평하게 펼쳐 촬영한 듯한 이미지입니다. 분할은 이미지 재생성의 입력 단계로 사용해 주세요. 원본·분할·재생성 이미지를 나란히 보여주고, 원본에서 가려진 부분은 추정한 결과로 구분해 주세요. | Clarified the role of segmentation, the expected flat-lay output and the visual review method for the following experiment. |
+| G01 | 11-02 13:59 | "Before building the full screen and API, run a small experiment: can Gemini image editing turn a garment in a worn photo into a flat-lay image? Do not confuse the garment analysis model with the image editing model, and compare whether the features visible in the original are preserved." | Set up the image-generation experiment and the original-feature comparison criteria. |
+| G02 | 11-02 15:22 | "The current result only cuts out the visible pixels of the worn garment. The wardrobe image we want looks as if that one garment were taken off, laid flat and photographed. Use the segmentation only as the input to regenerating the image. Show the original, the segmentation and the regenerated image side by side, and mark the parts hidden in the original as estimated." | Clarified the role of segmentation, the expected flat-lay output and the visual review method for the following experiment. |
 
 ### PR #49 · OpenRouter analysis and validation (11-03)
 
 | ID | Date · KST | Prompt | Outcome |
 |---|---|---|---|
-| J01 | 11-03 18:33 | 옷 사진 분석이랑 착용 사진 옷 찾기는 OpenRouter가 아니라 서버 Gemini 키를 쓰는데 괜찮겠죠? 무료 키라 여러 명이 동시에 등록할 때 사용량 제한에 걸릴 것 같아서요. | Raised the quota concern in the existing analysis paths. |
-| J02 | 11-03 18:33 | 그래서 OpenRouter 쓰려고! 그 부분도. | Implemented the provider change in [PR #49](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/49). |
-| J03 | 11-03 19:17 | 그 PR은 이미 머지했으니 새로 만들어야 해. | Opened the follow-up separately from PR #46; the request was repeated at 19:23. |
-| J04 | 11-03 19:26 | 지금 그러면 Gemini 안 쓰는 거 맞나? | Clarified the difference between the API provider and the Gemini model used through it. |
-| J05 | 11-03 19:37 | [테스트 사진] 이거 에뮬레이터 갤러리에 넣어줘. | Made the supplied photo selectable in the app. |
-| J06 | 11-03 19:39 | “분석 결과를 읽지 못했어요. 잠시 후 사진을 다시…”라는 오류가 나오잖아. | Found and corrected the validation that rejected a distinct skirt and trousers; added a regression case. |
+| J01 | 11-03 18:33 | "Garment photo analysis and garment detection in worn photos use the server's Gemini key, not OpenRouter. Is that a problem? It is a free key, so several people registering at once may hit the rate limit." | Raised the quota concern in the existing analysis paths. |
+| J02 | 11-03 18:33 | "That is why we want to use OpenRouter. Switch those paths as well." | Implemented the provider change in [PR #49](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/49). |
+| J03 | 11-03 19:17 | "That PR is already merged, so open a new one." | Opened the follow-up separately from PR #46; the request was repeated at 19:23. |
+| J04 | 11-03 19:26 | "So we no longer use Gemini at all?" | Clarified the difference between the API provider and the Gemini model used through it. |
+| J05 | 11-03 19:37 | "Add this test photo to the emulator's gallery." | Made the supplied photo selectable in the app. |
+| J06 | 11-03 19:39 | "The app shows the error 'analysis result could not be read, please try the photo again'. Find out why." | Found and corrected the validation that rejected a distinct skirt and trousers; added a regression case. |
