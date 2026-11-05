@@ -8,7 +8,6 @@
 | 0.2 | 2026-11-05 | Dongkun Moon | Added the PM, HE preparation and deployment section (PR #47, #51, #58, #60): where AI was used, prompts, results, errors, prompt revisions and decisions. |
 | 0.3 | 2026-11-05 | Ki Hwan Kim | Added the section heading, corrected the period and merged-work entry, listed the review-fix commits, and completed the reason for the external-shopping prompt revision. |
 | 0.4 | 2026-11-05 | Dongkun Moon | Put the PM, HE preparation and deployment section in the same layout as the other sections: summary table with the prompt log entries D01–D30, items a)–f) and the takeaways. |
-
 | 0.5 | 2026-11-05 | Hyeon U Jeong | Added virtual-fitting model investigation, final API integration, prompt revisions, test/CI corrections, human decisions and lessons from issue #33 / PR #66. |
 
 ---
