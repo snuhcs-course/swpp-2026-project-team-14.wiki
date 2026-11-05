@@ -39,11 +39,7 @@ I used Codex and Claude Code to inspect the existing Android and Django implemen
 
 ### b) Prompt history
 
-Representative prompts, as recorded in the [[Iteration 3 – Prompt Log]]:
-
-| Date | Stage | Prompt |
-|---|---|---|
-
+Representative prompts, as recorded in the [[Iteration 3 – Prompt Log]].
 
 ### c) What AI did well
 
