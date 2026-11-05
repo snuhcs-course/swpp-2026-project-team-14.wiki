@@ -213,7 +213,7 @@ Additional feature-test records:
 
 | PR | Tested revision | Reproduction commands |
 |---|---|---|
-| #36 | 34-ext-pr working tree | Backend: `python -m pytest tests/recommendation/test_external.py`; `python manage.py test apps.outfits.test_external --settings=config.test_settings --noinput`. |
+| #36 | f0a06c9 | Backend: `python -m pytest tests/recommendation/test_external.py`; `python manage.py test apps.outfits.test_external --settings=config.test_settings --noinput`. |
 | #37 | 78fd2e6 | Backend: `python manage.py test apps.outfits.test_chat_feedback --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon testDebugUnitTest assembleDebug`. |
 | #39 | ad416e4 | `python -m pytest tests/recommendation/test_eval_chat.py tests/recommendation/test_chat_intent.py` |
 | #41 | cd2e281 | `./gradlew --no-daemon createDebugUnitTestCoverageReport` |

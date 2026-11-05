@@ -14,6 +14,7 @@
 | 0.8 | 2026-10-22 | Juhyeon Choi | Updated conversational editing requirements, implementation status, screen flows and lock semantics to match PR #28 on `develop`. |
 | 0.9 | 2026-11-01 | Ki Hwan Kim | Added Iteration 3 matching-item recommendations and external shopping links (PR #36), in-chat satisfaction feedback (PR #37), and chat-intent evaluation criteria and results (PR #39). |
 | 1.0 | 2026-11-05 | Dongkun Moon | Iteration 3: froze the five user stories used for user acceptance testing (UAT) in a new note at the top of §4; the test plan is in Testing Documentation §4. |
+| 1.1 | 2026-11-05 | Ki Hwan Kim | Recorded that O5-1 to O5-4 are not implemented (UAT-5 covers O5-5 to O5-9), aligned the Given/When/Then formatting of O6-6 and O6-9 to O6-11, and removed `develop`-only wording. |
 
 ---
 
@@ -224,7 +225,7 @@ Recommendations may consider saved fit and style preferences, body-profile infor
 and current context such as weather or occasion. Users can refine outfits through natural-language
 conversation while preserving garments they lock by tapping them.
 
-**Implementation status.** Wardrobe-based recommendation and conversational editing are implemented on `develop`. Iteration 3 adds matching-item recommendations and external shopping search links in PR #36, and in-chat satisfaction feedback in PR #37.
+**Implementation status.** Wardrobe-based recommendation and conversational editing are implemented. Iteration 3 adds matching-item recommendations and external shopping search links in PR #36, and in-chat satisfaction feedback in PR #37.
 
 | Story | Implementation status | Notes |
 |---|---|---|
@@ -276,7 +277,7 @@ training data contains no footwear (Design Documentation §5.2).
 
 #### Conversational editing implementation note
 
-Conversational editing implements US-O2 and US-O3 on `develop`. The flow
+Conversational editing implements US-O2 and US-O3. The flow
 starts from the current outfit on 홈 through 대화로 수정하기 and keeps a separate in-memory conversation
 for each home outfit. It shows the current outfit, requests and responses, changed garments, and the
 revised outfit. Users can select a direction button, type a request, undo a revision, or explicitly
@@ -325,6 +326,8 @@ implementation and is covered by the chat tests.
 | O5-8 | **Given** a matching result, **when** I read its explanation, **then** I can see the recommended attributes and the colour/fit probabilities among the allowed model candidates. |
 | O5-9 | **Given** the matching request fails, **when** the error is displayed, **then** I can retry the request or close the popup. |
 
+**Status of O5-1 to O5-4.** Not implemented. The matching flow (O5-5 to O5-9, PR #36) starts from a garment the user selects: it does not detect wardrobe gaps (O5-1, O5-4), does not use a budget (O5-2), and opens a Musinsa search page instead of suggesting specific products (O5-3). User acceptance testing of US-O5 (UAT-5) covers O5-5 to O5-9 only.
+
 #### US-O6 · Tell StyleMate what I think of an outfit
 
 *As a user, I want to mark a recommended outfit as liked or disliked, so that later recommendations move
@@ -337,12 +340,12 @@ towards the clothes and combinations I actually wear.*
 | O6-3 | **Given** I tap 별로예요 on the home recommendation screen, **when** the feedback is recorded, **then** the next outfit of the current set is shown. |
 | O6-4 | **Given** the request fails, **when** the feedback cannot be recorded, **then** the outfit keeps its previous mark and a message explains it; my earlier feedback is not lost. |
 | O6-5 | **Given** a revised outfit in chat, **when** I tap like or dislike, **then** the feedback is stored for my account and garment combination and the updated taste weights are saved on the device. |
-| O6-6 | Given an active feedback choice in chat, when I tap the same button again, then the feedback is cleared and taste is recalculated with that chat rating removed while preserving other recorded feedback. |
+| O6-6 | **Given** an active feedback choice in chat, **when** I tap the same button again, **then** the feedback is cleared and taste is recalculated with that chat rating removed while preserving other recorded feedback. |
 | O6-7 | **Given** a feedback request is running, **when** I tap again, **then** the app prevents duplicate submission. |
 | O6-8 | **Given** a feedback request fails, **when** the error is shown, **then** the previous feedback and taste state are preserved. |
-| O6-9 | Given an evaluation period and an explicit participant list, when chat satisfaction is aggregated, then the system calculates likes / (likes + dislikes) from each participant's latest in-chat rating per garment combination. Cancelled ratings, home/Codi Book ratings and ratings outside the selected scope are excluded. |
-| O6-10 | Given I previously rated a garment combination in chat, when the same combination appears on a chat result card again, then the app retrieves its saved chat rating before enabling the feedback controls. A failed lookup provides a retry action. |
-| O6-11 | Given I rate a chat outfit and then save it to the Codi Book, when saving or feedback is retried, then the outfit is reused and its chat rating is counted once. |
+| O6-9 | **Given** an evaluation period and an explicit participant list, **when** chat satisfaction is aggregated, **then** the system calculates likes / (likes + dislikes) from each participant's latest in-chat rating per garment combination. Cancelled ratings, home/Codi Book ratings and ratings outside the selected scope are excluded. |
+| O6-10 | **Given** I previously rated a garment combination in chat, **when** the same combination appears on a chat result card again, **then** the app retrieves its saved chat rating before enabling the feedback controls. A failed lookup provides a retry action. |
+| O6-11 | **Given** I rate a chat outfit and then save it to the Codi Book, **when** saving or feedback is retried, **then** the outfit is reused and its chat rating is counted once. |
 
 #### US-O7 · Keep an outfit in my 코디북
 

@@ -15,6 +15,7 @@
 | 0.8 | 2026-10-22 | Juhyeon Choi | Marked conversational editing as implemented; added the chat API and §5.7 design covering garment locks, text interpretation, outfit previews, saving and error handling. |
 | 0.9 | 2026-11-01 | Ki Hwan Kim | Added the matching-item/search-link architecture and API (PR #36), chat feedback persistence and satisfaction aggregation (PR #37), and evaluation/test tooling for chat interpretation and ViewModels (PR #39, #41). |
 | 1.0 | 2026-11-05 | Dongkun Moon | Iteration 3: described the random pick order that makes each 홈 refresh return different outfits (PR #58) in §5 step 5, and why the exploration pool alone did not vary results for small wardrobes. |
+| 1.1 | 2026-11-05 | Ki Hwan Kim | Fixed a typo in §1.7, removed `develop`-only wording now that the Iteration 3 PRs are on `main`, and formatted the chat-feedback API paths. |
 
 ---
 
@@ -269,7 +270,7 @@ saving can refer to them by id. The app stores taste weights on the device and s
 
 <sub>Diagram source: [recommendation-architecture.svg](images/recommendation-architecture.svg)</sub>
 
-Conversational editing connects `HomeScreen(onChat = …)` to the chat screen on `develop`.
+Conversational editing connects `HomeScreen(onChat = …)` to the chat screen.
 The chat API returns revised outfit previews. Explicit saving persists a preview through `POST /api/outfits/` with `source=chat`. PR #37 also persists chat feedback by creating or reusing a source=chat outfit row; feedback-only rows use saved=false.
 
 #### External libraries and services
@@ -975,7 +976,7 @@ the Testing Documentation page. The Korean working notes are in `docs/recommenda
 | `GET /api/weather/?lat=&lon=` | Optional coordinates (Seoul by default) | Current Open-Meteo weather and its season band. Cached for 10 minutes; `502 WEATHER_UNAVAILABLE` on failure |
 | `POST /api/outfits/match-external/` | Owner Bearer token and a saved garment's `garment_id` | Matching attributes, headline, reason, Musinsa search URL and up to three matching owned garments |
 | `POST /api/outfits/chat/feedback/` | Owner Bearer token; `garment_ids`, `feedback` (`liked`, `disliked` or null), and `preference` | Persisted chat feedback, the outfit record and updated taste weights |
-| `POST /api/outfits/chat/feedback/state/` | Owner Bearer token and garment_ids | Returns the garment-combination key and its saved in-chat rating. An unrated combination returns feedback=null. |
+| `POST /api/outfits/chat/feedback/state/` | Owner Bearer token and `garment_ids` | Returns the garment-combination key and its saved in-chat rating. An unrated combination returns feedback=null. |
 
 Every route requires a valid Bearer token and is scoped to the owner; a foreign outfit id returns `404`.
 Recommendation errors are returned as `{"error", "hint"}` with a Korean hint: `422 WARDROBE_TOO_SMALL`
@@ -1189,7 +1190,7 @@ there is no silent fallback interpretation of free text. The full request and re
 |---|---|
 | ChatScreen | Displays recommendation reasons and feedback controls. Loads the persisted chat rating before enabling the controls and provides retry after lookup failure. |
 | ChatViewModel | Tracks loaded/loading ratings, pending submissions and messages per outfit key. Prevents duplicate requests and preserves state on submission failure. |
-| ChatRepository | Sends ratings to POST /api/outfits/chat/feedback/ and retrieves saved ratings through POST /api/outfits/chat/feedback/state/. |
+| ChatRepository | Sends ratings to `POST /api/outfits/chat/feedback/` and retrieves saved ratings through `POST /api/outfits/chat/feedback/state/`. |
 | chat_feedback_view | Validates ownership and outfit composition, creates or reuses the chat outfit, and updates the account's combination-specific chat rating. |
 | FeedbackTaste / FeedbackRecord | Persist the baseline taste and feedback attribute snapshots used for recalculation. |
 | chat_satisfaction command | Aggregates scoped in-chat ratings and applies the minimum-sample and satisfaction thresholds. |
