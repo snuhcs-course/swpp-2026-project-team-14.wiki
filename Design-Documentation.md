@@ -1358,7 +1358,7 @@ ChatModelError carries explicit kind and code fields. Format errors count as fai
 | **Dependency injection through constructors** | ViewModels and repositories take their collaborators as parameters with production defaults, e.g. `BodyProfileViewModel(analyzer = …)` and `AuthRepository(baseUrl, storage: AuthSessionStore)` with `KeystoreSessionStore` in the app and in-memory stores in tests | Tests pass fakes and a `MockWebServer` URL without a DI framework |
 | **Decorator** | Django views are wrapped with `@require_auth` (23 views) and `@require_database` from `apps/users/auth.py` | Authentication, the 401 response and the database check are written once and applied to every service API |
 | **Lazy singleton** | `@lru_cache(maxsize=1)` on the recommendation models (`apps/outfits/views.py`), the clothes segmentation model (`apps/wardrobe/worn.py`) and the body-shape rules; `get_jobs()` in `apps/fittings/views.py` creates one job queue under a lock | Models load once per process on first use, so start-up stays fast and requests share one copy |
-| **Bounded producer–consumer queue** | `apps/fittings/jobs.py`: `Jobs` keeps at most 20 jobs, runs `FITTING_CONCURRENCY` (2) at a time and expires results after 15 minutes | Limits paid image-generation calls and memory, and returns a clear "busy" error instead of overloading the server |
+| **Bounded producer–consumer queue** | `apps/fittings/jobs.py`: `Jobs` accepts at most 20 waiting or running jobs, runs `FITTING_CONCURRENCY` (2) at a time and expires results after 15 minutes | Limits paid image-generation calls and memory, and returns a clear "busy" error instead of overloading the server |
 
 ## 7. Design Details (virtual fitting)
 
