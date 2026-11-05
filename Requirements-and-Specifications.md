@@ -16,6 +16,7 @@
 | 1.0 | 2026-11-05 | Dongkun Moon | Iteration 3: froze the five user stories used for user acceptance testing (UAT) in a new note at the top of §4; the test plan is in Testing Documentation §4. |
 | 1.1 | 2026-11-05 | Ki Hwan Kim | Recorded that O5-1 to O5-4 are not implemented (UAT-5 covers O5-5 to O5-9), aligned the Given/When/Then formatting of O6-6 and O6-9 to O6-11. |
 | 1.2 | 2026-11-05 | Juhyeon Choi | Added the PR #49 garment-analysis implementation note, skirt-over-trousers acceptance criteria, analysis concurrency and retry requirements, and analysis failure guidance. |
+| 1.3 | 2026-11-05 | Hyeon U Jeong | Added the delivered virtual-fitting requirements, user stories, quality/resource/privacy limits and background/result/notification flows (issue #33, PR #66). |
 
 ---
 
@@ -474,6 +475,43 @@ These requirements cover preference storage and editing. Recommendation behavior
 | N2-2 | **Given** I skip every optional input, **when** I finish, **then** the app opens normally and does not force onboarding again. Entering outfit recommendations without body information shows the existing analysis-required guidance. |
 | N2-3 | **Given** the completion screen, **when** I continue into the app, **then** what I entered is retained in my account and onboarding is not shown again. Shoes can be registered, while the existing outfit combination remains top/bottom with optional outerwear. |
 
+### 4.5 Virtual fitting
+
+Delivered through [issue #33](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/33) and [PR #66](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/66). Virtual fitting produces a 2D outfit preview using Nano Banana 2.1 through OpenRouter. The model-selection rationale and comparison of more than ten candidates are in [[Design Documentation]] §7.2.
+
+#### US-F1 · Preview an outfit on a person
+
+*As a signed-in user, I want to see recommended clothes worn on my photo or a representative virtual model, so that I can judge the outfit as a whole.*
+
+| # | Acceptance criterion |
+| --- | --- |
+| F1-1 | **Given** an outfit in Today's Outfit or Codi Book, **when** I select Virtual fitting, **then** a full-screen modal offers a gallery photo and a virtual model with similar proportions. |
+| F1-2 | **Given** I select a photo source, **when** I continue, **then** the screen explains photo transmission to OpenRouter/Google before any upload. Cancelling the picker creates no job. |
+| F1-3 | **Given** a body profile with gender, height and weight, **when** I choose a virtual model, **then** the app selects from 24 bundled photos: male heights 160/170/180/190 cm and female heights 150/160/170/180 cm, with slim, regular and fuller builds at each height. Missing inputs open the basic body form. |
+| F1-4 | **Given** valid person and original garment photos, **when** generation starts, **then** top-only, bottom-only and combined outfits are supported. Outerwear is included with a top and bottom. The API accepts open/closed-front instructions; the current app defaults to open. |
+
+#### US-F2 · Continue using the app while fitting is generated
+
+*As a user, I want generation to continue in the background and receive an optional completion notification, so that a long image request does not block other features.*
+
+| # | Acceptance criterion |
+| --- | --- |
+| F2-1 | **Given** the app accepts my request, **when** photo preparation finishes, **then** generation continues in the background and a short message explains that fitting is being created. Reopening a pending job does not submit it again. |
+| F2-2 | **Given** I have not saved an alert preference, **when** I open fitting, **then** completion alerts default to ON. A saved OFF choice persists across outfits and app restarts for the same account. |
+| F2-3 | **Given** Android 13 or later needs notification permission, **when** alerts are enabled, **then** the app requests system permission. Denial saves OFF. The bell controls the preference without an additional app-specific confirmation popup. |
+| F2-4 | **Given** an accepted job and a temporary connection failure, **when** the worker resumes, **then** it polls the saved job instead of paying for another generation. An expired or lost job shows a recoverable error. |
+
+#### US-F3 · Reopen and save a completed preview
+
+*As a user, I want to reopen a generated preview and save it to my gallery, so that I do not need to generate it repeatedly.*
+
+| # | Acceptance criterion |
+| --- | --- |
+| F3-1 | **Given** a result for the same outfit and photo source, **when** I reopen fitting, **then** the stored result appears. Tapping a completion notification opens the corresponding result. |
+| F3-2 | **Given** a completed result, **when** I select Save, **then** the image is published to my gallery; Confirm closes the modal while retaining the private cached result. |
+| F3-3 | **Given** logout or an account change, **when** another account opens fitting, **then** the previous account's job, result and notification cannot reveal its image. |
+| F3-4 | **Given** an invalid photo, incomplete outerwear outfit, server limit or provider failure, **when** fitting cannot finish, **then** the app shows actionable guidance and keeps the existing outfit actions available. |
+
 ## 5. Non-functional Requirements
 
 ### 5.1 Body analysis
@@ -538,6 +576,18 @@ Since PR #49, the garment-photo analysis described in NFR-W5 is routed through O
 | NFR-L6 | **Authentication required for every service feature** | No screen or API may serve wardrobe, body, recommendation or profile data without a valid account token. | Implemented on `develop`: without a session the app shows only login/registration, and every `/api/` route except `auth/register/`, `auth/login/` and `/healthz/` requires a Bearer token. The guest service endpoints have been removed. |
 | NFR-N1 | **Optional and resumable setup** | Setup completion is independent of body analysis and garment targets. | Separate per-account local progress/completion state and reusable body/wardrobe screens implemented. Since PR #27 setup runs inside an account, so it is no longer independent of registration. |
 | NFR-N2 | **Consistent interaction** | Reuse the shared cream/terracotta theme, typography and header; avoid duplicate skip actions. | Shared components, one upper-right skip action and the approved Step 6 count layout implemented. |
+
+### 5.5 Virtual fitting
+
+| ID | Requirement | Implemented specification |
+| --- | --- | --- |
+| NFR-F1 | Image quality | Request 2K at a 2:3 aspect ratio. Prioritize recognizable garments and outerwear over a fixed ten-second deadline; show a visual preview rather than a promise of physical fit. |
+| NFR-F2 | Server resources | Use the existing Django CPU backend and external image API. No school GPU, local model weights or separate fitting worker service is needed. |
+| NFR-F3 | Bounded work | Default to two simultaneous provider calls, configurable from one to four; accept at most 20 active jobs and retain at most 40 total jobs/results. Job/result TTL is 900 seconds. |
+| NFR-F4 | Photo lifecycle | Process server-side inputs/results in memory. Clear inputs after processing, failure, cancellation or expiry; delete server jobs after result retrieval. External-provider retention follows the provider's policy and is disclosed in the photo notice. |
+| NFR-F5 | Ownership and credentials | Require a signed-in account plus a job token for job access. Keep results private per account and keep the OpenRouter key on the backend. |
+| NFR-F6 | Cost and recovery | Use one provider request for the person and all garments. Do not automatically repeat a paid submission after provider failure or an ambiguous first response; resume an acknowledged job by polling. |
+| NFR-F7 | Deployment | Run one backend process and one instance because the queue is in memory. A server restart loses pending jobs and unreceived results; an updated APK uses the deployed API endpoint. |
 
 ## 6. User Interface Requirements
 
@@ -691,3 +741,17 @@ The following screen flows show the normal actions and recovery paths. Red branc
 | **4 Body input / 5 Results** | Reuses the body-photo input and editable measurement results. | Front/side photos, height, optional weight/gender; review/edit; skip. | Analysis needs both photos and valid inputs. Invalid photos/server failures keep input for retry. Analysis in progress prevents duplicate requests and navigation. | Analyze → 5; confirm → 6; skip body → 6. Body measurement details remain in §6.1. |
 | **6 Wardrobe setup / 7 Registration** | Shows category counts and repeats garment registration. | Add top/bottom/shoes, edit a registered item, next, back, skip; existing garment editor actions. | Targets are optional. Registration failures preserve drafts; no separate lower skip action. | Add/edit → 7; save/cancel → 6; next/skip → 8. Capture/measurement details remain in §6.2. |
 | **8 Completion** | Summarizes style and registered garments, and states that they are saved in the account. | First outfit entry, back. | No login or registration action remains here. Missing body information leads to the existing guidance after entering the main app. | Continue → main app. |
+
+### 6.5 Virtual fitting
+
+The fitting modal follows the existing cream background, white surfaces and terracotta actions. It keeps the interaction short and shares the alert preference across all outfits.
+
+| Screen/state | Main controls | Result or recovery |
+| --- | --- | --- |
+| Photo source | Left: choose a gallery photo; right: use a virtual model with similar proportions; bell at the upper right; Close. | Gallery opens the system picker. Virtual model selection uses the body profile or a basic gender/height/weight form. |
+| Photo preparation | Short preparation text and progress indicator. | Decode/validation errors return to photo selection with guidance. |
+| Background generation | Short generation notice and Confirm. | The user can leave; pending work is reused rather than resubmitted. |
+| Completed result | Large preview; Save on the lower left and Confirm on the lower right; bell at the upper right. | Save writes to the gallery. Confirm closes the modal. Reopening the outfit or tapping its notification shows the cached result. |
+| Failure | Concise error and the existing selection controls where retry is possible. | Explain invalid inputs, queue limits, authentication, provider availability, credits or expired jobs without exposing provider credentials. |
+
+Results are generated outfit previews. Representative model photos approximate proportions; they do not reconstruct a user's body or establish garment measurements.

@@ -9,6 +9,7 @@
 | 0.3 | 2026-11-05 | Ki Hwan Kim | Added the section heading, corrected the period and merged-work entry, listed the review-fix commits, and completed the reason for the external-shopping prompt revision. |
 | 0.4 | 2026-11-05 | Dongkun Moon | Put the PM, HE preparation and deployment section in the same layout as the other sections: summary table with the prompt log entries D01–D30, items a)–f) and the takeaways. |
 
+| 0.5 | 2026-11-05 | Hyeon U Jeong | Added virtual-fitting model investigation, final API integration, prompt revisions, test/CI corrections, human decisions and lessons from issue #33 / PR #66. |
 
 ---
 
@@ -168,3 +169,81 @@ I did not edit code by hand this iteration. My own work was on the server and in
 - **List every server secret in the deployment document,** so that a missing key is found before a demo, not during it.
 - **Check that a fix changes the behaviour** with a quick simulation or test before merging it.
 - **Run the release build on a phone over the school network** before every evaluation, as an evaluator would.
+
+---
+
+## Virtual fitting and model investigation (issue #33, PR #66) — Hyeon U Jeong
+
+| | |
+| --- | --- |
+| **Scope** | Model investigation, virtual model photos, Android fitting UI/background work, Django API integration, photo lifecycle, tests and documentation |
+| **Tool** | Codex (OpenAI), used as a coding/research agent with repository, terminal and connected-device access |
+| **Period** | Late October–2026-11-05 |
+| **Delivered work** | [Issue #33](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/33), [PR #66](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/66), targeting develop; final CI fix a1af9c2 |
+| **Prompt history** | [[Iteration 3 – Prompt Log]], entries V01–V17 |
+
+### a) Where AI was used
+
+Codex inspected the app/backend, researched model options, prepared experiments, measured elapsed time and GPU peaks where available, implemented the selected pipeline, and drafted tests and documentation.
+
+| Area | Contribution and evidence |
+| --- | --- |
+| Model investigation | Compared more than ten 2D/API candidates and explored Hunyuan3D/TripoSR. The consolidated comparison records input types, latency, VRAM availability, outerwear behavior and measurement limitations. |
+| Integration | Implemented apps/fittings and Android data/tryon + ui/tryon. The final Nano Banana path sends person and original garment photos in one request through the CPU backend. |
+| Interaction and reference models | Implemented gallery/virtual-model choices, 24 bundled body-proportion reference photos, background generation, shared alert settings and cached result reopening/saving. |
+| Tests and CI | Added provider/queue/account/cleanup tests, HTTP/worker/UI tests, scoped coverage and emulator CI; corrected the profile-test teardown race in a1af9c2. |
+| Documentation | Prepared model comparison, requirements/design/testing additions, this report and a translated prompt log for human review before publication. |
+
+The human defined the feature scope, model/cost constraints, body-model appearance and interaction changes, reviewed phone UI and generated images, selected Nano Banana, and authorized permanent Git changes.
+
+### b) Prompt history
+
+The prompt log groups the instructions by investigation, product flow, integration and verification. Prompts are English translations or condensed excerpts of Korean instructions, not fabricated English originals. Exact per-message timestamps are not assigned where the available record does not establish them.
+
+### c) What AI did well
+
+| Case | Result |
+| --- | --- |
+| Explored the complete implementation problem | Identified that a rotatable mesh alone did not solve body alignment, garment replacement and occlusion, supporting the approved move from 3D to 2D. |
+| Distinguished speed from useful output | Recorded fast attribute-based models alongside their face/pose/pattern changes, rather than selecting the shortest latency alone. |
+| Investigated outerwear failures | Compared original photos and garment types, tried FASHN quality changes, then tested paid editors on existing-coat removal and replacement. |
+| Reused existing application structure | Kept authentication, wardrobe storage and deployment in the existing CPU backend, with one provider request and bounded jobs rather than another GPU service. |
+| Verified software independently of paid inference | Used synthetic images and local HTTP responses for account isolation, queue/load behavior, recovery, storage, notifications and cleanup, while reporting live API measurements separately. |
+
+### d) Errors and corrections
+
+| Problem | How it was identified | Correction |
+| --- | --- | --- |
+| More FASHN steps did not fix outerwear boundary errors. | Visual inspection still showed clipped sleeves, shoulders and front panels after the 50-step tests. | Treat compositing as a pipeline limitation and evaluate a joint image-edit request; adopt Nano Banana for the final path. |
+| App and direct model tests did not always use equivalent garment inputs. | The user questioned different app quality/speed; code inspection found thumbnail/original and photo-type differences. | Fetch original garment photos and preserve model/flat-lay distinctions; label timing intervals and settings explicitly. |
+| Connected-device coverage removed the installed target app and local-only data. | The physical-device test affected the installed app's data. | Restore server-backed state; isolate subsequent instrumentation on dedicated emulators, specify ANDROID_SERIAL, and enable leaveApksInstalledAfterRun. Local-only caches were not claimed as restored. |
+| Local unit tests passed but CI reported UncaughtExceptionsBeforeTest in a profile test. | CI logs and two regression cases exposed cleanup returning before cancelled IO finished. | Await ViewModel/IO completion before resetting Main. Both regression cases failed before the fix and passed after it; 315 unit tests then passed three full local runs and CI. |
+| Historical model measurements could be mistaken for a common benchmark. | Different settings, GPU hardware, inputs and timing boundaries were used during exploration. | Keep the conditions beside the table, separate direct model experiments from integrated API runs, and report undisclosed API VRAM as unknown. |
+
+### e) Prompt revisions
+
+| Initial instruction | Revised instruction | Effect |
+| --- | --- | --- |
+| Create a body-matched, rotatable 3D mannequin with front/side/back views. | Switch to a 2D try-on model after investigating feasibility. | Removed mesh generation, body alignment and 3D rendering from the delivered feature. |
+| Aim for many concurrent users with about ten seconds of waiting. | Allow longer waits and prioritize quality, including 50-step FASHN trials. | Adopted asynchronous generation and assessed garment fidelity rather than enforcing the original deadline. |
+| Show a loading popup until the image is ready. | Let users leave, notify on completion, and reopen the saved result; later remove the custom alert popup and retain a shared bell setting. | WorkManager, result cache, notification links and account-wide alert preferences became the interaction model. |
+| Run fitting on the school GPU. | Remove GPU handling and integrate Nano Banana 2.1 directly, without compatibility code for old test databases. | Simplified deployment and removed the separate fitting inference service. |
+| Compare the available models. | Use original photos, test existing outerwear, verify direct-call times, and distinguish settings and unmeasured VRAM. | Made the comparison more specific and prevented unsupported latency/quality claims. |
+
+### f) Human decisions and review
+
+| Human action | Reason |
+| --- | --- |
+| Selected the 2D scope, Nano Banana integration and quality-first latency policy. | The product needed useful outfit/outerwear previews rather than an incomplete 3D demonstration. |
+| Specified gallery vs virtual-model choices, representative body builds, result buttons, caching and the shared bell. | These choices determine the user's experience and the presentation of body diversity. |
+| Reviewed phone screens and generated outputs and reported outerwear problems. | A valid response or high software coverage does not establish that the generated garment looks correct. |
+| Approved a $3 paid experiment budget and an exploratory comparison without a preregistration commit. | Controlled cost while keeping exploration distinct from formal AI evaluation. |
+| Required approval before issues, PRs, commits, pushes and wiki publication; requested an English draft and Korean translation. | Kept permanent project records reviewable. Code edits, measurements and report drafting remained agent-assisted rather than being described as manual coding. |
+
+### Takeaways
+
+- Compare models with explicit inputs, settings and timing intervals; queued API requests are not the same as simultaneous GPU inference.
+- A larger step count cannot guarantee correct layered clothing. Inspect the failure and change the pipeline when necessary.
+- Keep image-quality experiments separate from deterministic software tests and coverage.
+- Isolate connected-device testing and await asynchronous cleanup before releasing shared test infrastructure.
+- Keep the user in control of product tradeoffs, paid usage and publication.

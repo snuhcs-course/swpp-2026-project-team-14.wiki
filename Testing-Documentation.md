@@ -26,7 +26,7 @@ Frontend CI runs on PRs affecting frontend paths and on pushes to `main` affecti
 
 Both workflows also measure coverage on every run (from PR #30). Backend CI writes statement and branch coverage per component to the run summary and uploads the HTML report as the `backend-coverage` artifact. Frontend CI does the same per Android layer for the JVM unit tests (`android-unit-coverage`). In Iteration 2 coverage is reported, not enforced: a run does not fail when a number is below its target. Backend CI runs the tests and the report generation as separate steps, so its HTML report is uploaded even when a test fails.
 
-Device (instrumented) tests need an emulator or a phone, so they do not run in CI. They are run locally (section 2.1, device-test command).
+Virtual-fitting device tests run in a dedicated CI emulator job as well as locally. Other instrumented tests, including camera/AR paths, continue to require their supported local device environment; see §2.1 and the virtual-fitting validation results.
 
 **Additional test execution schedule:** Both CI workflows support manual execution through `workflow_dispatch`.
 
@@ -45,6 +45,7 @@ Device (instrumented) tests need an emulator or a phone, so they do not run in C
 | Recommendation logic | pytest 9.1.1, fixtures, monkeypatch | coverage.py 7.16.2 through pytest-cov 7.1.0 |
 | Body analysis (pipeline and measurement API) | pytest 9.1.1; `FakeEstimator` and `FakeDetector` replace MediaPipe and the clothing detector; synthetic mannequin poses (`tests/synthetic.py`) | coverage.py 7.16.2 through pytest-cov 7.1.0 |
 | Android data and presentation layers | JUnit 4.13.2, MockWebServer 4.12.0; AndroidX Test and Compose UI Test for device tests | JaCoCo 0.8.14 through the Android Gradle Plugin 9.1.1 (`enableUnitTestCoverage`; `enableAndroidTestCoverage` with `-PandroidTestCoverage`) |
+| Virtual fitting jobs, provider adapter and background flow | pytest/Django with synthetic images; JUnit, MockWebServer, Compose UI Test and AndroidX work-testing | coverage.py for apps/fittings; merged JaCoCo source-line/branch counters for data/tryon and ui/tryon |
 
 Iteration 3 adds `kotlinx-coroutines-test` for Android ViewModel tests. JUnit and MockWebServer provide controlled responses, while coroutine test dispatchers exercise loading, completion, error, retry and cancellation transitions. PR #41 adds `RoutedServer`, which routes responses by HTTP method and path.
 
@@ -58,6 +59,7 @@ Targets are statement or line coverage (C0) and branch coverage (C1). Each targe
 | --- | --- | --- |
 | Backend authentication/profile/import logic | C0 ≥ 90 %, C1 ≥ 80 % | Security-critical: token checks, account isolation and import conflicts. Pure server logic that the Django test client reaches completely with an in-memory database. |
 | Backend wardrobe/outfit application logic | C0 ≥ 85 %, C1 ≥ 75 % | Mostly request validation and storage around external calls (Gemini, the landmark model, weather). Those calls are mocked, so some of their failure branches stay uncovered by design. |
+| Backend virtual-fitting application logic | C0 ≥ 85 %, C1 ≥ 75 % | Applies the same application-logic target to validation, job ownership, bounded queues, provider failures and photo cleanup. |
 | Recommendation business logic | C0 ≥ 90 %, C1 ≥ 80 % | The core of the outfit feature. Given labels and the shipped model it is deterministic, so every rule and filter can be unit tested. A mistake here gives wrong outfits instead of a crash, so tests are the main safety net. |
 | Backend body analysis | C0 ≥ 90 %, C1 ≥ 80 % | The core of the body profile. Deterministic geometry and measurement code, testable with synthetic mannequins and fake pose estimators. Wrong measurements do not crash either. |
 | Android data/repository layer | C0 ≥ 75 %, C1 ≥ 50 % | Network contracts, JSON parsing and account-scoped storage, all testable on the JVM with MockWebServer. Kotlin adds compiler-generated null-check and `when` branches that tests cannot reach in a meaningful way, so the branch target is lower. |
@@ -550,6 +552,59 @@ python3 scripts/coverage_by_layer.py app/build/reports/coverage/test/debug/repor
 
 On Windows PowerShell, use `.\gradlew.bat` and `python` with the same arguments. The [Frontend CI run](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/42003661937) **passed**, including unit tests, coverage reporting and the debug APK build. Its `android-unit-coverage` and `stylemate-debug-apk` artifacts were uploaded; the downloaded coverage XML was checked against the figures above. Lint was run locally.
 
+#### Virtual fitting validation (2026-11-05)
+
+Issue #33 / PR #66 deliver the Nano Banana fitting flow. Backend tests use pytest/Django with synthetic images and a mocked provider. Android tests use JUnit, MockWebServer, Compose UI Test and WorkManager's `work-testing`; the ordinary production constructors remain available.
+
+| Layer | Tests and verified behavior |
+| --- | --- |
+| Backend generation | `test_fitting_generation.py`: one paid-call contract, reference roles and outerwear instructions, safe provider errors, invalid/oversized outputs, and redirect credential protection. |
+| Backend queue/API | `test_fitting_jobs.py` and `apps/fittings/tests.py`: consent, ownership/token checks, category/image validation, capacity, 10 concurrent submissions, 30 consecutive jobs, cancellation, failure, expiry and input/result cleanup. |
+| Android HTTP/storage | `TryOnClientTest`, `FittingRepositoryTest`, `FittingTaskStoreTest`, `VirtualFittingModelsTest`: input bytes, polling, deadlines, account separation, checkpoints, private cache and all 24 model assets/selections. |
+| Android background/UI | `FittingWorkerTest`, `FittingFlowTest`, `PhotoFittingTest`: gallery/virtual-model choices, invalid/cancelled photos, garment originals, duplicate guards, resume, completion notifications, saved results, gallery-save pixels, notification links and account changes. |
+| Test isolation | `ProfileDispatcherRuleTest`: delayed IO must finish before resetting Main under both Standard and Unconfined test dispatchers. This addresses the intermittent CI exception observed before the next profile test. |
+
+**Execution results.** At `a1af9c2`, regression verification passed: pytest **267 passed / 1 existing skip**, Django **232**, Android JVM **315**, migration checks, debug APK and instrumentation APK builds, and local lint. The 315 JVM tests passed in three full local runs. Fitting-specific counts are **49 backend**, **40 JVM** and **39 device** tests; these are subsets, not extra tests to add to the regression totals.
+
+All 39 fitting device tests passed without skips on local Android 16/API 36 and CI Android 15/API 35. [Backend CI](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/42015017344) and [Frontend CI](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/42015017331) passed.
+
+The fitting CI job provisions an emulator, grants notification permission and runs the fitting UI/worker/flow classes with merged coverage. Permission grant/denial branches use controlled registry/context responses; notification posting is checked with OS permission granted. The regular frontend job retains JUnit XML and HTML as well as coverage reports even after failure. Camera, AR and other device tests still follow their existing execution policies.
+
+**Coverage snapshot.** Backend C0 is statement coverage and Android C0 is source-line coverage. C1 is branch coverage. The Android snapshot merges JVM and local API 36 device execution and is limited to `data/tryon` and `ui/tryon`.
+
+| Scope | C0 | C1 |
+| --- | ---: | ---: |
+| Backend apps/fittings | 100.0% (311/311) | 98.8% (79/80) |
+| Android fitting data package | 96.8% (328/339) | 86.6% (251/290) |
+| Android fitting UI | 93.3% (319/342) | 73.7% (171/232) |
+| Android fitting combined | 95.0% (647/681) | 80.8% (422/522) |
+
+These results exceed the existing backend application-logic and Android data/UI C0 targets in §2.1. The backend and Android data C1 targets also pass; the UI has no C1 target because Compose adds generated branches. No source was excluded to improve these fitting figures. Coverage does not measure image fidelity or external-provider service reliability.
+
+**Reproduction.** Use the existing development environment; no paid inference is required.
+
+~~~sh
+# backend/
+python -m coverage erase
+python -m coverage run -m pytest -q
+python -m coverage run --append manage.py test apps --settings=config.test_settings --noinput
+python -m coverage html
+python -m coverage json -o coverage.json
+python scripts/coverage_by_component.py coverage.json
+
+# frontend/: a running dedicated emulator is required for the device command.
+./gradlew --no-daemon createDebugUnitTestCoverageReport assembleDebug lintDebug
+ANDROID_SERIAL=emulator-5556 ./gradlew -PandroidTestCoverage \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.swpp.stylemate.home.PhotoFittingTest,com.swpp.stylemate.data.tryon.FittingWorkerTest,com.swpp.stylemate.data.tryon.FittingFlowTest \
+  createDebugAndroidTestCoverageReport createAggregatedCoverageReport
+python3 scripts/coverage_by_layer.py \
+  app/build/intermediates/aggregated_code_coverage_data/global/collectDebugAggregatedCoverage/debugAppAggregatedXmlReport.xml \
+  --package-prefix com/swpp/stylemate/data/tryon \
+  --package-prefix com/swpp/stylemate/ui/tryon
+~~~
+
+On PowerShell use `$env:ANDROID_SERIAL='emulator-5556'`, `.\gradlew.bat` and `python`. Install the instrumented debug APK and grant `android.permission.POST_NOTIFICATIONS` before tests that post notifications. Use an explicit emulator serial; connected tests must not remove a user's installed app or data. The project enables `android.injected.androidTest.leaveApksInstalledAfterRun=true`. HTML reports, raw measurement records and synthetic test output files remain outside Git.
+
 ## 3. AI Module Testing
 
 ### 3.1 Evaluation target and fixed cases
@@ -678,6 +733,24 @@ python manage.py chat_satisfaction --since "2026-11-03T00:00:00+09:00" --until "
 
 The command reports the period, selected account count, rating counts, satisfaction rate and verdict.
 
+### 3.7 Virtual fitting model experiments
+
+The [model investigation in Design Documentation](Design-Documentation#72-model-investigation-and-selection) covers the school GPU, free Cloudflare API, three paid editors, and earlier 2D/3D candidates. These comparisons were authorized as **exploratory experiments without a preregistration commit**, and do not constitute a formal pass/fail image benchmark or a K-Fashion recommender evaluation.
+
+The paid comparison checked garment presence, visible inner/outer separation, removal of an existing coat, preservation of person/pose/background, and graphic/fabric details. Nano Banana and GPT returned images in all four tested cases each; Seedream returned three and blocked the coat-to-cardigan case. These small samples do not establish a general success rate.
+
+| Nano Banana integration case | Image receipt time | Observation |
+| --- | --- | --- |
+| One top + bottom job | 24.3 s | 24.0 s server generation interval. |
+| One job with outerwear | 22.3 s | 21.9 s server generation interval. |
+| Ten simultaneous top + bottom submissions | First 19.8 s; all 105.3 s | Two external calls at a time; all ten jobs completed. |
+
+The integration run returned 12 JPEGs at 1696 × 2528, including the two single-job cases. It checked account isolation, input deletion and server-job deletion after retrieval. It used a script, not ten phones. The recorded paid comparison and integration costs were $0.8253 and $0.7007 respectively ($1.5260 combined), within the approved $3 experiment budget.
+
+Direct API measurements include upload, provider processing and image receipt, while excluding app navigation and notification delay. Earlier FASHN batch measurements and external API response times use different intervals; they are not interchangeable. Provider VRAM is undisclosed.
+
+The feature's acceptance checks cover the implemented flow and manually reviewed local previews. A controlled visual-quality study, physical-fit accuracy, 50-user production load, provider-side immediate deletion, and live school-server end-to-end generation are not established by these results. K-Fashion FITB and chat-intent evaluations retain their separate cases and criteria.
+
 ## 4. Acceptance Testing
 
 This section is the Iteration 3 plan. The results are added in Iteration 4, after the UAT sessions on 11/16 and 11/18.
@@ -784,4 +857,3 @@ After HE, the whole user flow was walked through again with the Iteration 3 demo
 | Across tabs | Features are split over 홈, 옷장 and the chat screen, with no hint where to go next | New users do not find matching items or worn-photo registration on their own | Add short next-step prompts (for example, after registering garments, "오늘의 코디 보기") |
 
 The UAT tasks in §4 follow this flow, so the items on onboarding, 홈 and chat are the ones to fix before the UAT APK.
-

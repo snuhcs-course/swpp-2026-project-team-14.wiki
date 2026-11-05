@@ -18,6 +18,7 @@
 | 1.1 | 2026-11-05 | Ki Hwan Kim | Fixed a typo in §1.7, formatted the chat-feedback API paths, and listed the error responses of the matching (PR #36) and chat-feedback (PR #37) APIs. |
 | 1.2 | 2026-11-05 | Dongkun Moon | Added the 어울림 점수 formula and its components to §5.4, the finding that the colour (H) and taste (T) components barely vary, and the planned Iteration 4 transform that spreads them. |
 | 1.3 | 2026-11-05 | Juhyeon Choi | Added §3.5 for the PR #49 OpenRouter vision integration: shared request/response handling, configuration, separate inference limits, provider errors and skirt-over-trousers candidate validation. |
+| 1.4 | 2026-11-05 | Hyeon U Jeong | Added virtual-fitting architecture, the investigation of 2D/API and 3D candidates, Nano Banana selection, API/job lifecycle, privacy and deployment limits (issue #33, PR #66). |
 
 ---
 
@@ -29,7 +30,7 @@ StyleMate is a **client–server** system: one Android app and one Django backen
 
 ![Overall system architecture](images/system-architecture.png)
 
-<sub>Diagram source: [system-architecture.svg](images/system-architecture.svg)</sub>
+<sub>Diagram source: [system-architecture.svg](images/system-architecture.svg). The virtual-fitting extension through the same backend is shown in §7.3.</sub>
 
 | Component | Status | Notes |
 |---|---|---|
@@ -40,6 +41,7 @@ StyleMate is a **client–server** system: one Android app and one Django backen
 | Outfit recommendation and 코디북 (app + `apps/outfits` + `recommendation`) | implemented (PR #25) | Outfits are built only from the user's saved garments, using the body profile and today's weather; three are returned per request, with like/dislike feedback and saving to the 코디북. Garment registration now also computes the recommendation labels. Details in §1.7 and §5. |
 | Conversational editing (chat) | implemented on `develop` & merged to `main` | The home screen opens chat for the current outfit. `POST /api/outfits/chat/` previews a revision with tapped locks and text or direction inputs; an explicit `POST /api/outfits/` with `source=chat` saves it. |
 | Matching-item recommendation and external shopping search | implemented in PR #36 | The existing masked model predicts matching attributes, ranks up to three owned garments, and generates a Musinsa search shortcut. Details in §5.9. |
+| Virtual fitting (Android + apps/fittings) | implemented (PR #66) | Nano Banana 2.1 through OpenRouter; person plus original garments, background work, private result cache and completion alerts. Details in §1.8 and §7. |
 
 **Login/onboarding integration (PR #26, PR #27):** app-specific ID/password authentication, the eight-step onboarding and style-profile editing are implemented. On `origin/main` the app shows only the login or registration screen until a session exists, and every `/api/` route other than `auth/register/`, `auth/login/` and `/healthz/` requires a Bearer token. MySQL stores User, AuthToken and AuthRateLimit records and account-owned garments and outfits; the device holds only a per-account cache, the onboarding draft and the recommendation taste weights. A snapshot left by a pre-PR #27 build is still importable by hand (§4.6) and is the only guest data the app reads. See §1.6 and §4.
 
@@ -299,6 +301,10 @@ The chat API returns revised outfit previews. Explicit saving persists a preview
 | **Labels are computed on the server but confirmed by the user** | The measurements come from the phone's AR session and the body profile from a photo estimate, so both can be wrong. The user sees each label with its basis and corrects it before the garment is saved (§5.3). |
 
 ---
+
+### 1.8 Virtual fitting
+
+Virtual fitting is implemented by the Android `data/tryon` and `ui/tryon` packages and Django `apps/fittings`. The CPU backend calls Nano Banana 2.1 through OpenRouter. Authentication and garment storage reuse the existing services; fitting adds no database tables or school GPU dependency. Detailed design and model selection are in §7.
 
 ## 2. Design Details (body analysis)
 
@@ -1344,3 +1350,114 @@ ChatModelError carries explicit kind and code fields. Format errors count as fai
 ## 6. Design Patterns
 
 > **TODO (as a team).** Candidates in body analysis: Strategy (`PoseEstimator` / `BodyAnalyzer` interfaces with real and fake implementations) and a lazily created shared pipeline in `services.py`.
+
+## 7. Design Details (virtual fitting)
+
+### 7.1 Scope and final decision
+
+Issue #33 and PR #66 deliver photo-based 2D outfit previews. The input is a person photo plus original wardrobe photos for a top, bottom and optional outerwear. Attribute JSON identifies the outfit and photo sources; the final image generator receives garment photos.
+
+The selected model is `google/gemini-nano-banana-2.1`, requested at 2K and 2:3 through OpenRouter's image API. The person and all garments are supplied in one request. The final path does not use sequential FASHN passes or mask compositing.
+
+### 7.2 Model investigation and selection
+
+The investigation changed direction in three stages:
+
+1. **Balance speed and memory.** Test 3D approaches and smaller 2D models, optimize FASHN resolution/precision/steps, and try the recurring free Cloudflare allowance. The school GPU allocation queue also affected availability.
+2. **Prioritize quality over a short wait.** Relax the ten-second deadline, run FASHN at 50 steps, and move generation to the background. More steps did not remove clipped sleeves, shoulders and front panels caused by the outerwear compositing pipeline.
+3. **Use a paid image editor for outerwear.** Compare Nano Banana, GPT Image and Seedream using garment photos, including a seated person already wearing a coat. Nano Banana and GPT produced usable coat-removal/replacement results in the four tested cases; Nano Banana was selected for the final integration.
+
+The table summarizes **exploratory observations**, not a benchmark under identical conditions. Times are direct script/API image-receipt times; model loading and GPU allocation are excluded. Earlier models used different hardware, settings and inputs. Ten-request values mean the last completion, not ten simultaneous GPU executions.
+
+| Model | Top + bottom / with outerwear | Peak VRAM (GiB) | Observed quality limitations | 10 requests | Outerwear observation |
+| --- | --- | --- | --- | --- | --- |
+| Nano Banana 2.1 | 46.4 s / 23.3–37.8 s | API: undisclosed | Face, fit and denim-pattern reinterpretation | 105.3 s; 2 external calls at a time | 4/4 tested cases; existing-coat removal/replacement succeeded |
+| GPT Image 2.6 Sunburst | 42.1 s / 37.2–41.3 s | API: undisclosed | Changes to faces, framing and fine garment details | Not measured | 4/4 tested cases succeeded |
+| Seedream 5.0 Pro | 39.9 s / 43.8–45.1 s | API: undisclosed | Fine-pattern changes and provider filtering | Not measured | 3/4; coat-to-cardigan case blocked |
+| FASHN VTON 1.5 | 23.3 s / 34.7–35.9 s | 10.39 | Clipped sleeves/shoulders/front panels and mask boundaries | 217.9 s of server processing | Sequential inference plus compositing; errors remained |
+| Cloudflare FLUX.2 Klein 4B | 4.3 s / 9.6 s | API: undisclosed | Graphic lettering, identity and proportion changes | Not measured | Successful example used 2 edits; 1-edit attempts were blocked |
+| CatVTON | 5.3 s / not measured | 11.67 | Denim noise and lost skin texture | Not measured | Layering not verified |
+| Qwen-Image 2.1 Turbo | 3.5 s / 3.8 s | 41.24 | Fit, small-pattern and logo changes | 28.3 s | Supported in tested cases |
+| FLUX.2 Klein 4B | 1.4 s / 1.4 s | 7.52 | Limited product-pattern/logo fidelity | 11.2 s | Attribute-JSON description input |
+| FastFit | 2.8 s / 5.3 s | 6.53 | Hand/shoe distortion, mixed inner/outer layers, lost details | Not measured | Experimental and unstable |
+| DreamLite-mobile | 0.78 s / 0.78 s | 7.03 | Face, pose and shoe changes | 7.9 s | Unstable |
+| Mobile-VTON | 5.4 s / 8.0 s | 6.61 | Incorrect bottoms and missing inner layers | 54.3 s | Unstable |
+| VIBE-DistilledCFG | 0.89 s / 0.88 s | 10.24 | Face, hat, shoe and inner-color changes | 8.9 s | Unstable |
+| Google Vertex AI Virtual Try-On | Not measured | Not measured | Not evaluated | Not measured | Excluded when paid usage was not authorized |
+
+Additional 3D prototypes were considered separately:
+
+| Model | Investigation result | Reason for exclusion from the delivered feature |
+| --- | --- | --- |
+| Hunyuan3D | Textured, rotatable mesh generation | A mesh generator alone did not provide garment replacement, body alignment and reliable layer handling. |
+| TripoSR | Fast single-image shape reconstruction | Reconstructed shape did not meet the required person-specific, clothed preview quality. |
+
+Measurement conditions matter:
+
+- The later FASHN row used A100 40GB, BF16, 576 × 864 and 50 steps per garment. 10.39 GiB is maximum **reserved** CUDA memory; maximum allocated memory was 5.63 GiB. Its 217.9 s value is a server batch interval, excluding app scheduling and not an outerwear load test. An earlier 30-step run measured 16.4 s / 21.4 s and 7.32 GiB; it is a different configuration.
+- Cloudflare's 9.6 s is the sum of top/bottom generation and a second outerwear edit, using 576 × 864 output and four steps. Paid models used one request per image.
+- Paid top/bottom values used the seated, already-coated person. Outerwear ranges cover different successful cases; they do not imply that adding outerwear is intrinsically faster.
+- External APIs disclose no provider VRAM. “Undisclosed” does not mean zero. Historical GPU peaks are observations, not minimum hardware requirements.
+
+The **integrated Nano Banana API** was also tested separately: one top/bottom job took 24.3 s, one outerwear job 22.3 s, and ten simultaneous backend submissions returned the first image at 19.8 s and all images at 105.3 s. Two external calls ran at once; all 12 requests returned 1696 × 2528 JPEGs. This test submitted jobs from a script rather than ten phones.
+
+The choice is based on outerwear behavior and integration requirements, not a universal quality ranking. Face, texture and garment-detail changes remain possible. Full settings, costs and measurement-record references are in the [model comparison](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/a1af9c2/docs/tryon/model-comparison-2026-10-30.md).
+
+### 7.3 Components and data flow
+
+~~~mermaid
+flowchart LR
+    A["Today's Outfit / Codi Book"] --> B["Fitting dialog"]
+    B --> C["Gallery photo or bundled virtual model"]
+    C --> D["FittingWork / FittingWorker"]
+    D --> E["Django apps/fittings"]
+    E --> F["Bounded in-memory Jobs queue"]
+    F --> G["OpenRouter / Nano Banana 2.1"]
+    G --> F
+    F --> E
+    E --> D
+    D --> H["Private account result cache"]
+    H --> B
+    D --> I["Completion notification"]
+    I --> B
+~~~
+
+`FittingRepository` validates current garment ownership and returns the garment records. `FittingWorker` retrieves their original photos, maps worn crops to `model` and other photos to `flat-lay`, builds the garment list, and delegates the HTTP lifecycle to `TryOnClient`. The backend prompt assigns a distinct role to each reference, preserves person/pose/background where possible, and requests removal or replacement of existing outerwear. The API accepts `open_front`; the current app defaults outerwear to open.
+
+### 7.4 API contract
+
+All fitting routes require a Bearer account token. Job status, image and deletion also require `X-Fitting-Token`.
+
+| Route | Request or response |
+| --- | --- |
+| POST /api/fittings/jobs/ | `consent=true`, base64 `person`, and 1–3 `garments`; returns HTTP 202 with job `id`, capability `token` and status. |
+| GET /api/fittings/jobs/{id}/ | Status, queue position, elapsed/generation seconds, `inputs_deleted`, public error and optional provider-reported cost. |
+| GET /api/fittings/jobs/{id}/image/ | Completed JPEG; HTTP 409 while not ready, 404 for unavailable or unauthorized jobs. |
+| DELETE /api/fittings/jobs/{id}/ | Cancel/remove the job and release held inputs/results; HTTP 204. |
+| GET /api/fittings/health/ | Configuration status, model, resolution, concurrency, capacity and TTL. This checks configuration, not a paid provider generation. |
+
+Each garment contains `category` (`tops`, `bottoms`, `outerwear`), base64 `image`, `photo_type` (`flat-lay` or `model`) and optional Boolean `open_front`. Outerwear requires ordered top, bottom and outerwear references. Each input image is limited to 4 MiB and the request body to 24 MiB.
+
+### 7.5 Queue and retry behavior
+
+The process owns one queue with two provider calls by default, 20 active-job slots, at most 40 total entries, and a 900-second TTL. Jobs move through queued, running and completed/failed states; deletion or expiry removes them.
+
+The worker persists an acknowledged job ID/token before polling. A temporary polling interruption can resume the same job. A failed provider call or ambiguous first submission is not automatically repeated, avoiding accidental extra charges. Queue saturation returns HTTP 429 with a retry hint. Provider failures are converted to public error codes; redirects do not forward credentials.
+
+### 7.6 Device storage and notifications
+
+The result key hashes the generation revision, account, outfit ID, garment slots/IDs/image URLs and photo source. Virtual model sources also identify the model revision. Results remain in the account's private device storage; Save publishes a copy to the gallery.
+
+The 24 model assets approximate gender, height and body-build combinations. They are representative images, not measured reconstructions. A shared account preference defaults alerts to ON, retains explicit OFF, and requests Android 13+ permission when needed. Denial persists OFF. Notification payloads identify the account and result; another account cannot display that image.
+
+### 7.7 Photo handling and ownership
+
+The server validates consent and image metadata, stores fitting bytes only in process memory, and checks account plus capability token on every job access. Inputs are cleared after completion/failure and on cancellation/expiry. The app deletes a received server job; abandoned results expire. Temporary device input photos are removed after acknowledged submission, while completed previews remain private until the user saves them.
+
+The photo notice names OpenRouter and Google. StyleMate cleanup does not establish immediate deletion by an external provider. API keys, user input photos, generated test results and raw K-Fashion data are excluded from Git.
+
+### 7.8 Deployment and operating limits
+
+Use the existing backend deployment with `OPENROUTER_API_KEY` and optional `FITTING_CONCURRENCY` (1–4). Run one Gunicorn process and one backend instance: the queue is not shared across processes and does not survive restarts. The updated APK must point to the deployed backend. There is no fitting-specific migration, GPU pod, local inference package or database compatibility layer. Body/garment landmark models and their existing dependencies belong to their respective features.
+
+The local real-API test and passing CI establish the implemented flow; a school-server deployment still needs its own provider-key, outbound-network and end-to-end check. Completion of the feature and PR is not a claim of unlimited concurrency, exact physical fit or a fixed production latency.
