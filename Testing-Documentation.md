@@ -918,9 +918,45 @@ To be completed in Iteration 5.
 
 ## 6. Heuristic Evaluation
 
-The heuristic evaluation was held in class on 11/04 with the HE APK (`main` on 11/03, a 45-item dummy wardrobe in every account so evaluators could see recommendations right after signing up). Evaluators rated the app against Nielsen's 10 heuristics on the course sheet (`team14-iter3-he.xlsx`).
+The heuristic evaluation was held in class on 11/04 with the HE APK (`main` on 11/03, a 45-item dummy wardrobe in every account so evaluators could see recommendations right after signing up). Five evaluators rated the app against Nielsen's 10 heuristics on the course sheet (`team14-iter3-he.xlsx`).
 
-### 6.1 Key findings (Round 1)
+### 6.1 Severity ratings
+
+Five evaluators rated the app in two rounds (Round 1: three students from other teams; Round 2: one student from another team and the TA). Severity is 0 (no problem) to 4 (usability catastrophe).
+
+| Heuristic | R1-1 | R1-2 | R1-3 | R2-1 | R2-2 (TA) | Max | Mean |
+|---|---|---|---|---|---|---|---|
+| Visibility of system status | 1 | 2 | 2 | 0 | 1 | 2 | 1.2 |
+| Match between system and the real world | 0 | 1 | 1 | 2 | 0 | 2 | 0.8 |
+| User control and freedom | 1 | 0 | 1 | 0 | 0 | 1 | 0.4 |
+| Consistency and standards | 0 | **3** | 0 | 0 | 0 | 3 | 0.6 |
+| Error prevention | 0 | 0 | **3** | **3** | 0 | 3 | 1.2 |
+| Recognition rather than recall | 0 | 0 | 0 | 2 | 0 | 2 | 0.4 |
+| Flexibility and efficiency of use | 0 | 0 | 2 | 0 | 0 | 2 | 0.4 |
+| Aesthetic and minimalist design | 0 | 2 | 0 | 0 | 0 | 2 | 0.4 |
+| Help users recognize, diagnose and recover from errors | 1 | 0 | 0 | 0 | 0 | 1 | 0.2 |
+| Help and documentation | 1 | 1 | 0 | 0 | 1 | 1 | 0.6 |
+
+Of the 50 ratings, 31 were 0, 10 were 1, 6 were 2, 3 were 3 and none was 4 (mean 0.62).
+
+**Major problems (severity 3).**
+- **Consistency and standards:** two refresh buttons of the same shape on 홈, with no visible difference in what they do.
+- **Error prevention:** the backend failed for the first few minutes of the session, and the evaluators had to wait until it was healthy again.
+- **Error prevention:** a garment that is in the laundry or at the cleaner's cannot be set aside; it keeps being recommended unless it is deleted.
+
+**Minor problems (severity 2).**
+- Visibility: the meaning of 되돌리기 in chat is unclear, and first-time users get too little guidance before the app collects their information.
+- Match with the real world: outfits follow the current temperature only, not the day's minimum and maximum.
+- Recognition rather than recall: an outfit worn on the same weekday last week can be recommended again.
+- Flexibility: there are no shortcuts between key pages.
+- Aesthetic design: the registration screen does not show clearly whether the front or the back photo comes first, or whether a worn photo is allowed.
+- Additional comments: signing in before onboarding felt awkward, and chat buttons that cannot be chosen together (brighter and darker) could be grouped.
+
+**What worked.** Evaluators named the quick buttons above the chat input (brighter, darker, cooler) as a good accelerator, and the fit and length terms (노멀, 롱, 루즈) as familiar from shopping apps.
+
+The per-evaluator reasons and suggestions are in the HE sheet (`team14-iter3-he.xlsx`).
+
+### 6.2 Issues noted by the team during HE
 
 | Area | Issue found | Related heuristic | Planned fix |
 |---|---|---|---|
@@ -934,17 +970,17 @@ The heuristic evaluation was held in class on 11/04 with the HE APK (`main` on 1
 | 대화로 수정하기 | Trip or plan requests ("다음 주 도쿄") are not understood | Flexibility and efficiency of use | Handle destination weather and occasion |
 | Account | The 코디북 seems to disappear after logging out and back in | Visibility of system status | Reload the 코디북 for the account after login |
 
-### 6.2 Requests from the TA and the professor
+### 6.3 Requests from the TA and the professor
 
 - **Keep learning:** update the user's taste as likes, saves and wear history accumulate.
 - **Schedule-aware recommendation:** remember what was worn for an event and suggest something different next time.
 - **Laundry mode:** set a worn garment aside for a while instead of deleting it.
 
-### 6.3 Follow-up
+### 6.4 Follow-up
 
 The fixes above and the three requests are planned for Iteration 4 and were reviewed in the 11/04 TA meeting (Meeting Log). The severity of each issue per evaluator is recorded in the HE sheet.
 
-### 6.4 User flow review
+### 6.5 User flow review
 
 After HE, the whole user flow was walked through again with the Iteration 3 demo build (`iteration-3-demo`, demo video in the README) and checked against the app code. The flow is: sign up → onboarding (style, optional body analysis, optional first garments) → 홈 → 대화로 수정하기 → 옷장 (matching items, deletion, worn-photo registration) → 코디북.
 

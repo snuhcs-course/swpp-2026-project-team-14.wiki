@@ -102,7 +102,7 @@ The 30 entries below cover the Iteration 3 schedule and meetings, the HE prepara
 | D27 | 11-04 23:24 | "Context: the feedback from today's TA meeting. Task: add it to the project schedule as unplanned tasks (An)." | A1–A5 in Iteration 4 and A1 in Iteration 5 |
 | D28 | 11-05 03:29 | "HE is over; remove the dummy data." | [PR #60](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/60), released in [#61](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/61); dummy garments already in accounts left in place |
 | D29 | 11-05 15:09 | "Context: the Iteration 3 notice and the course guidelines. Task: tell me what is left and what my part is, then do my part on GitHub." | Testing Documentation §4 (UAT plan) and §6 (HE summary), the frozen UAT stories in Requirements, the PR #58 design note, the 11/04 Meeting Log and the `iteration-3-demo` README |
-| D30 | 11-05 15:23 | "Context: the Iteration 3 demo video. Task: check the user flow again, from the video or the code, and write how it should be better." | Testing Documentation §6.4 (12 flow issues with fixes); the video added to the demo branch |
+| D30 | 11-05 15:23 | "Context: the Iteration 3 demo video. Task: check the user flow again, from the video or the code, and write how it should be better." | Testing Documentation §6.5 (12 flow issues with fixes); the video added to the demo branch |
 
 ---
 
