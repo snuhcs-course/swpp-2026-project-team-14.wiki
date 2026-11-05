@@ -15,6 +15,7 @@
 | 0.9 | 2026-11-01 | Ki Hwan Kim | Added Iteration 3 matching-item recommendations and external shopping links (PR #36), in-chat satisfaction feedback (PR #37), and chat-intent evaluation criteria and results (PR #39). |
 | 1.0 | 2026-11-05 | Dongkun Moon | Iteration 3: froze the five user stories used for user acceptance testing (UAT) in a new note at the top of §4; the test plan is in Testing Documentation §4. |
 | 1.1 | 2026-11-05 | Ki Hwan Kim | Recorded that O5-1 to O5-4 are not implemented (UAT-5 covers O5-5 to O5-9), aligned the Given/When/Then formatting of O6-6 and O6-9 to O6-11. |
+| 1.2 | 2026-11-05 | Juhyeon Choi | Added the PR #49 garment-analysis implementation note, skirt-over-trousers acceptance criteria, analysis concurrency and retry requirements, and analysis failure guidance. |
 
 ---
 
@@ -219,6 +220,22 @@ judgement, so that outfit recommendations use the fit, length, sleeve and season
 | W7-6 | **Given** deletion succeeded, **when** I reopen the app, home or Codibook, **then** the deleted garment and related outfits are not restored from stale account caches. |
 | W7-7 | **Given** a deleted garment's photos are no longer used by any garment or registration draft, **when** deletion succeeds and file storage is available, **then** its unused original, separated and generated photos are removed from storage. |
 | W7-8 | **Given** a photo is still used by another garment, draft or account, **when** I delete my garment, **then** the remaining items keep their photos. A rolled-back deletion also keeps the original records and files. |
+
+#### US-W8 · Register a skirt worn over trousers as separate items
+
+*As a user, I want a visibly distinct skirt and trousers in my worn photo to be recognised separately, so that I can register both garments without photographing them again.*
+
+**Implementation status:** implemented in [PR #49](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/49), correcting candidate validation in the worn-photo registration flow introduced by PR #46.
+
+| # | Acceptance criterion |
+|---|---|
+| W8-1 | **Given** a photo of exactly one person with an independently visible skirt and trousers, **when** garment detection succeeds, **then** both are returned as separate bottom candidates, each with its own selection region and suggested information. At most three garments are returned in total. |
+| W8-2 | **Given** a skirt and trousers returned as separate candidates, **when** I select both, review their information and approve their images before saving, **then** they are saved as separate garments in my wardrobe. |
+| W8-3 | **Given** repeated or ambiguous bottom candidates, such as two trouser candidates, **when** the server validates the result, **then** it rejects the result instead of presenting duplicate items as a successful analysis. |
+
+#### Garment photo analysis implementation note (PR #49)
+
+Ordinary garment-photo analysis and worn-photo candidate detection now use OpenRouter to call the configured vision model. Suggestions describe the original photograph; image generation remains a separate step. The existing US-W2 and US-W4 acceptance criteria continue to apply. The analysis limits and failure guidance added by this change are recorded in §5.2 and §6.2.
 
 ### 4.3 Outfit recommendation and conversational styling
 
@@ -481,6 +498,15 @@ These requirements cover preference storage and editing. Recommendation behavior
 | NFR-W4 | **Consistent interaction** | Use the same typography, spacing, cards and primary actions as body analysis. | The wardrobe reuses the shared theme and screen components. |
 | NFR-W5 | **Controlled image and credential handling** | Keep AI credentials on the backend and define how garment photos are processed and retained. | Preview frames are sent to the backend for point detection. The confirmed photo is sent to Gemini on analysis. Analysis requires a signed-in account and stores an owner-linked draft and a normalized photo on the server; the device stores no garment photo of its own. Account records and photos require the owner's valid login. Metadata is removed from server-stored photos. |
 
+#### Photo analysis update (PR #49)
+
+Since PR #49, the garment-photo analysis described in NFR-W5 is routed through OpenRouter rather than the direct Gemini API. The model can still be Gemini; the provider key stays on the backend. The following requirements describe the current analysis path.
+
+| ID | Requirement | Target | Current status |
+|---|---|---|---|
+| NFR-W6 | **Bounded analysis concurrency** | Bound simultaneous external analyses and reject excess requests without accumulating a queue; keep CPU landmark inference under a separate limit. | Implemented: ordinary and worn-photo analyses share a per-process limit of two by default, configurable from one to four. Excess requests return AI_BUSY. CPU landmark inference retains its separate one-request limit. |
+| NFR-W7 | **Controlled paid requests** | A failed analysis must not trigger an automatic paid retry or a fallback call to another provider. | Implemented: OpenRouter failures are returned without automatic retries or provider fallback. Credit shortages, rate limits and configuration failures produce distinct error codes, with safe Android guidance (§6.2); provider details and credentials are not exposed to the user. |
+
 ### 5.3 Outfit recommendation and conversational styling
 
 | ID | Requirement | Target | Implementation status |
@@ -549,6 +575,14 @@ The wireframe shows garment capture, review, analysis and saving. Red branches s
 | **3 Measurement review** | Shows points and calculated lengths on the frozen image. | Measurement selection, manual endpoints, 재촬영, 확인. | 확인 is disabled without a completed measurement, during detection, or with an unfinished point pair. | 확인 → photo confirmation. 재촬영 → live camera. |
 | **4 Photo confirmation** | Shows the photo and measurement summary. | 다시 촬영 and 분석하기. | While analyzing, duplicate analysis is disabled. Failure keeps the photo and shows a retry or retake message. | 분석하기 → progress, then editor on success. |
 | **5 Garment editor** | Edits basic information, optional details, measurements and notes. | Name, category, colors, applicable details, positive cm values, notes. | Invalid values prevent saving. Category changes clear measurements; subtype changes remove inapplicable fields. Saving disables duplicate submissions. | 옷장에 추가 or 저장하기 → wardrobe after success. |
+
+#### Analysis failure guidance (PR #49)
+
+| Scenario | Expected behavior | Status |
+|---|---|---|
+| Analysis credit is exhausted | Explain that the garment-analysis service has insufficient credit and ask the user to contact the administrator for a top-up. Do not automatically repeat the analysis. | implemented |
+| Analysis capacity or provider rate limit is reached | Explain that requests are busy or limited and ask the user to try again later. | implemented |
+| Analysis credentials or model configuration are invalid | Show guidance to check the server's garment-analysis API configuration without displaying credentials or raw provider messages. | implemented |
 
 ### 6.3 Outfit recommendation and conversational styling
 
