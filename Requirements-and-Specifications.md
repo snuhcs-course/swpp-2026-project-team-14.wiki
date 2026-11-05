@@ -13,6 +13,7 @@
 | 0.7 | 2026-10-22 | Dongkun Moon | Removed member names from the section headings. |
 | 0.8 | 2026-10-22 | Juhyeon Choi | Updated conversational editing requirements, implementation status, screen flows and lock semantics to match PR #28 on `develop`. |
 | 0.9 | 2026-11-01 | Ki Hwan Kim | Added Iteration 3 matching-item recommendations and external shopping links (PR #36), in-chat satisfaction feedback (PR #37), and chat-intent evaluation criteria and results (PR #39). |
+| 1.0 | 2026-11-05 | Dongkun Moon | Iteration 3: froze the five user stories used for user acceptance testing (UAT) in a new note at the top of §4; the test plan is in Testing Documentation §4. |
 
 ---
 
@@ -51,6 +52,8 @@ O = supported, X = not supported, △ = partly. Based on publicly described feat
 ---
 
 ## 4. Functional Requirements
+
+> **UAT stories (frozen at the end of Iteration 3).** These stories are tested in user acceptance testing and are not changed from now on: **US-B1** (with US-B2), **US-W2**, **US-W4**, **US-O1**, **US-O2**, **US-O3** and **US-O5**. They are grouped into five UAT tasks in [Testing Documentation](Testing-Documentation) §4. Every feature they specify must be built by the end of the project; US-O5-1 to O5-4 (suggesting what the wardrobe lacks) are scheduled for Iteration 4.
 
 ### 4.1 Body analysis
 

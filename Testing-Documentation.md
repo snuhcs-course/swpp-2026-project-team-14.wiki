@@ -567,8 +567,86 @@ The command reports the period, selected account count, rating counts, satisfact
 
 ## 4. Acceptance Testing
 
-To be completed in Iteration 3 (plan) and Iteration 4 (results).
+This section is the Iteration 3 plan. The results are added in Iteration 4, after the UAT sessions on 11/16 and 11/18.
+
+### 4.1 User stories under test (frozen)
+
+The five stories below were chosen for UAT at the end of Iteration 3 and are not changed afterwards. Each one is a core flow of StyleMate, and together they cover the path from a new account to an outfit the user can act on. The acceptance criteria are those in [Requirements and Specifications](Requirements-and-Specifications) §4; the table names the criteria each UAT task checks.
+
+| UAT | User story | Criteria checked |
+|---|---|---|
+| UAT-1 | **US-B1** Measure my body from two photos (with **US-B2** review) | B1-2, B1-3, B1-4, B1-5; B2 results shown and editable |
+| UAT-2 | **US-W2** Get basic information from a garment photo, and **US-W4** Save a wardrobe item | W2-1, W2-2, W2-3, W4-1 |
+| UAT-3 | **US-O1** Get an outfit from my own wardrobe | O1-1, O1-4, O1-5, O1-6, O1-7 |
+| UAT-4 | **US-O2** Refine an outfit through conversation, and **US-O3** Keep selected garments fixed | O2-1, O2-2, O2-4, O3-1, O3-2 |
+| UAT-5 | **US-O5** Get product recommendations for wardrobe gaps | O5-5, O5-6, O5-7, O5-8, O5-9 |
+
+### 4.2 Participants and setup
+
+| Item | Plan |
+|---|---|
+| Testers | At least 5 people outside the team (other students, not team members or their test accounts) |
+| Device | The team's Galaxy test phone (ARCore supported) with the UAT APK (due 11/13); testers' own Android phones as a fallback |
+| Server | The deployed school server (`main`), checked from the test device before each session |
+| Account | Each tester registers a new account during the session, so no team data is shown |
+| Materials | Printed task cards (one per UAT), 3 garments laid out for photos (a top, a bottom, an outer), a plain wall for body photos |
+| Privacy | Testers may wear tight clothing or use the provided sample body photos; photos are deleted from the device after the session |
+
+### 4.3 Procedure
+
+1. A team member explains the purpose in one sentence and hands over the first task card. The card states the goal, not the steps (for example, "Find out what to wear today from your wardrobe").
+2. The tester works alone. The observer does not help, except to recover from a crash or a network outage; any help is recorded as a deviation.
+3. The observer records, per task: completed or not, time taken, errors seen, and help given.
+4. After each task the tester rates how easy it was (1–5).
+5. Tasks run in order UAT-1 → UAT-5, because later tasks need the body profile and the garments from earlier ones. If UAT-2 fails, the observer adds the three garments with the team's photos so that UAT-3 to UAT-5 can still be tested, and records this.
+
+### 4.4 Task cards and pass criteria
+
+| UAT | Task card (what the tester reads) | Pass when the tester, without help |
+|---|---|---|
+| UAT-1 | "Create your body profile from two photos." | adds a front and a side photo and a valid height, starts the analysis, and sees the measurement result; an invalid photo produces a retake hint and keeps the other photo |
+| UAT-2 | "Add three of the garments on the table to your wardrobe." | registers the garments, sees a suggested name, category and colours for each, and finds all three in 옷장 after reopening the app |
+| UAT-3 | "Find out what to wear today." | opens 홈, sees three outfits made only of their own garments with the weather band and the reasons, and steps through them |
+| UAT-4 | "Keep the top you like and make the rest of the outfit more casual." | locks a garment, sends a request in 대화로 수정하기, and gets a revised outfit in which the locked garment is unchanged |
+| UAT-5 | "Find what would go well with one of your garments, and where to buy it." | opens 어울리는 옷 추천 for a saved garment, sees the predicted attributes and up to three owned matches, and opens the Musinsa search link |
+
+A story **passes** when at least 4 of 5 testers (80 %) complete its task without help. Task time and ease ratings are reported but do not decide pass or fail.
+
+### 4.5 Results (Iteration 4)
+
+To be filled after the UAT sessions, one row per tester and story:
+
+| UAT | Tester | Date | Pass / Fail | Time | Ease (1–5) | Deviations from the criteria |
+|---|---|---|---|---|---|---|
 
 ## 5. Alpha & Beta Testing
 
 To be completed in Iteration 5.
+
+## 6. Heuristic Evaluation
+
+The heuristic evaluation was held in class on 11/04 with the HE APK (`main` on 11/03, a 45-item dummy wardrobe in every account so evaluators could see recommendations right after signing up). Evaluators rated the app against Nielsen's 10 heuristics on the course sheet (`team14-iter3-he.xlsx`).
+
+### 6.1 Key findings (Round 1)
+
+| Area | Issue found | Related heuristic | Planned fix |
+|---|---|---|---|
+| 홈 | Two refresh buttons (top and floating) with no clear difference | Consistency and standards | Keep one refresh button |
+| 홈 | The floating button can move below the visible screen | Visibility of system status | Keep the button inside the screen |
+| 옷장 | Camera registration cannot use a worn photo (only gallery can) | Flexibility and efficiency of use | Allow the worn-photo flow from the camera too |
+| 옷장 | One value shown in two spellings ("노말" / "노멀") | Consistency and standards | Use one label per value |
+| 옷장 | The delete icon looks like a pencil (edit) | Match between system and the real world | Use a standard trash icon |
+| 대화로 수정하기 | An outfit saved to the 코디북 cannot be undone from the chat | User control and freedom | Add undo after saving |
+| 대화로 수정하기 | No auto-scroll when a new message or garment appears | Visibility of system status | Scroll to the newest message |
+| 대화로 수정하기 | Trip or plan requests ("다음 주 도쿄") are not understood | Flexibility and efficiency of use | Handle destination weather and occasion |
+| Account | The 코디북 seems to disappear after logging out and back in | Visibility of system status | Reload the 코디북 for the account after login |
+
+### 6.2 Requests from the TA and the professor
+
+- **Keep learning:** update the user's taste as likes, saves and wear history accumulate.
+- **Schedule-aware recommendation:** remember what was worn for an event and suggest something different next time.
+- **Laundry mode:** set a worn garment aside for a while instead of deleting it.
+
+### 6.3 Follow-up
+
+The fixes above and the three requests are planned for Iteration 4 and were reviewed in the 11/04 TA meeting (Meeting Log). The severity of each issue per evaluator is recorded in the HE sheet.

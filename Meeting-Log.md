@@ -219,3 +219,43 @@
 - [ ] Kihwan Kim (Group 3): recommendation reasons, chat rating, product recommendation, chat evaluation, Chat/Home ViewModel tests, HE APK by Tue 11/03 23:59, share the wiki-to-PDF tool
 - [ ] Dongkun Moon (PM): help Group 1 with testing, update the wiki after HE
 - [ ] All: merge the HE screens into `develop` by 11/03
+
+<br>
+
+---
+
+<br>
+
+# 2026.11.04
+
+**Participants:** Hyeon U Jeong, Dongkun Moon (PM), Kihwan Kim, Juhyeon Choi
+
+**Agenda:** Heuristic Evaluation in class, then the Iteration 3 TA meeting
+
+### Discussion
+
+**Heuristic Evaluation (Round 1)**
+- Evaluators used the HE APK with the shared dummy wardrobe; recommendations, chat, worn-photo registration and deletion all ran on the school server.
+- 홈: two refresh buttons with no clear difference, and the floating button can slip below the screen.
+- 옷장: camera registration cannot use a worn photo, one value appears in two spellings (노말 / 노멀), and the delete icon looks like a pencil.
+- 대화로 수정하기: no undo after saving to the 코디북, no auto-scroll for new messages, and trip requests ("다음 주 도쿄") are not handled.
+- Account: the 코디북 seemed to disappear after logging out.
+- The TA and the professor asked for continuous learning from user data, schedule-aware recommendations (a different outfit for a repeated event) and a laundry mode (set a garment aside without deleting it).
+
+**TA Meeting Feedback**
+- The final lecture will have many users at once: make sure the API calls and the school server hold up under that load.
+- Make virtual try-on work properly.
+- Decide how the garment analysis will be tested.
+- Musinsa: look at the whole wardrobe and show what is missing for the coming season ("you have these, so these items you can buy would help").
+- The recommender's 48.8 % fill-in-the-blank accuracy is only shown as better than chance (25 %), and it is low. Compare it with other models or apps, or run a survey (for example 20 people rating outfits from 1 to 7).
+- The fit score itself is low and hard to read. Instead of a score, show three pros and three cons and state why points were taken off.
+
+### Action Items
+
+- [ ] All: add the HE fixes and the TA feedback to the Iteration 4 schedule (A-tasks)
+- [ ] Hyeon U Jeong: virtual try-on with outerwear; recommender evaluation against other models and a rating survey
+- [ ] Juhyeon Choi: garment analysis evaluation method and set
+- [ ] All: assign the remaining HE fixes (홈 buttons, labels and icons, chat undo and auto-scroll, trip requests, 코디북 after logout) at the Iteration 4 kickoff
+- [ ] Dongkun Moon (PM): acceptance test plan, HE summary and wiki updates; `iteration-3-demo` branch; eTL submission; load test before the final lecture
+- [ ] All: write your part of the AI Collaboration Report – Iteration 3 by 11/06
+

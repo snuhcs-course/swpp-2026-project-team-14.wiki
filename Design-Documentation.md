@@ -14,6 +14,7 @@
 | 0.7 | 2026-10-22 | Dongkun Moon | Removed member names from the section headings. Redrew the five body analysis and outfit recommendation diagrams (overall architecture, body analysis architecture and class diagram, outfit recommendation architecture and data model) with hand-placed layouts and right-angle connectors, as light PNG images with SVG sources. The overall and body analysis architectures now also show the account API (`apps/users`) and where the body profile is saved; the chat feature is marked as in progress (PR #28). |
 | 0.8 | 2026-10-22 | Juhyeon Choi | Marked conversational editing as implemented; added the chat API and §5.7 design covering garment locks, text interpretation, outfit previews, saving and error handling. |
 | 0.9 | 2026-11-01 | Ki Hwan Kim | Added the matching-item/search-link architecture and API (PR #36), chat feedback persistence and satisfaction aggregation (PR #37), and evaluation/test tooling for chat interpretation and ViewModels (PR #39, #41). |
+| 1.0 | 2026-11-05 | Dongkun Moon | Iteration 3: described the random pick order that makes each 홈 refresh return different outfits (PR #58) in §5 step 5, and why the exploration pool alone did not vary results for small wardrobes. |
 
 ---
 
@@ -1061,7 +1062,8 @@ local demo pages.
    (`fit.py`, table-driven rules with sources in `rules/body_shapes.json`); `taste` = 0.65 × learned
    attribute weights + 0.35 × profile style match (a garment whose K-Fashion styles match a profile chip
    scores 1.0 against 0.3 for one that does not). The top 36 candidates per slot plus 8 random others
-   (exploration) go forward, so the result is not always the same three outfits.
+   (exploration) go forward. A wardrobe with no more than 36 garments in a slot has no exploration pool, so
+   this step alone does not vary the result for small wardrobes; step 5 adds the variation (PR #58).
 3. **Combination scoring.** For each outfit template of the weather band (top+bottom, outer+top+bottom, …)
    all remaining combinations are scored as NumPy arrays:
    `total = 0.30 compat + 0.25 body/fit + 0.15 colour + 0.15 season + 0.15 taste`, minus penalties.
@@ -1074,7 +1076,12 @@ local demo pages.
    colour-pair PMI learned from K-Fashion. Rain and snow penalise materials such as suede and linen.
 5. **Diversity.** Outfits already shown (`seen_keys`) lose 0.5, and MMR (λ = 0.5) picks the final three so
    that they differ from each other; similarity counts shared garments fully and the same kind or colour
-   of garment partly.
+   of garment partly. Each request draws a new random seed, and MMR orders the candidates by
+   `rank = total + U(0, 0.05)` instead of `total` (`Request.jitter`, `PICK_JITTER = 0.05` in
+   `apps/outfits/views.py`, PR #58). Near-tied outfits therefore come out in a different order on each
+   refresh, while `total` and the reasons shown to the user stay unchanged. In 40 simulated requests on the
+   45-item HE wardrobe the first outfit took 9 different values, and the mean score of the picked outfits
+   fell by about 0.18 points out of 100. A jitter of 0 keeps results deterministic (used in the tests).
 6. **Explanation.** `explain.py` turns the winning components into Korean lines ("이 코디를 고른 이유") and
    each item gets a note describing how it fits this body. Wording about the body is styling-only by
    policy: no weight or health judgements.
