@@ -8,6 +8,7 @@
 | 0.1 | 2026-10-06 | KiHwan Kim | Add content for infrastructure & gitops deployment (P6, P7, P15). |
 | 0.1 | 2026-10-07 | Hyeon U Jeong | Added the Iteration 1 wardrobe report: AI-assisted development, Korean prompts, human corrections and reflection. |
 | 0.1 | 2026-10-09 | Juhyeon Choi | Added the Iteration 1 report for project planning, documentation, wireframes, and iteration coordination. |
+| 0.2 | 2026-11-05 | Dongkun Moon | Added the one-page Iteration 3 report (a–f and the takeaway) for the whole team; member details stay on the Iteration 3 page. |
 
 ---
 
@@ -371,3 +372,51 @@ Representative prompts are edited summaries of the Korean prompts I used during 
 - **Use AI to review existing artifacts against explicit guidelines** rather than repeatedly regenerating documents.
 - **Clearly separate requirements, implemented features, and future work** in prompts.
 - **Verify cross-feature technical information with the responsible feature owner** before publication.
+
+---
+
+# Iteration 3 — Advanced Testing and Evaluation (2026-10-23 ~ 2026-11-06)
+
+**Contributors:** Hyeon U Jeong, Dongkun Moon, Kihwan Kim, Juhyeon Choi · **Tools:** Claude Code (Claude Opus 5.5), Codex (OpenAI) · Member details: [[AI Collaboration Report – Iteration 3]] · Prompts: [[Iteration 3 – Prompt Log]]
+
+## a) Where AI was used
+
+- **Features:** worn-photo registration and OpenRouter garment analysis (PR #46, #49), matching items with a shopping search link (PR #36), chat reasons and satisfaction (PR #37), virtual fitting with Nano Banana (PR #66), wardrobe deletion (PR #53), varied recommendations (PR #58).
+- **Testing:** fixed-case AI evaluations for chat (PR #39) and garment analysis (PR #69), ViewModel tests (PR #41, #65), the recommender comparison and the UAT plan (Testing Documentation §3–4).
+- **Operations:** the HE dummy wardrobe and its removal (PR #51, #60), CI fixes (PR #47), releases and the server diagnosis.
+- **Not done by AI:** product scope (2D fitting instead of 3D, no Musinsa crawling, no K-Fashion photos in the APK), server access and secrets, the paid-model budget, and every merge and wiki publication.
+
+## b) Prompt history
+
+All prompts are in the [[Iteration 3 – Prompt Log]] (M, S, E, T, D, V, G and J entries). Representative ones:
+- "Before running the model, create and commit the fixed cases, a shared wardrobe, the scoring rubric and the pass criteria." (E01)
+- "Context: when I refresh 홈, the outfits always come in the same order … Task: check whether there is any randomness per request." (D21)
+- "Cleanly remove GPU handling and connect Nano Banana 2.1." (V15)
+
+## c) What AI did well
+
+- **Reproducible evaluation:** cases and thresholds were committed before each run, and the runners save per-case results. Chat passed 33/34, garment analysis 45/45.
+- **Diagnosis without code changes:** running the server's chat and vision code locally with the same model (36/36 requests succeeded) showed that the HE failures came from a missing key on the server.
+- **Measured trade-offs:** the variety change was simulated before merging (9 different first outfits in 40 refreshes, −0.18 points), and the fitting models were compared on time, output and cost under a $3 budget.
+- **Reuse of existing code:** the matching feature reused the masked model and vocabulary, and fitting reused the CPU backend's authentication and storage instead of a new GPU service.
+
+## d) Hallucinations and errors
+
+- A new random seed was expected to vary outfits, but the exploration pool was empty for a 15-garment-per-slot wardrobe; a simulation caught it.
+- An invalid test import (`assertDoesNotExist`) and coverage figures labelled as line coverage that were instruction coverage; both were caught in CI and by comparing JaCoCo columns.
+- More FASHN steps were expected to fix outerwear boundaries; visual checks still showed clipped sleeves, so the pipeline changed.
+- A full-photo FashionCLIP score (66.4 %) looked like a strong baseline until a background-only control (42.2 %) showed that the photo, not the garment, gave the answer.
+
+## e) Prompt revisions
+
+- **Shopping link:** "fetch the top product images, names and links from Musinsa" → "make the search URL a shortcut button". The first would have meant crawling, which the team had ruled out.
+- **Flat-lay image:** "turn a worn garment into a flat-lay" → "use the segmentation only as the input to regenerating the image". Stating the expected output gave the next result a concrete check.
+- **Server fix:** "log in to the server with the team keys" → "tell me exactly what to run". The keys stayed with the team, and a script we ran ourselves fixed the server.
+
+## f) Manual work and why
+
+- Secrets and server commands were handled by team members, never by an agent.
+- Generated images and phone screens were checked by eye, because a valid response does not show that a garment looks right.
+- The UAT stories, the pass thresholds and the paid budget were decided by the team before any results.
+
+**Takeaway for Iteration 4:** commit the cases and thresholds before every evaluation, and run each release on a phone over the school network before it is shown to anyone.
