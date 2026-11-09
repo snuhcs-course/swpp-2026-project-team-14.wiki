@@ -301,7 +301,7 @@
 
 # 2026.11.09
 
-**Participants:** Hyeon U Jeong, Dongkun Moon, Kihwan Kim, Juhyeon Choi
+**Participants:** Hyeon U Jeong (PM), Dongkun Moon, Kihwan Kim, Juhyeon Choi
 
 **Agenda:** Iteration 4 planning and UAT preparation
 
