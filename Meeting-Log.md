@@ -292,3 +292,63 @@
 - [ ] Dongkun Moon (PM): acceptance test plan, HE summary and wiki updates; `iteration-3-demo` branch; eTL submission; load test before the final lecture
 - [ ] All: write your part of the AI Collaboration Report – Iteration 3 by 11/06
 
+
+<br>
+
+---
+
+<br>
+
+# 2026.11.09
+
+**Participants:** Hyeon U Jeong, Dongkun Moon, Kihwan Kim, Juhyeon Choi
+
+**Agenda:** Iteration 4 planning and UAT preparation
+
+### Discussion
+
+**Progress Since HE**
+- Added test coverage and completed try-on, try-off, and wardrobe recommendation work.
+
+**Iteration 4 Schedule**
+- Iteration 4 runs through Fri 11/20 23:59.
+- Prioritize the assigned features and HE fixes; additional improvements are lower priority.
+
+**UI/UX and Design — Juhyeon Choi**
+- Improve the overall design, visual consistency, and readability.
+- Review `/Impeccable` and apply it where useful.
+- Continue design improvements across Iterations 4 and 5, coordinating final UI polishing with the feature owners.
+
+**Product Recommendation — Kihwan Kim**
+- Recommend garment types outside the user's wardrobe that have high compatibility scores, with relevant Musinsa links.
+- Lower priority: analyze the whole wardrobe and suggest missing items, such as a gray sweater or an ivory cardigan.
+
+**HE Feedback and Chat Enhancements — Dongkun Moon**
+- Address the overall HE feedback.
+- Extend chat to handle requests involving locations, dates, and trips.
+- Lower priority: investigate ways to reduce waiting time as API calls increase.
+- Test the feasibility of Google Calendar or device calendar integration for context-aware recommendations. Drop the experiment if it requires social login or substantial account/database changes.
+
+**Scope Decisions**
+- Exclude retraining the shared model with accumulated user feedback this semester: realistic multi-user evaluation is not feasible within the course.
+- Do not add a laundry mode for now. Users can keep the other items locked and replace an unavailable garment through the existing recommendation flow.
+- Discussed letting users swipe through three recommended outfits and regenerating the set on refresh, instead of showing a confusing counter.
+
+**Shared Rules and Iteration 5**
+- Anyone may fix small UI/UX issues, such as duplicate buttons. Share the planned work in KakaoTalk to avoid overlap, and notify the team after completion.
+- In Iteration 5, each member will use the app and address feedback from actual use.
+
+**UAT**
+- Use the 11/09 version, immediately after Iteration 3, for UAT.
+- Ongoing work may be merged into `develop`, but keep new changes out of `main` to preserve the UAT version.
+- Prepare the UAT test documentation by Fri 11/13. Upload partial drafts early so the teaching staff can provide feedback.
+- Conduct UAT on Mon 11/16.
+
+### Action Items
+
+- [ ] Juhyeon Choi: improve UI/UX consistency and readability; review `/Impeccable`
+- [ ] Kihwan Kim: implement product recommendations with relevant Musinsa links
+- [ ] Dongkun Moon: address HE feedback and extend chat for locations, dates, and trips
+- [ ] All: share small UI/UX fixes in KakaoTalk and coordinate overlapping work
+- [ ] All: prepare the UAT test documentation by 11/13 and keep the 11/09 UAT version unchanged
+- [ ] All: complete the planned Iteration 4 work by 11/20 23:59
