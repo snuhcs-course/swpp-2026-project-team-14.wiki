@@ -31,7 +31,8 @@
 
 ### Action Items
 
-- [ ] Test clothing analysis model and measurement accuracy
+- [x] Test clothing analysis model
+- [ ] Test clothing measurement accuracy
 - [x] Finalize clothing attributes and DB schema
 - [ ] Share and refine Figma wireframe
 - [x] Update Requirements & Design Documents
@@ -162,9 +163,10 @@
 - [ ] Define the AI evaluation: frozen test set, thresholds, baselines (untrained model, plain LLM) and the archived fill-in-the-blank questions
 - [ ] Measure API latency (body analysis, garment analysis, recommendation)
 - [ ] Research body–size–fit relations and use body data beyond filtering
-- [ ] Show the reasons in recommendations and draft a story-based user scenario
+- [x] Show the reasons in recommendations
+- [ ] Draft a story-based user scenario
 - [x] Decide the priority of recommending clothes outside the wardrobe
-- [ ] Review virtual try-on / try-off models (CatVTON, FASHN VTON 1.5, TEMU-VTOFF)
+- [x] Review virtual try-on / try-off models (CatVTON, FASHN VTON 1.5, TEMU-VTOFF)
 - [ ] Set up review pairs so that every PR gets a review
 
 <br>
@@ -214,11 +216,15 @@
 
 ### Action Items
 
-- [ ] Hyeon U Jeong (Group 1): try-on view and backend API, recommendation model evaluation, API latency, Auth/GuestImport ViewModel tests
-- [ ] Juhyeon Choi (Group 2): gallery-photo registration, garment and body analysis evaluation, Wardrobe/GarmentAnalysis ViewModel tests
+- [x] Hyeon U Jeong (Group 1): try-on view and backend API
+- [ ] Hyeon U Jeong (Group 1): recommendation model evaluation
+- [ ] Hyeon U Jeong (Group 1): API latency
+- [x] Hyeon U Jeong (Group 1): Auth/GuestImport ViewModel tests
+- [x] Juhyeon Choi (Group 2): gallery-photo registration, garment and body analysis evaluation, Wardrobe/GarmentAnalysis ViewModel tests
 - [x] Kihwan Kim (Group 3): recommendation reasons, chat rating, product recommendation, chat evaluation, Chat/Home ViewModel tests, HE APK by Tue 11/03 23:59, share the wiki-to-PDF tool
-- [ ] Dongkun Moon (PM): help Group 1 with testing, update the wiki after HE
-- [ ] All: merge the HE screens into `develop` by 11/03
+- [ ] Dongkun Moon (PM): help Group 1 with testing
+- [x] Dongkun Moon (PM): update the wiki after HE
+- [x] All: merge the HE screens into `develop` by 11/03
 
 <br>
 
@@ -251,7 +257,9 @@
 - [x] Kihwan Kim: build the HE APK and submit it by 11/03 23:59
 - [x] Dongkun Moon (PM): prepare a dummy wardrobe for every account and check the server and the APK on the team phone
 - [x] Hyeon U Jeong: decide whether virtual try-on goes into HE (left out; moved to Iteration 4)
-- [ ] All: finish the AI module tests and ViewModel tests by 11/04
+- [x] All: finish the body analysis, garment analysis and chat AI module tests (original deadline: 11/04)
+- [ ] All: finish the recommendation model evaluation (original deadline: 11/04)
+- [x] All: finish the ViewModel tests (original deadline: 11/04)
 
 <br>
 
@@ -286,11 +294,16 @@
 ### Action Items
 
 - [ ] All: add the HE fixes and the TA feedback to the Iteration 4 schedule (A-tasks)
-- [ ] Hyeon U Jeong: virtual try-on with outerwear; recommender evaluation against other models and a rating survey
-- [ ] Juhyeon Choi: garment analysis evaluation method and set
-- [ ] All: assign the remaining HE fixes (홈 buttons, labels and icons, chat undo and auto-scroll, trip requests, 코디북 after logout) at the Iteration 4 kickoff
-- [ ] Dongkun Moon (PM): acceptance test plan, HE summary and wiki updates; `iteration-3-demo` branch; eTL submission; load test before the final lecture
-- [ ] All: write your part of the AI Collaboration Report – Iteration 3 by 11/06
+- [x] Hyeon U Jeong: virtual try-on with outerwear
+- [x] Hyeon U Jeong: recommender evaluation against other models
+- [ ] Hyeon U Jeong: conduct a rating survey
+- [x] Juhyeon Choi: garment analysis evaluation method and set
+- [x] All: assign the remaining HE fixes (홈 buttons, labels and icons, chat undo and auto-scroll, trip requests, 코디북 after logout) at the Iteration 4 kickoff
+- [x] Dongkun Moon (PM): acceptance test plan, HE summary and wiki updates
+- [x] Dongkun Moon (PM): prepare the `iteration-3-demo` branch
+- [ ] Dongkun Moon (PM): eTL submission
+- [ ] Dongkun Moon (PM): load test before the final lecture
+- [x] All: write your part of the AI Collaboration Report – Iteration 3 by 11/06
 
 
 <br>
