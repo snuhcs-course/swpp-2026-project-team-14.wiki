@@ -20,7 +20,7 @@
 | 1.3 | 2026-11-05 | Juhyeon Choi | Added §3.5 for the PR #49 OpenRouter vision integration: shared request/response handling, configuration, separate inference limits, provider errors and skirt-over-trousers candidate validation. |
 | 1.4 | 2026-11-05 | Hyeon U Jeong | Added virtual-fitting architecture, the investigation of 2D/API and 3D candidates, Nano Banana selection, API/job lifecycle, privacy and deployment limits (issue #33, PR #66). |
 | 1.5 | 2026-11-05 | Dongkun Moon | Filled §6 Design Patterns with the patterns used in the code (Strategy, Repository, MVVM, constructor injection, Decorator, lazy singleton, bounded job queue). |
-| 1.6 | 2026-11-12 | Dongkun Moon | Iteration 4: §5.4 now describes how the shown 어울림 점수 is calibrated (quantile knots from 3,000 recommended outfits, flat taste left out, shown as half-step stars; PR #72) and records that the planned g(x) transform for H and T was not adopted. |
+| 1.6 | 2026-11-12 | Dongkun Moon | Iteration 4: §5.4 now describes how the shown 어울림 점수 is calibrated (quantile knots from 3,000 recommended outfits, flat taste left out, shown as half-step stars, a typical pick at 4.5; PR #72) and records that the planned g(x) transform for H and T was not adopted. |
 
 ---
 
@@ -1189,18 +1189,18 @@ and each outfit card shows it as a calibrated score, 어울림 점수 = round(f(
 | Percentile of the reference raw totals | Raw total | 어울림 점수 | Stars |
 |---|---|---|---|
 | — (lower end) | 0.000 | 0 | 0.5 |
-| 5th | 0.474 | 50 | 2.5 |
-| 25th | 0.559 | 70 | 3.5 |
-| 50th | 0.624 | 80 | 4.0 |
-| 75th | 0.683 | 86 | 4.5 |
-| 95th | 0.759 | 93 | 4.5 |
+| 5th | 0.474 | 70 | 3.5 |
+| 25th | 0.559 | 85 | 4.5 |
+| 50th | 0.624 | 90 | 4.5 |
+| 75th | 0.683 | 95 | 5.0 |
+| 95th | 0.759 | 98 | 5.0 |
 | — (upper end) | 1.000 | 100 | 5.0 |
 
 - **Reference distribution:** the raw totals of 3,000 outfits that `recommend` returned for 600 random wardrobes of saved garments, across 4 bodies, 6 temperatures (0–29 °C) and 4 style choices. Two runs with different seeds agreed within 0.01 at every knot, while their minimums differed by 0.07.
 - **Robust to outliers:** the knots are percentiles, so a few extreme outfits do not move the scale. Outfits outside the 5th–95th range are still mapped, linearly to the fixed ends 0 and 100.
 - **Ranking unchanged:** f is strictly increasing, so it changes only the number on the card, never which outfits are picked or their order.
 - **Flat taste left out of the shown score:** with no feedback and no style choices, T is 0.5 for every outfit and carries no information. The shown score then uses the other four weights renormalised (C 0.35, B 0.29, H 0.18, S 0.18). Ranking is unaffected, because a constant T adds the same amount to every outfit.
-- **Effect:** for the test account the shown scores went from 65–73 to 73–93 (median 77, about 4 stars), and neighbouring cards in one carousel showed 4.5 and 3.0 stars.
+- **Effect:** a typical recommended outfit reads 4.5 stars, the top quarter 5, and only the weakest tenth (wrong for the weather, clashing colours) 3.5 or less. For the test account without style choices, 58 of 60 home outfits read 4.5 or 5 stars (scores 82–98, median 88; 65–73 before the calibration).
 - The response keeps the uncalibrated value as `raw_total` for evaluation. Tests: `tests/recommendation/test_display_score.py` (monotone, fixed ends, flat taste left out).
 
 **Not adopted: the g(x) transform for H and T.** Iteration 3 proposed spreading H and T with g(x) = 100 · x² / (x² + (100 − x)²) around the request median. The HE feedback was about the score looking low and alike on the card, which the calibration above addresses without changing the ranking. Changing H and T would change which outfits are picked, which needs the recommendation evaluation again, so it stays open. The finding that H and T barely vary still holds.
