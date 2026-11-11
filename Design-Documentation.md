@@ -20,6 +20,7 @@
 | 1.3 | 2026-11-05 | Juhyeon Choi | Added §3.5 for the PR #49 OpenRouter vision integration: shared request/response handling, configuration, separate inference limits, provider errors and skirt-over-trousers candidate validation. |
 | 1.4 | 2026-11-05 | Hyeon U Jeong | Added virtual-fitting architecture, the investigation of 2D/API and 3D candidates, Nano Banana selection, API/job lifecycle, privacy and deployment limits (issue #33, PR #66). |
 | 1.5 | 2026-11-05 | Dongkun Moon | Filled §6 Design Patterns with the patterns used in the code (Strategy, Repository, MVVM, constructor injection, Decorator, lazy singleton, bounded job queue). |
+| 1.6 | 2026-11-12 | Dongkun Moon | Iteration 4: §5.4 now describes how the shown 어울림 점수 is calibrated (quantile knots from 3,000 recommended outfits, flat taste left out, shown as half-step stars; PR #72) and records that the planned g(x) transform for H and T was not adopted. |
 
 ---
 
@@ -1164,9 +1165,11 @@ With a six-garment wardrobe one request takes about 10 ms of engine time on a la
 (onnxruntime, models loaded once per process via `lru_cache`). End-to-end latency on the course server
 has not been benchmarked.
 
-**The 어울림 점수 shown on 홈.** The score shown with each outfit is the combination score of step 3 on a 0–100 scale:
+**The 어울림 점수 shown on 홈.** Outfits are ranked by the combination score of step 3, the raw total
 
-어울림 점수 = round(100 × clip₀,₁(0.30 C + 0.25 B + 0.15 H + 0.15 S + 0.15 T − P))
+raw = clip₀,₁(0.30 C + 0.25 B + 0.15 H + 0.15 S + 0.15 T − P)
+
+and each outfit card shows it as a calibrated score, 어울림 점수 = round(f(raw)), drawn as 0.5–5 stars in half steps (stars = round(score / 10) / 2, at least 0.5). f is described below the table.
 
 | Symbol | Component | How it is computed |
 |---|---|---|
@@ -1179,18 +1182,28 @@ has not been benchmarked.
 
 **Finding: H and T hardly vary.** In the HE wardrobe, C and S spread widely across outfits, but H stays at about 70–75 and T at about 50–67.5. Because these two components barely change, they add almost the same amount to every outfit, so they do little to rank outfits and make the scores of different outfits look alike.
 
-**Planned change (Iteration 4): spread H and T before they are added.** A proposed transform is
+**Why the raw total looked low.** C is a percentile against real K-Fashion outfits, so an ordinary real outfit already scores only 0.5 on it, and the card showed round(100 × raw). In the 11/04 HE the shown scores bunched at 64–68, and two cards next to each other often differed by one point or not at all.
 
-g(x) = 100 · x² / (x² + (100 − x)²)
+**Shown-score calibration (Iteration 4, PR #72).** f is a piecewise-linear map through quantile knots of a reference distribution, not an offset or a stretch around the mean:
 
-It keeps 0, 50 and 100 fixed and is steepest at 50, where it doubles differences. Applied directly, it barely helps H, whose values lie far from 50:
-
-| Component | Observed range | g(x) applied directly | g(x − median + 50) |
+| Percentile of the reference raw totals | Raw total | 어울림 점수 | Stars |
 |---|---|---|---|
-| H | 70–75 (spread 5) | 84.5–90.0 (spread 5.5, ×1.10) | 45–55 (spread 10, ×2.00) |
-| T | 50–67.5 (spread 17.5) | 50.0–81.2 (spread 31.2, ×1.78) | 33–67 (spread 34, ×1.94) |
+| — (lower end) | 0.000 | 0 | 0.5 |
+| 5th | 0.474 | 50 | 2.5 |
+| 25th | 0.559 | 70 | 3.5 |
+| 50th | 0.624 | 80 | 4.0 |
+| 75th | 0.683 | 86 | 4.5 |
+| 95th | 0.759 | 93 | 4.5 |
+| — (upper end) | 1.000 | 100 | 5.0 |
 
-Applied directly, g also raises the mean of H by about 15 points and of T by about 8, which would lift every 어울림 점수 by about 3.5 points without changing the ranking. Centring each component on its median before applying g (the last column) avoids both problems. The median is taken from the scores of the candidate outfits in the same request. Before it replaces the current scores, the change is checked with the recommendation tests and by comparing the outfits picked before and after on the same wardrobes. It is related to the TA's 11/04 feedback that a single score is hard to read: the spread components are also the ones the planned strengths-and-weaknesses explanation will quote.
+- **Reference distribution:** the raw totals of 3,000 outfits that `recommend` returned for 600 random wardrobes of saved garments, across 4 bodies, 6 temperatures (0–29 °C) and 4 style choices. Two runs with different seeds agreed within 0.01 at every knot, while their minimums differed by 0.07.
+- **Robust to outliers:** the knots are percentiles, so a few extreme outfits do not move the scale. Outfits outside the 5th–95th range are still mapped, linearly to the fixed ends 0 and 100.
+- **Ranking unchanged:** f is strictly increasing, so it changes only the number on the card, never which outfits are picked or their order.
+- **Flat taste left out of the shown score:** with no feedback and no style choices, T is 0.5 for every outfit and carries no information. The shown score then uses the other four weights renormalised (C 0.35, B 0.29, H 0.18, S 0.18). Ranking is unaffected, because a constant T adds the same amount to every outfit.
+- **Effect:** for the test account the shown scores went from 65–73 to 73–93 (median 77, about 4 stars), and neighbouring cards in one carousel showed 4.5 and 3.0 stars.
+- The response keeps the uncalibrated value as `raw_total` for evaluation. Tests: `tests/recommendation/test_display_score.py` (monotone, fixed ends, flat taste left out).
+
+**Not adopted: the g(x) transform for H and T.** Iteration 3 proposed spreading H and T with g(x) = 100 · x² / (x² + (100 − x)²) around the request median. The HE feedback was about the score looking low and alike on the card, which the calibration above addresses without changing the ranking. Changing H and T would change which outfits are picked, which needs the recommendation evaluation again, so it stays open. The finding that H and T barely vary still holds.
 
 ### 5.5 Models and why these models
 
