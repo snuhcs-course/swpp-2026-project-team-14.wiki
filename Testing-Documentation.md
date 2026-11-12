@@ -622,6 +622,26 @@ PR #76, commit `ea33a40`. Windows, Python 3.12 (backend, the same commands as Ba
 | Android JVM unit tests | All passed. JVM-only coverage: data 74.4 % / 53.3 %, ViewModel 70.0 % / 61.5 % |
 | Android device test | `WardrobeAnalysisDialogTest` 7/7 passed. UI is measured with device tests, so the JVM-only UI number is not reported. |
 
+### 2.3 Load testing (recommendation API)
+
+Traffic test of the home outfit recommendation button (`POST /api/outfits/recommend/`) on the course server. Scripts and run order: `backend/loadtest/` ([PR #78](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/78)).
+
+| Item | Setting |
+|---|---|
+| Server | One backend pod (gunicorn, 1 worker and 2 threads, CPU limit 2 cores) and MySQL |
+| Load | k6 with 20 test accounts copied from one wardrobe (the API locks the user row, so each virtual user has its own account) |
+| Pass criteria | NFR-O4 (within 10 s), failed requests < 1 %, no failed request during a rolling restart |
+
+| Test | Date | Result |
+|---|---|---|
+| Step load, 1 → 8 requests/s (20 s ramp and 60 s hold per step) | 2026-10-26 | 2,809 requests, 0 failed; p50 58 ms, p95 72 ms |
+| Step load, 3 → 24 requests/s | 2026-10-26 | 8,429 requests, 0 failed; p50 54 ms, p95 77 ms, p99 100 ms, max 223 ms. At 24 requests/s: p95 88 ms, backend CPU about 1.86 cores |
+| Latency breakdown at 1 request/s | 2026-10-26 | Average 66 ms: network round trip (health check) about 17 ms, recommendation calculation in the pod (`inproc_timing.py`) about 9 ms, the rest mainly database access (user row lock, garment reads and outfit save) |
+| Rolling restart under 2 requests/s, before the fix | 2026-10-26 | 2 of 675 requests failed (504); the old pod was stopped while still receiving requests |
+| Rolling restart, after the fix | 2026-11-01 | No failed request. Fix: a 10 s `preStop` wait before the old pod stops ([6de3dfc](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/6de3dfc)) |
+
+**Findings.** Latency did not rise up to 24 requests/s, so the limit was not reached. The calculation is a small part of the response time; the next limits are database access and the backend CPU (close to its 2-core limit at 24 requests/s).
+
 ## 3. AI Module Testing
 
 ### 3.1 Evaluation target and fixed cases
