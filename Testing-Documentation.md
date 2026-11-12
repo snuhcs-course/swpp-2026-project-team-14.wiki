@@ -223,6 +223,7 @@ Additional feature-test records:
 | #39 | ad416e4 | `python -m pytest tests/recommendation/test_eval_chat.py tests/recommendation/test_chat_intent.py` |
 | #41 | cd2e281 | `./gradlew --no-daemon createDebugUnitTestCoverageReport` |
 | [#49](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/49) | cc25b5e; CI merge 4079b0a | Backend: `python manage.py test apps.wardrobe --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon createDebugUnitTestCoverageReport assembleDebug`; local lint: `./gradlew --no-daemon lintDebug`. |
+| [#76](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/76) | ea33a40 | Backend: `python -m pytest tests/recommendation/test_gaps.py`; `python manage.py test apps.outfits.test_wardrobe_gaps --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon testDebugUnitTest`; `./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.swpp.stylemate.wardrobe.WardrobeAnalysisDialogTest`. |
 
 Backend commands run from `backend/`; Android commands run from `frontend/`. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
@@ -350,6 +351,11 @@ Additional feature-test results:
 | #41 | HomeViewModel | 14 tests passed |
 | #41 | ChatViewModel | 20 tests passed |
 | #41 | CodiBookViewModel | 4 tests passed |
+| #76 | Wardrobe gap analysis logic | 21 tests passed |
+| #76 | Wardrobe gap analysis API | 8 tests passed |
+| #76 | Wardrobe gap repository | 5 tests passed |
+| #76 | Wardrobe ViewModel analysis state | 10 tests passed |
+| #76 | Wardrobe analysis popup (device test) | 7 tests passed |
 
 **Android JVM unit-test results — PR #41, commit cd2e281.** All 138 tests passed, with 0 failures and 0 skipped tests. The suite includes 20 ChatViewModel tests, 14 HomeViewModel tests and 4 CodiBookViewModel tests.
 <img width="876" height="789" alt="3" src="https://github.com/user-attachments/assets/06753908-075d-42bb-88a9-169c1daa5165" />
@@ -604,6 +610,17 @@ python3 scripts/coverage_by_layer.py \
 ~~~
 
 On PowerShell use `$env:ANDROID_SERIAL='emulator-5556'`, `.\gradlew.bat` and `python`. Install the instrumented debug APK and grant `android.permission.POST_NOTIFICATIONS` before tests that post notifications. Use an explicit emulator serial; connected tests must not remove a user's installed app or data. The project enables `android.injected.androidTest.leaveApksInstalledAfterRun=true`. HTML reports, raw measurement records and synthetic test output files remain outside Git.
+
+#### Wardrobe gap analysis validation (2026-11-12)
+
+PR #76, commit `ea33a40`. Windows, Python 3.12 (backend, the same commands as Backend CI), JDK 21 and Android Emulator Medium Phone (Android 16 / API 36).
+
+| Scope | Result |
+|---|---|
+| Backend | pytest 294 passed; Django tests 240 passed; no migration changes |
+| Backend coverage | `recommendation/gaps.py` 100 %; Recommendation logic 93.6 % / 84.1 %; Wardrobe and outfit APIs 88.7 % / 80.2 % |
+| Android JVM unit tests | All passed. JVM-only coverage: data 74.4 % / 53.3 %, ViewModel 70.0 % / 61.5 % |
+| Android device test | `WardrobeAnalysisDialogTest` 7/7 passed. UI is measured with device tests, so the JVM-only UI number is not reported. |
 
 ## 3. AI Module Testing
 

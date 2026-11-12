@@ -21,6 +21,7 @@
 | 1.4 | 2026-11-05 | Hyeon U Jeong | Added virtual-fitting architecture, the investigation of 2D/API and 3D candidates, Nano Banana selection, API/job lifecycle, privacy and deployment limits (issue #33, PR #66). |
 | 1.5 | 2026-11-05 | Dongkun Moon | Filled §6 Design Patterns with the patterns used in the code (Strategy, Repository, MVVM, constructor injection, Decorator, lazy singleton, bounded job queue). |
 | 1.6 | 2026-11-12 | Dongkun Moon | Iteration 4: §5.4 now describes how the shown 어울림 점수 is calibrated (quantile knots from 3,000 recommended outfits, flat taste left out, shown as half-step stars, a typical pick at 4.5; PR #72) and records that the planned g(x) transform for H and T was not adopted. |
+| 1.7 | 2026-11-12 | Ki Hwan Kim | Iteration 4: added §5.11 wardrobe gap analysis (PR #76). |
 
 ---
 
@@ -1360,6 +1361,21 @@ The runner records the resolved provider, model and temperature. --show-config d
 ChatModelError carries explicit kind and code fields. Format errors count as failed cases; infrastructure errors are retried and produce INCOMPLETE if unresolved.
 
 ---
+
+### 5.11 Wardrobe gap analysis
+
+| Stage | Implementation |
+|---|---|
+| Entry | The 옷장 분석 button at the top right of 옷장 opens an analysis popup. |
+| Input | GET /api/outfits/wardrobe-gaps/ reads the signed-in user's saved garments. |
+| Size check | At least one top, one bottom and four tops, bottoms and outerwear in total. Otherwise `too_few` is returned without loading the model. |
+| Votes | Each top, bottom and outerwear uses the matching prediction of §5.9 (top → bottom; bottom or outerwear → top) and votes for its three most likely category–colour pairs. |
+| Filter | Pairs with fewer than two votes, and pairs whose category and colour match an owned garment, are dropped. |
+| Ranking | Up to three pairs, by vote count and then by mean probability. The fit is the one the voting garments prefer most. |
+| Response | Title, vote count, reason, the voting garments with photos, and the Musinsa search URL built as in §5.9. `enough` when no pair is left. |
+| Failure | Model loading and prediction errors return a retryable 503. |
+
+The vote count and the garments shown to the user are the actual voters. Dresses and shoes are not analysed.
 
 ## 6. Design Patterns
 

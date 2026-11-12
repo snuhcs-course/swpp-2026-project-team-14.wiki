@@ -17,6 +17,7 @@
 | 1.1 | 2026-11-05 | Ki Hwan Kim | Recorded that O5-1 to O5-4 are not implemented (UAT-5 covers O5-5 to O5-9), aligned the Given/When/Then formatting of O6-6 and O6-9 to O6-11. |
 | 1.2 | 2026-11-05 | Juhyeon Choi | Added the PR #49 garment-analysis implementation note, skirt-over-trousers acceptance criteria, analysis concurrency and retry requirements, and analysis failure guidance. |
 | 1.3 | 2026-11-05 | Hyeon U Jeong | Added the delivered virtual-fitting requirements, user stories, quality/resource/privacy limits and background/result/notification flows (issue #33, PR #66). |
+| 1.4 | 2026-11-12 | Ki Hwan Kim | Iteration 4: added wardrobe gap analysis (PR #76) to US-O5 with O5-10 to O5-13, and updated the status of O5-1 to O5-4. |
 
 ---
 
@@ -56,7 +57,7 @@ O = supported, X = not supported, △ = partly. Based on publicly described feat
 
 ## 4. Functional Requirements
 
-> **UAT stories (frozen at the end of Iteration 3).** These stories are tested in user acceptance testing and are not changed from now on: **US-B1** (with US-B2), **US-W2**, **US-W4**, **US-O1**, **US-O2**, **US-O3** and **US-O5**. They are grouped into five UAT tasks in [Testing Documentation](Testing-Documentation) §4. Every feature they specify must be built by the end of the project; US-O5-1 to O5-4 (suggesting what the wardrobe lacks) are scheduled for Iteration 4.
+> **UAT stories (frozen at the end of Iteration 3).** These stories are tested in user acceptance testing and are not changed from now on: **US-B1** (with US-B2), **US-W2**, **US-W4**, **US-O1**, **US-O2**, **US-O3** and **US-O5**. They are grouped into five UAT tasks in [Testing Documentation](Testing-Documentation) §4. Every feature they specify must be built by the end of the project; US-O5-1 to O5-4 (suggesting what the wardrobe lacks) were implemented in Iteration 4 (PR #76) and are not part of UAT.
 
 ### 4.1 Body analysis
 
@@ -253,7 +254,7 @@ conversation while preserving garments they lock by tapping them.
 | US-O2 · Refine an outfit through conversation | **implemented** | 대화로 수정하기 opens from the current home outfit. Text or direction buttons revise it through `POST /api/outfits/chat/`; explicit save uses `source=chat`. |
 | US-O3 · Keep selected garments fixed | **implemented** | Tapping an outfit item toggles a persistent lock. A text request to keep an item applies only to the current edit and does not create a lock; the chat API supports multiple `locked_ids`. |
 | US-O4 · Manage my style preferences | **implemented** | Preferred fit, styles and favourite colours are edited in 마이프로필 (My Profile) and are applied to every recommendation; body-aware scoring runs whenever a body profile exists. A separate on/off switch for body-aware styling is not implemented: recommendations work with or without a body profile. |
-| US-O5 · Product recommendations for wardrobe gaps | **Matching-item/search-link flow implemented in PR #36** | Selecting a saved garment produces matching attributes, up to three matching owned garments, and a Musinsa search shortcut. |
+| US-O5 · Product recommendations for wardrobe gaps | **Matching-item/search-link flow implemented in PR #36; wardrobe gap analysis in PR #76** | Selecting a saved garment produces matching attributes, up to three matching owned garments, and a Musinsa search shortcut. 옷장 분석 recommends up to three garment types the whole wardrobe lacks. |
 | US-O6 · Tell StyleMate what I think of an outfit | **Home feedback implemented; chat feedback added in PR #37** | Home and chat results support like/dislike feedback. Chat ratings are stored separately by account and garment combination. The server recalculates taste from recorded feedback and returns the updated weights for storage on the device. |
 | US-O7 · Keep an outfit in my 코디북 | **implemented** | Saving, browsing and removing saved outfits in the 코디북 tab. A detail view per saved outfit is not implemented. |
 
@@ -345,8 +346,12 @@ implementation and is covered by the chat tests.
 | O5-7 | **Given** a matching result, **when** I press the Musinsa shortcut, **then** the app opens a search URL containing the predicted attributes as its keyword. |
 | O5-8 | **Given** a matching result, **when** I read its explanation, **then** I can see the recommended attributes and the colour/fit probabilities among the allowed model candidates. |
 | O5-9 | **Given** the matching request fails, **when** the error is displayed, **then** I can retry the request or close the popup. |
+| O5-10 | **Given** my wardrobe has at least one top, one bottom and four tops, bottoms and outerwear in total, **when** I press 옷장 분석, **then** the system recommends up to three garment types that match several of my garments and that I do not already own. |
+| O5-11 | **Given** a wardrobe gap is shown, **when** I read it, **then** I can see how many of my garments it matches, those garments, and a Musinsa search shortcut. |
+| O5-12 | **Given** no garment type is missing or my wardrobe is too small, **when** the analysis finishes, **then** the system says so instead of suggesting a purchase. |
+| O5-13 | **Given** the analysis fails, **when** the error is displayed, **then** I can retry or close the popup. |
 
-**Status of O5-1 to O5-4.** Not implemented. The matching flow (O5-5 to O5-9, PR #36) starts from a garment the user selects: it does not detect wardrobe gaps (O5-1, O5-4), does not use a budget (O5-2), and opens a Musinsa search page instead of suggesting specific products (O5-3). User acceptance testing of US-O5 (UAT-5) covers O5-5 to O5-9 only.
+**Status of O5-1 to O5-4.** Implemented in PR #76 through 옷장 분석 (O5-10 to O5-13): it finds garment types the whole wardrobe lacks (O5-1), shows the owned garments each one matches (O5-3), and does not suggest a purchase when nothing is missing (O5-4). O5-2 is partly covered: style preferences and the wardrobe are used, but budget and the body profile are not. The result is a Musinsa search link, not a specific product. User acceptance testing of US-O5 (UAT-5) covers O5-5 to O5-9 only.
 
 #### US-O6 · Tell StyleMate what I think of an outfit
 
