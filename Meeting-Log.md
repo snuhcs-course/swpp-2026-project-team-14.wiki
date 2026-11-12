@@ -365,3 +365,28 @@
 - [ ] All: share small UI/UX fixes in KakaoTalk and coordinate overlapping work
 - [ ] All: prepare the UAT test documentation by 11/13 and keep the 11/09 UAT version unchanged
 - [ ] All: complete the planned Iteration 4 work by 11/20 23:59
+
+<br>
+
+---
+
+<br>
+
+# 2026.11.11
+
+### Discussion
+
+**HE Feedback and Chat Enhancements — Dongkun Moon**
+
+- Make the compatibility score more intuitive. Consider a star rating or a ranking, such as “1st out of N outfit combinations.”
+- Completed the calendar integration feature.
+
+**UI/UX and Design — Juhyeon Choi**
+
+- Remove metrics users do not need, such as accuracy percentages. Keep the interface minimal and show only essential features.
+- Explore an Apple-inspired design for the wardrobe screen.
+
+**Product Recommendation and Performance — Kihwan Kim**
+
+- Wardrobe-wide recommendations do not need to be mathematically precise. Test locally and include the feature if the results are useful from a user's perspective.
+- Investigate server-side improvements in the deployed environment and whether changes to API request handling can reduce response times.
