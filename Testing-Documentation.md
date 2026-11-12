@@ -628,9 +628,11 @@ Traffic test of the home outfit recommendation button (`POST /api/outfits/recomm
 
 | Item | Setting |
 |---|---|
-| Server | One backend pod (gunicorn, 1 worker and 2 threads, CPU limit 2 cores) and MySQL |
+| Server | One backend pod (backend image `sha-7793a43`; gunicorn, 1 worker and 2 threads; CPU limit 2 cores) and MySQL |
 | Load | k6 with 20 test accounts copied from one wardrobe (the API locks the user row, so each virtual user has its own account) |
 | Pass criteria | NFR-O4 (within 10 s), failed requests < 1 %, no failed request during a rolling restart |
+
+**Measured version.** All runs used the deployment before PR #72, which raises the gunicorn threads from 2 to 8 and caches the weather ([0ca86e3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/0ca86e3)). That configuration was not re-measured. The test sends a fixed temperature, so the weather call and its cache are not part of these numbers.
 
 | Test | Date | Result |
 |---|---|---|
