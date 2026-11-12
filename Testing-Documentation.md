@@ -224,6 +224,8 @@ Additional feature-test records:
 | #41 | cd2e281 | `./gradlew --no-daemon createDebugUnitTestCoverageReport` |
 | [#49](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/49) | cc25b5e; CI merge 4079b0a | Backend: `python manage.py test apps.wardrobe --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon createDebugUnitTestCoverageReport assembleDebug`; local lint: `./gradlew --no-daemon lintDebug`. |
 | [#76](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/76) | fd62f45 | Backend: `python -m pytest tests/recommendation/test_gaps.py`; `python manage.py test apps.outfits.test_wardrobe_gaps --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon testDebugUnitTest`; `./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.swpp.stylemate.wardrobe.WardrobeAnalysisDialogTest`. |
+| [#72](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/72) | 3612897; merged as 221bb4b | Backend: `python -m pytest -q`; `python manage.py test apps.outfits apps.users apps.body_profiles --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon testDebugUnitTest assembleDebug`; device: `HomeScreenTest`. |
+| [#74](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/74) | e17b04b (after merging `develop`); merged as be497c2 | Backend: `python -m pytest tests/recommendation/test_trip.py tests/recommendation/test_weather_cache.py`; `python manage.py test apps.outfits.test_chat --settings=config.test_settings --noinput`; chat evaluation `backend/eval/chat/`. |
 
 Backend commands run from `backend/`; Android commands run from `frontend/`. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
@@ -610,6 +612,41 @@ python3 scripts/coverage_by_layer.py \
 ~~~
 
 On PowerShell use `$env:ANDROID_SERIAL='emulator-5556'`, `.\gradlew.bat` and `python`. Install the instrumented debug APK and grant `android.permission.POST_NOTIFICATIONS` before tests that post notifications. Use an explicit emulator serial; connected tests must not remove a user's installed app or data. The project enables `android.injected.androidTest.leaveApksInstalledAfterRun=true`. HTML reports, raw measurement records and synthetic test output files remain outside Git.
+
+#### HE feedback and chat context validation (2026-11-12)
+
+PR #72 (HE feedback: the home carousel and star ratings, the calendar, the home region, recommending
+without a body profile, error messages, latency) and PR #74 (days and places in chat). Windows 11,
+Python 3.11, JDK 21 and Android Emulator Medium Phone (Android 16 / API 36), on `73-chat-trips` after
+merging `develop` (`e17b04b`), which contains both PRs.
+
+| Scope | Result |
+|---|---|
+| Backend | pytest 285 passed; Django tests (`apps.outfits`, `apps.users`, `apps.body_profiles`) 120 passed |
+| Android JVM unit tests | 336 passed, 0 failed |
+| Android device test | `HomeScreenTest` 6/6 passed (swipe, one outfit for a small wardrobe, star rating, region picker, body-analysis row) |
+| Chat evaluation (PR #74) | 33 of 34 fixed cases passed, the same as before the change |
+| CI | Backend and Frontend CI passed on `3612897` (#72) and `e17b04b` (#74) |
+
+**Behaviour covered.**
+- **Recommendation without a body profile:** works with no `body` and with only the preferences. Nothing is filtered as too small, and the shown score leaves the body component out.
+- **Shown score:** the calibration is monotone with fixed ends and leaves out flat taste.
+- **Days and places in chat:** day parsing (absolute dates, weekdays, weekends, relative words), place lookup, the forecast note and the fallback when the forecast is unavailable.
+- **Weather cache:** fresh, stale with one background refresh, and a failed refresh.
+- **Home:** three outfits or one, swiping selects the outfit actions use, refresh replaces the set, a region change reloads the weather and the outfits, and a failed refresh keeps the outfits and gives the reason.
+- **Chat:** the save toggle and a failed unsave, opening without a body profile, cancelling a request.
+- **Error messages:** each failure code maps to its message.
+
+**Checked on the emulator with the local backend.**
+- **Outfit cards:** neighbouring outfit cards showed different ratings (5.0 / 4.0 / 3.5).
+- **Region:** picking 대구 changed the weather to 17 °C and loaded new outfits.
+- **No server:** with the server stopped, 홈 showed the connection message and recovered with 다시 시도.
+- **Calendar:** only "팀 회의" out of two test events was shown.
+- **Chat:** the cancel confirmation and the save toggle worked.
+
+**Coverage.** Coverage was not measured for these PRs.
+
+**Not tested here.** The gunicorn change (2 → 8 threads) is configuration. It was not load-tested on the course server; §2.3 was measured before it.
 
 #### Wardrobe gap analysis validation (2026-11-12)
 

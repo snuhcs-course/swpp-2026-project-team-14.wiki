@@ -22,6 +22,7 @@
 | 1.5 | 2026-11-05 | Dongkun Moon | Filled §6 Design Patterns with the patterns used in the code (Strategy, Repository, MVVM, constructor injection, Decorator, lazy singleton, bounded job queue). |
 | 1.6 | 2026-11-12 | Dongkun Moon | Iteration 4: §5.4 now describes how the shown 어울림 점수 is calibrated (quantile knots from 3,000 recommended outfits, flat taste left out, shown as half-step stars, a typical pick at 4.5; PR #72) and records that the planned g(x) transform for H and T was not adopted. |
 | 1.7 | 2026-11-12 | Ki Hwan Kim | Iteration 4: added §5.11 wardrobe gap analysis (PR #76). |
+| 1.8 | 2026-11-12 | Dongkun Moon | Iteration 4: added §5.12 (days and places in chat, the phone calendar, the home weather region, recommending without a body profile, error messages, latency) for PR #72 and PR #74; updated the §1.7 libraries and decisions (three outfits swiped side by side, calendar on the device), the §5.1 API (`body` optional, weather cache, day and place in chat) and the §5.6 weather row. |
 
 ---
 
@@ -288,7 +289,8 @@ The chat API returns revised outfit previews. Explicit saving persists a preview
 | ONNX Runtime (CPU) | Backend | Running the masked attribute transformer (`masked_model.onnx`, 1.8 MB) |
 | NumPy | Backend | Vectorised combination scoring (one array per outfit template) |
 | Django, mysqlclient | Backend | Outfit/OutfitItem persistence and the recommendation APIs |
-| Open-Meteo forecast API (free, no key) | External service | Apparent temperature and precipitation for the weather context |
+| Open-Meteo forecast API (free, no key) | External service | Apparent temperature and precipitation for the weather context; the daily forecast for a day and place named in chat (§5.12) |
+| Android `CalendarContract` (`READ_CALENDAR`) | Android | Today's events from the calendars already on the phone (Google, Samsung, Outlook), without any account sign-in (§5.12) |
 | AI Hub K-Fashion dataset | Offline only | Training the compatibility statistics and the masked model (§5.5); no image or label data ships |
 | PyTorch, scikit-learn | Offline only | Training and ONNX export (`backend/scripts/kfashion/`, `requirements-ml.txt`); not in the server image |
 
@@ -299,7 +301,8 @@ The chat API returns revised outfit previews. Explicit saving persists a preview
 | **`recommendation` is a pure Python package with no Django imports** | Like `body_analysis`, the same code runs in the API, in the local demo pages (`python -m recommendation.demo`) and in `pytest`. Django only validates requests and persists rows. |
 | **Our own small models on the server, not an LLM, choose the outfit** | The recommendation must be grounded in garments the user owns and repeatable. Aggregated statistics plus a 1.8 MB ONNX model run on the course CPU server. Free-text chat uses Gemini or OpenRouter to structure requests, while direction buttons call no language model; outfit selection still uses the recommendation engine. |
 | **Recommended outfits are persisted rows, not transient JSON** | Like/dislike and "save to 코디북" need a stable id, and a saved outfit must survive the session. `source` distinguishes `recommended`, `user` and `chat` outfits in one table. |
-| **Three outfits per request, diversified with MMR** | The TA's 10/07 feedback asked for variety rather than a single "best" answer. Returning three visibly different outfits also lets 다른 코디 보기 work without another request. |
+| **Three outfits per request, diversified with MMR, swiped side by side** | The TA's 10/07 feedback asked for variety rather than a single "best" answer. Since Iteration 4 (PR #72) the three outfits are cards in one horizontal pager, each with its own star rating, so they can be compared at a glance; 새로 추천 replaces the whole set. This replaced a 1/3 counter that HE evaluators found confusing. |
+| **The calendar is read on the phone, not through an account** | The 11/09 meeting allowed calendar context only without social login or account changes. Android's calendar provider already holds the Google and Samsung calendars, so one runtime permission is enough; event titles never leave the device, only the occasion word (§5.12). |
 | **REST, not WebSocket** | One request produces one set of outfits (≈ tens of milliseconds of engine time); there is no streaming or server push. Each chat edit also uses a REST request. |
 | **Labels are computed on the server but confirmed by the user** | The measurements come from the phone's AR session and the body profile from a photo estimate, so both can be wrong. The user sees each label with its basis and corrects it before the garment is saved (§5.3). |
 
@@ -1036,13 +1039,13 @@ the Testing Documentation page. The Korean working notes are in `docs/recommenda
 |---|---|---|
 | `POST /api/wardrobe/labels/` | Owner Bearer token; JSON ≤16 KiB: `attributes`, `dimensions`, optional `body`, optional AI `details`, optional `garment_type` | Suggested recommendation labels with the basis for each; nothing is stored. `null` for shoes |
 | `PUT /api/wardrobe/items/{id}/` | The existing editor payload plus an optional `labels` object | Saves the labels the user confirmed (`confirmed: true`). Omitting the key keeps the stored labels; changing the category to shoes clears them |
-| `POST /api/outfits/recommend/` | Owner Bearer token; JSON ≤64 KiB: `body` (required), `weather` or `temp` (required), optional `pref_fit`, `styles`, `preference`, `seen_keys`, `anchor_id`, `count` (1–5, default 3), `occasion` | `count` outfits built only from the owner's saved garments, each with a 0–100 score, its five score components, Korean reasons, the weather band and the request context. The outfits are stored with `source=recommended` |
-| `POST /api/outfits/chat/` | Owner Bearer token; current `garment_ids`, `body`, `weather` or `temp`, user-tapped `locked_ids`, and at least one of `directions` or `text`; optional `history`, `preference`, `seen_keys`, `pref_fit`, `styles` | A revised outfit preview or a clarification, unlock confirmation, or unchanged response. The preview is not stored; see §5.7 |
+| `POST /api/outfits/recommend/` | Owner Bearer token; JSON ≤64 KiB: `body` (optional since PR #72: missing, or only `preferred_fit` and `preferred_styles`, means no body profile, §5.12), `weather` or `temp` (required), optional `pref_fit`, `styles`, `preference`, `seen_keys`, `anchor_id`, `count` (1–5, default 3), `occasion` | `count` outfits built only from the owner's saved garments, each with a 0–100 score, its five score components, Korean reasons, the weather band and the request context. The outfits are stored with `source=recommended` |
+| `POST /api/outfits/chat/` | Owner Bearer token; current `garment_ids`, `body` (optional, as above), `weather` or `temp`, user-tapped `locked_ids`, and at least one of `directions` or `text`; optional `history`, `preference`, `seen_keys`, `pref_fit`, `styles` | A revised outfit preview or a clarification, unlock confirmation, or unchanged response. The preview is not stored; see §5.7. A day and place in `text` switch the weather to that day's forecast there (§5.12) |
 | `GET /api/outfits/` | Owner Bearer token; optional `after` cursor | The owner's saved outfits (코디북), most recently updated first, 20 per page with a `next` cursor |
 | `POST /api/outfits/` | `{garment_ids, source: "user"｜"chat", name?, context?}`; chat saves include `context.chat_save_id` | Saves an outfit assembled in the app or in chat. Exactly one saved top and one saved bottom are required, outerwear is optional. Repeating a chat save with the same ID returns the existing outfit |
 | `GET｜PUT /api/outfits/{id}/` | `PUT {saved?, name?}` | One outfit; `PUT` toggles 코디북 membership and renames it |
 | `POST /api/outfits/{id}/feedback/` | `{feedback: "liked"｜"disliked"｜null, preference}` | The updated outfit and the recomputed taste document, which the app stores back on the device |
-| `GET /api/weather/?lat=&lon=` | Optional coordinates (Seoul by default) | Current Open-Meteo weather and its season band. Cached for 10 minutes; `502 WEATHER_UNAVAILABLE` on failure |
+| `GET /api/weather/?lat=&lon=` | Optional coordinates (Seoul by default; the app sends the region picked on 홈) | Current Open-Meteo weather and its season band. Fresh for 10 minutes, then served for up to an hour while one background refresh runs (§5.12); `502 WEATHER_UNAVAILABLE` on failure |
 | `POST /api/outfits/match-external/` | Owner Bearer token and a saved garment's `garment_id` | Matching attributes, headline, reason, Musinsa search URL and up to three matching owned garments |
 | `POST /api/outfits/chat/feedback/` | Owner Bearer token; `garment_ids`, `feedback` (`liked`, `disliked` or null), and `preference` | Persisted chat feedback, the outfit record and updated taste weights |
 | `POST /api/outfits/chat/feedback/state/` | Owner Bearer token and `garment_ids` | Returns the garment-combination key and its saved in-chat rating. An unrated combination returns feedback=null. |
@@ -1271,7 +1274,7 @@ body numbers but no photos.
 | **The wardrobe is read twice per recommendation** | Scoring runs outside the transaction for latency, then the owner row is locked and the garments are re-read. If a garment's category changed in between, the request fails with `409 GARMENT_CATEGORY_CHANGED` instead of storing an outfit whose slots no longer match. |
 | **Request limits are explicit** | 64 KiB body, `count` ≤ 5, ≤ 100 `seen_keys`, ≤ 1,000 taste weights, each clipped to the allowed range, so a device-held taste document cannot grow without bound or skew scores. |
 | **Unknown vocabulary is tolerated** | Values outside the model vocabulary are logged and ignored rather than raising; whitespace (including NBSP) is normalised before lookup. |
-| **Weather is a separate endpoint** | `GET /api/weather/` is cached for 10 minutes and its result is passed back into the recommendation request, so a weather outage degrades to a plain temperature instead of blocking recommendations. |
+| **Weather is a separate endpoint** | `GET /api/weather/` is cached on the server (fresh for 10 minutes, stale for up to an hour, §5.12) and its result is passed back into the recommendation request, so a weather outage degrades to a plain temperature instead of blocking recommendations. |
 | **Feedback history supports reproducible taste recalculation** | The backend stores a per-account baseline and feedback attribute snapshots. Chat rating changes replace the corresponding contribution, and cancellation removes it before replaying the remaining records with the existing taste algorithm. The updated taste document is returned to the app and persisted in TasteStore. |
 
 Shoe recommendation and occasion-aware scoring (`occasion` is recorded only) are
@@ -1376,6 +1379,65 @@ ChatModelError carries explicit kind and code fields. Format errors count as fai
 | Failure | Model loading and prediction errors return a retryable 503. |
 
 The vote count and the garments shown to the user are the actual voters. Dresses and shoes are not analysed.
+
+### 5.12 Context and robustness (Iteration 4)
+
+PR #74 lets chat recommend for a day and a place, and PR #72 adds the phone calendar, the home weather
+region, recommendations without a body profile, clearer error messages and lower latency.
+
+**Days and places in chat (PR #74).** `recommendation/trip.py` reads the day, the place and the occasion
+from the request text with fixed rules, so a named day never depends on the language model and the model
+call is unchanged.
+
+| Part | Design |
+|---|---|
+| Day | Absolute dates ("11월 15일", "11/15"; a past date means next year), "N일 뒤", weekdays ("토요일", "다음 주 월요일"), weekends and relative words (오늘, 내일, 모레, …), in Korea time. |
+| Place | 50 cities and common destinations with coordinates (서울, 부산, 제주, 강릉, 경주, …). An unknown place keeps the current weather. |
+| Forecast | `weather.daily()` asks Open-Meteo for that day only (minimum and maximum temperature and apparent temperature, the day's maximum chance of rain, the weather code), cached for 30 minutes. The middle of the day's apparent range selects the season band; rain counts from a 60 % chance. |
+| Notes | The answer states the forecast ("내일 부산 최저 9° · 최고 18° · 맑음 날씨에 맞춰 골랐어요") and adds "겉옷을 챙기세요" when the range is 10 °C or more. A day beyond the 16-day horizon, or a failed forecast, keeps the current weather and says so. |
+| Occasion | A named occasion (출근, 데이트, 운동, 여행, 모임) becomes a styling direction unless the request asks for the opposite, and it is stored in the outfit context with the day and place. |
+
+**Phone calendar (PR #72).** 마이프로필 → 소셜 연동 has a switch per account on the device
+(`CalendarConnection`, kept in `LocalUserStore`). Turning it on asks for `READ_CALENDAR`; when the
+permission was denied, the card links to the app settings. `DeviceCalendar` reads today's events through
+`CalendarContract`, and `EventOccasion` keeps only events whose title names an occasion (for example
+"팀 회의" → 출근; "택배 받기" is dropped). 홈 shows the next one ("오늘 17:33 팀 회의 · 본사 3층"); only
+the occasion word goes with the recommendation request and into the outfit context. Home scoring does
+not use the occasion yet.
+
+**Home weather region (PR #72).** The region in the weather line opens a list of 15 cities
+(`HomeRegion`, city-hall coordinates). The choice is kept per account on the device, and only its
+coordinates go to `GET /api/weather/`. Changing it clears the old weather before loading the new one, so
+another city's temperature never shows under the new name; chat reuses the same weather.
+
+**Recommending without a body profile (PR #72).** When body analysis was skipped, the app sends only
+the preferred fit and styles as `body`. The server turns a missing body, or one without height and
+measurements, into an `UnknownBody`:
+- No garment is filtered out as too small, and no silhouette rule fires.
+- Garment labels are not derived from its placeholder height.
+- The body/fit component rests on the preferred fit alone.
+- Like flat taste, the body component is left out of the shown 어울림 score (§5.4), so skipping the analysis does not read as a worse outfit.
+- 홈 shows one row that starts the body analysis.
+
+**Error messages (PR #72).** `ErrorMessages` in the app maps a failed outfit or chat call to what
+happened and what to do next:
+
+| Case | Shown |
+|---|---|
+| No connection | Check Wi-Fi or mobile data and try again |
+| Slow response (chat timeout) | The server is slow, requests may have piled up; try again in about 30 s |
+| `429` or busy | The server is busy; try again in about 30 s |
+| `503` or `*_UNAVAILABLE` | The feature is not ready, the server may be restarting; try again in about a minute |
+| Other `5xx` | A server problem; the wardrobe and saved outfits are safe; try again shortly |
+| Unreadable response | Update the app and try again |
+
+A 4xx with its own wording keeps it. A failed refresh while outfits are on screen shows the reason in a
+snackbar (long messages stay longer) instead of nothing.
+
+**Latency (PR #72).**
+- *Weather cache.* Open-Meteo took about 1.4 s per call (mostly the TLS handshake), and 홈 waited for it on every load. `weather.cached_current()` keeps each reading fresh for 10 minutes. It then serves the reading for up to an hour while one background thread refreshes it. Measured locally: 1.4 s for the first call, then about 20 ms.
+- *More gunicorn threads.* Gunicorn ran 1 worker with 2 threads, so one garment analysis (tens of seconds on the vision model) and one chat call left every other user waiting. This matches the HE report of an unresponsive server. It now has 8 threads. Heavy work keeps its own locks and semaphores, so the extra threads only make room for light requests (images, lists, weather).
+- *Load test.* The load test in Testing Documentation §2.3 was measured before this change.
 
 ## 6. Design Patterns
 
