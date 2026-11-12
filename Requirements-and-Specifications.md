@@ -20,6 +20,7 @@
 | 1.4 | 2026-11-12 | Ki Hwan Kim | Iteration 4: added wardrobe gap analysis (PR #76) to US-O5 with O5-10 to O5-13, and updated the status of O5-1 to O5-4. |
 | 1.5 | 2026-11-12 | Ki Hwan Kim | Iteration 4: recorded the measured latency of the recommendation API on the course server in NFR-O4 (PR #78). |
 | 1.6 | 2026-11-12 | Dongkun Moon | Iteration 4: added O1-8 to O1-12 (swipe through three outfits with star ratings, home weather region, phone calendar, recommendation without a body profile) and O2-5 to O2-7 (dates and places in chat, cancelling a request, save toggle) from PR #72 and PR #74; updated the §4.3 status, NFR-O4 and NFR-O9, and the §6.3 screens, flows and failure handling. |
+| 1.7 | 2026-11-12 | Dongkun Moon | Iteration 4: added NFR-O13 (rule compliance) and NFR-O14 (avoiding clearly bad outfits) with the results of the recommendation evaluation (PR #80). |
 
 ---
 
@@ -576,6 +577,8 @@ Since PR #49, the garment-photo analysis described in NFR-W5 is routed through O
 | NFR-O10 | **Base recommendation cost** | Ordinary outfit recommendation must not depend on a paid language-model call. | Implemented: compatibility statistics and the 1.8 MB ONNX model run on the server's CPU. Free-text chat interpretation is a separate model call; direction buttons do not call a language model. The signed-in user's body profile is stored as account data, while chat previews are not saved as outfits. |
 | NFR-O11 | **Chat-intent interpretation quality** | Fixed-case pass rate ≥ 80%, critical errors = 0, and format errors = 0. Cases and criteria are committed before evaluation. | PR #39 evaluates 34 fixed cases: 33 passed (97.06%), with 0 critical errors and 0 format errors. |
 | NFR-O12 | **Chat recommendation satisfaction** | At least 20 valid participant–garment-combination ratings, with likes / (likes + dislikes) ≥50%. Fewer than 20 valid ratings produce INCOMPLETE. | PR #37 implements period and participant filtering, separate in-chat rating records and the chat_satisfaction aggregation command. |
+| NFR-O13 | **Recommendation rule compliance** | On 30+ fixed wardrobes, ≥ 95 % of outfits use only owned garments, fit the weather band, keep locked garments, exclude garments that are too small and do not repeat an outfit already shown. | Met: 342 / 360 = 95.0 % on 40 fixed wardrobes ([PR #80](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/80), Testing Documentation §3.9). 17 of the 18 failures come from leaving out light outerwear under 9 °C. |
+| NFR-O14 | **Avoiding clearly bad outfits** | The engine scores a real outfit above the same outfit with one rule broken in ≥ 90 % of fixed pairs. | Met: 95 / 100 (all 75 weather breaks, 20 / 25 style breaks), Testing Documentation §3.9. |
 
 ---
 
