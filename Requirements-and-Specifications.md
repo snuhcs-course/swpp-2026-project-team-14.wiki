@@ -352,7 +352,7 @@ implementation and is covered by the chat tests.
 | O5-12 | **Given** no garment type is missing or my wardrobe is too small, **when** the analysis finishes, **then** the system says so instead of suggesting a purchase. |
 | O5-13 | **Given** the analysis fails, **when** the error is displayed, **then** I can retry or close the popup. |
 
-**Status of O5-1 to O5-4.** Implemented in PR #76 through 옷장 분석 (O5-10 to O5-13): it finds garment types the whole wardrobe lacks (O5-1), shows the owned garments each one matches (O5-3), and does not suggest a purchase when nothing is missing (O5-4). O5-2 is partly covered: style preferences and the wardrobe are used, but budget and the body profile are not. The result is a Musinsa search link, not a specific product. User acceptance testing of US-O5 (UAT-5) covers O5-5 to O5-9 only.
+**Status of O5-1 to O5-4.** Implemented in PR #76 through 옷장 분석 (O5-10 to O5-13): it finds garment types the whole wardrobe lacks (O5-1), shows the owned garments each one matches (O5-3), and does not suggest a purchase when nothing is missing (O5-4). O5-2 is partly covered: style and fit preferences and the wardrobe are used, but budget and the body profile are not. The result is a Musinsa search link, not a specific product. User acceptance testing of US-O5 (UAT-5) covers O5-5 to O5-9 only.
 
 #### US-O6 · Tell StyleMate what I think of an outfit
 

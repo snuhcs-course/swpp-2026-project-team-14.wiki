@@ -1371,8 +1371,8 @@ ChatModelError carries explicit kind and code fields. Format errors count as fai
 | Size check | At least one top, one bottom and four tops, bottoms and outerwear in total. Otherwise `too_few` is returned without loading the model. |
 | Votes | Each top, bottom and outerwear uses the matching prediction of §5.9 (top → bottom; bottom or outerwear → top) and votes for its three most likely category–colour pairs. |
 | Filter | Pairs with fewer than two votes, and pairs whose category and colour match an owned garment, are dropped. |
-| Ranking | Up to three pairs, by vote count and then by mean probability. The fit is the one the voting garments prefer most. |
-| Response | Title, vote count, reason, the voting garments with photos, and the Musinsa search URL built as in §5.9. `enough` when no pair is left. |
+| Ranking | Up to three pairs, by vote count and then by mean probability. The fit is the first saved preferred fit that applies to the slot (top: oversized, regular, slim; bottom: wide, regular, slim), otherwise the one the voting garments prefer most. |
+| Response | Title, vote count, reason, the voting garments with photos, and the Musinsa search URL built as in §5.9. `garment_count` is the number of analysed tops, bottoms and outerwear. `enough` when no pair is left. |
 | Failure | Model loading and prediction errors return a retryable 503. |
 
 The vote count and the garments shown to the user are the actual voters. Dresses and shoes are not analysed.

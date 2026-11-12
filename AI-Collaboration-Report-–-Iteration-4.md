@@ -15,7 +15,7 @@
 | **Scope** | 옷장 분석: recommending garment types missing from the whole wardrobe, with Musinsa search links; tests and wiki updates |
 | **Tool / model** | Claude Code (Anthropic, Claude Opus 5.5) |
 | **Period** | 2026-11-12 |
-| **Merged work** | [PR #76](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/76) (commits [e7af30a](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/e7af30a), [4f7e3b3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/4f7e3b3) and [ea33a40](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/ea33a40)), merged into `develop` |
+| **Merged work** | [PR #76](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/76) (commits [e7af30a](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/e7af30a), [4f7e3b3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/4f7e3b3), [ea33a40](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/ea33a40) and [fd62f45](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/fd62f45) (review fixes)), merged into `develop` |
 | **Full prompt log** | [[Iteration 4 – Prompt Log]] |
 
 ### a) Where AI was used
