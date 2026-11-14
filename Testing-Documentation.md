@@ -223,7 +223,7 @@ Additional feature-test records:
 | #39 | ad416e4 | `python -m pytest tests/recommendation/test_eval_chat.py tests/recommendation/test_chat_intent.py` |
 | #41 | cd2e281 | `./gradlew --no-daemon createDebugUnitTestCoverageReport` |
 | [#49](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/49) | cc25b5e; CI merge 4079b0a | Backend: `python manage.py test apps.wardrobe --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon createDebugUnitTestCoverageReport assembleDebug`; local lint: `./gradlew --no-daemon lintDebug`. |
-| [#76](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/76) | fd62f45 | Backend: `python -m pytest tests/recommendation/test_gaps.py`; `python manage.py test apps.outfits.test_wardrobe_gaps --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon testDebugUnitTest`; `./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.swpp.stylemate.wardrobe.WardrobeAnalysisDialogTest`. |
+| [#76](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/76) | dcb038c (Android: ea33a40) | Backend: `python -m pytest tests/recommendation/test_gaps.py`; `python manage.py test apps.outfits.test_wardrobe_gaps --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon testDebugUnitTest`; `./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.swpp.stylemate.wardrobe.WardrobeAnalysisDialogTest`. |
 | [#72](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/72) | 3612897; merged as 221bb4b | Backend: `python -m pytest -q`; `python manage.py test apps.outfits apps.users apps.body_profiles --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon testDebugUnitTest assembleDebug`; device: `HomeScreenTest`. |
 | [#74](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/74) | e17b04b (after merging `develop`); merged as be497c2 | Backend: `python -m pytest tests/recommendation/test_trip.py tests/recommendation/test_weather_cache.py`; `python manage.py test apps.outfits.test_chat --settings=config.test_settings --noinput`; chat evaluation `backend/eval/chat/`. |
 | [#80](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/80) | 6b13f0d (cases and rubric 9cbd9a8) | Backend: `python eval/recommendation/run.py` (part B needs the K-Fashion dataset locally); `python -m pytest tests/recommendation/test_eval_recommendation.py`. Results in §3.9. |
@@ -354,8 +354,8 @@ Additional feature-test results:
 | #41 | HomeViewModel | 14 tests passed |
 | #41 | ChatViewModel | 20 tests passed |
 | #41 | CodiBookViewModel | 4 tests passed |
-| #76 | Wardrobe gap analysis logic | 28 tests passed |
-| #76 | Wardrobe gap analysis API | 9 tests passed |
+| #76 | Wardrobe gap analysis logic | 30 tests passed |
+| #76 | Wardrobe gap analysis API | 10 tests passed |
 | #76 | Wardrobe gap repository | 5 tests passed |
 | #76 | Wardrobe ViewModel analysis state | 10 tests passed |
 | #76 | Wardrobe analysis popup (device test) | 7 tests passed |
@@ -651,12 +651,12 @@ merging `develop` (`e17b04b`), which contains both PRs.
 
 #### Wardrobe gap analysis validation (2026-11-12)
 
-PR #76, commit `fd62f45`. Windows, Python 3.12 (backend, the same commands as Backend CI), JDK 21 and Android Emulator Medium Phone (Android 16 / API 36).
+PR #76 on Windows. Backend: commit `dcb038c`, Python 3.12, the same commands as Backend CI. Android: commit `ea33a40`, JDK 21 and Android Emulator Medium Phone (Android 16 / API 36).
 
 | Scope | Result |
 |---|---|
-| Backend | pytest 301 passed; Django tests 241 passed; no migration changes |
-| Backend coverage | `recommendation/gaps.py` 100 %; Recommendation logic 93.6 % / 84.1 %; Wardrobe and outfit APIs 88.7 % / 80.2 % |
+| Backend | pytest 315 passed; Django tests 249 passed; no migration changes |
+| Backend coverage | `recommendation/gaps.py` 100 %; Recommendation logic 93.5 % / 84.8 %; Wardrobe and outfit APIs 88.8 % / 80.3 % |
 | Android JVM unit tests | All passed. JVM-only coverage: data 74.4 % / 53.3 %, ViewModel 70.0 % / 61.5 % |
 | Android device test | `WardrobeAnalysisDialogTest` 7/7 passed. UI is measured with device tests, so the JVM-only UI number is not reported. |
 
