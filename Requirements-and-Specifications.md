@@ -21,6 +21,7 @@
 | 1.5 | 2026-11-12 | Ki Hwan Kim | Iteration 4: recorded the measured latency of the recommendation API on the course server in NFR-O4 (PR #78). |
 | 1.6 | 2026-11-12 | Dongkun Moon | Iteration 4: added O1-8 to O1-12 (swipe through three outfits with star ratings, home weather region, phone calendar, recommendation without a body profile) and O2-5 to O2-7 (dates and places in chat, cancelling a request, save toggle) from PR #72 and PR #74; updated the §4.3 status, NFR-O4 and NFR-O9, and the §6.3 screens, flows and failure handling. |
 | 1.7 | 2026-11-12 | Dongkun Moon | Iteration 4: added NFR-O13 (rule compliance) and NFR-O14 (avoiding clearly bad outfits) with the results of the recommendation evaluation (PR #80). |
+| 1.8 | 2026-11-19 | Juhyeon Choi | Iteration 4: added core-flow usability requirements from PR #82 for edit drafts, standalone garment photos, chat continuity and Codi Book browsing; updated MY, onboarding, fitting and shared UI descriptions. |
 
 ---
 
@@ -194,8 +195,8 @@ shorts, skirts and shoes keep the single-photo flow.
 
 | # | Acceptance criterion |
 |---|---|
-| W5-1 | **Given** saved items, **when** I open the wardrobe, **then** I see the item count and photo cards. Selecting 전체, 상의, 하의, 아우터 or 신발 filters the displayed cards. |
-| W5-2 | **Given** an empty wardrobe or a loading failure, **when** the screen opens, **then** it shows an empty state with 촬영하기, or an error with 다시 불러오기, respectively. Unsaved analysis drafts do not appear in the list. |
+| W5-1 | **Given** saved items, **when** I open the wardrobe, **then** I see the total item count and photo cards, with category filters for 전체, 상의, 하의 and 아우터. The 신발 filter is available when existing shoe records are present; those records remain accessible. |
+| W5-2 | **Given** the wardrobe screen, **when** content is loading, empty or unavailable, **then** those states are distinguishable. An empty wardrobe and an empty selected category have different guidance, registration remains available, and a failed refresh retains previously loaded garments with retry guidance. Unsaved analysis drafts do not appear in the list. |
 
 
 #### US-W6 · Confirm how a garment sits on my body
@@ -217,9 +218,9 @@ judgement, so that outfit recommendations use the fit, length, sleeve and season
 
 | # | Acceptance criterion |
 |---|---|
-| W7-1 | **Given** a saved garment card, **when** I tap its upper-right delete icon, **then** the app asks “해당 의상을 삭제하시겠습니까?” with 예 and 아니요, and explains that outfits containing the garment will also be deleted. |
-| W7-2 | **Given** the confirmation dialog, **when** I select 아니요 or dismiss it before deletion, **then** no delete request is sent and the garment and its outfits remain. |
-| W7-3 | **Given** I confirm with 예, **when** the server succeeds, **then** the selected garment and every outfit containing it are removed from my account, while other garments, unrelated outfits and other accounts remain unchanged. The card and count update. |
+| W7-1 | **Given** a saved garment, **when** I open its details and choose 삭제 from the more menu, **then** a confirmation identifies the garment by photo and name and explains that outfits containing it will also be deleted. The available actions are 삭제 and 취소. |
+| W7-2 | **Given** the confirmation dialog, **when** I select 취소 or dismiss it before deletion, **then** no delete request is sent and the garment and its outfits remain. |
+| W7-3 | **Given** I confirm with 삭제, **when** the server succeeds, **then** the selected garment and every outfit containing it are removed from my account, while other garments, unrelated outfits and other accounts remain unchanged. The card and count update. |
 | W7-4 | **Given** deletion is pending or fails, **then** repeated requests are blocked while pending; on failure the dialog and garment remain with an error and a retry option. |
 | W7-5 | **Given** an unauthenticated request or another account's garment ID, **when** deletion is attempted, **then** the server rejects it without deleting data. |
 | W7-6 | **Given** deletion succeeded, **when** I reopen the app, home or Codibook, **then** the deleted garment and related outfits are not restored from stale account caches. |
@@ -259,7 +260,7 @@ conversation while preserving garments they lock by tapping them.
 | US-O4 · Manage my style preferences | **implemented** | Preferred fit, styles and favourite colours are edited in 마이프로필 (My Profile) and are applied to every recommendation; body-aware scoring runs whenever a body profile exists. A separate on/off switch for body-aware styling is not implemented: recommendations work with or without a body profile. |
 | US-O5 · Product recommendations for wardrobe gaps | **Matching-item/search-link flow implemented in PR #36; wardrobe gap analysis in PR #76** | Selecting a saved garment produces matching attributes, up to three matching owned garments, and a Musinsa search shortcut. 옷장 분석 recommends up to three garment types the whole wardrobe lacks. |
 | US-O6 · Tell StyleMate what I think of an outfit | **Home feedback implemented; chat feedback added in PR #37** | Home and chat results support like/dislike feedback. Chat ratings are stored separately by account and garment combination. The server recalculates taste from recorded feedback and returns the updated weights for storage on the device. |
-| US-O7 · Keep an outfit in my 코디북 | **implemented** | Saving, browsing and removing saved outfits in the 코디북 tab. A detail view per saved outfit is not implemented. |
+| US-O7 · Keep an outfit in my 코디북 | **implemented** | Saving, browsing and removing saved outfits in the 코디북 tab. PR #82 adds slide/list views, preserved browsing state, fitting-status actions and removal confirmation. |
 
 Shoes are registered in the wardrobe but are not part of a recommended outfit in this iteration: the
 training data contains no footwear (Design Documentation §5.2).
@@ -390,8 +391,8 @@ recommendation.*
 
 | # | Acceptance criterion |
 |---|---|
-| O7-1 | **Given** a recommended outfit, **when** I tap 코디북에 저장, **then** it appears in the 코디북 tab with its garment photos, its name and the date it was saved, and it is still there after the app restarts. |
-| O7-2 | **Given** a saved outfit, **when** I tap the same control again, **then** it is removed from the 코디북 without deleting any garment from my wardrobe. |
+| O7-1 | **Given** a recommended outfit, **when** I save it through the save control, **then** it appears in 코디북 with its garment photos and name, and remains saved after the app restarts. |
+| O7-2 | **Given** a saved outfit, **when** I remove its saved state, **then** it leaves 코디북 without deleting wardrobe garments. Removal from the 코디북 tab requires confirmation; cancelling that confirmation keeps it saved. |
 | O7-3 | **Given** the 코디북 is empty or cannot be loaded, **when** I open the tab, **then** it shows guidance to save an outfit from the home tab, or an error with 다시 불러오기 respectively. |
 
 
@@ -401,15 +402,15 @@ recommendation.*
 
 An account is required to use StyleMate. The app restores its encrypted session at startup; when there is none it shows only the login screen with a link to registration, and onboarding, the wardrobe, outfit recommendation and 마이프로필 are all reached after signing in. Garment capture and body-measurement requirements remain in their respective sections, with the integrated account and onboarding behavior specified here.
 
-PR #26 (merged 2026-10-16) introduced accounts as *optional*, beside a guest mode that kept a wardrobe and a body profile on the device. PR #27 (merged 2026-10-18) removed that guest mode. **The requirements below describe `origin/main`**, which is what is deployed and what APK v0.1.0 was built from. `origin/develop` still carries the guest scope, because PR #27 has not been back-merged; where the two branches differ, the difference is stated. Device data a user kept as a guest is not deleted: it remains readable as a legacy snapshot that a signed-in user can import by hand (US-L4), and no service screen reads or writes it.
+PR #26 introduced optional accounts and a guest mode; PR #27 removed guest use. The login-required flow is retained in PR #82: service screens and APIs require an authenticated account. Legacy device data remains available only through an explicit import after login (US-L4).
 
-| Story | Implementation status (`origin/main`) |
+| Story | Implementation status |
 |---|---|
 | US-L1 Create an account and sign in | Implemented. Login is the app's entry point; the login dialog of PR #26 became a full screen with no dismiss action. |
 | US-L2 Keep and end my login | Implemented. Expiry, revocation and logout return the app to the login screen instead of to guest data. |
 | US-L3 Keep guest and account data separate | Account isolation implemented; guest *use* of the app is no longer offered, so the separation now protects only the legacy snapshot of US-L4. |
-| US-L4 Bring device data into my account | Implemented, for the legacy snapshot only. The import APIs are unchanged, and `GuestImportRepository` and `LocalUserStore.legacyGuestForContext` remain on `main`. |
-| US-L5 Edit my style and open body details | Implemented. The login card and the guest-storage warning were removed from 마이프로필. |
+| US-L4 Bring device data into my account | Implemented, for the legacy snapshot only. The import APIs are unchanged, and `GuestImportRepository` and `LocalUserStore.legacyGuestForContext` remain available for authenticated imports. |
+| US-L5 Edit my style and open body details | Implemented. MY provides the profile overview and explicit preference editors; account ID and logout are in account settings. |
 | US-N1 Start with optional onboarding | Implemented, inside the signed-in account. The welcome screen no longer offers a login link. |
 | US-N2 Resume and finish setup | Implemented, except that setup can no longer be finished without an account. |
 
@@ -443,7 +444,7 @@ Social login, password recovery and account deletion are outside this feature.
 
 | # | Acceptance criterion |
 |---|---|
-| L3-1 | **Given** I am signed in, **when** I save preferences, reviewed body measurements, garments or outfits, **then** they are stored in my account on the backend, so they survive reinstalling the app and are not lost when device data is cleared. On `origin/develop` this criterion still reads as originally written: a guest's records stay on the device and the app warns that uninstalling or clearing app data can remove them. |
+| L3-1 | **Given** I am signed in, **when** I save preferences, reviewed body measurements, garments or outfits, **then** they are stored in my account on the backend, so they survive reinstalling the app and are not lost when device data is cleared. |
 | L3-2 | **Given** I sign in, sign out or switch accounts, **when** the active identity changes, **then** the displayed records belong to that identity and the previous identity's screen state and ViewModels are discarded. Signing in alone does not upload or replace the legacy device snapshot. |
 | L3-3 | **Given** an offline device, **when** I open the cached profile, wardrobe metadata or garment-editor options of the account I am signed in to, **then** they can still be displayed. Login, new AI analysis and account saves require a server connection; account photos and saved outfits are not available offline. |
 
@@ -453,7 +454,7 @@ Social login, password recovery and account deletion are outside this feature.
 
 | # | Acceptance criterion |
 |---|---|
-| L4-1 | **Given** I am signed in and this device holds a legacy snapshot, **when** I tap the import icon beside 마이프로필, **then** a dialog shows the total and profile/garment/outfit counts with 취소 and 가져오기. It does not open automatically on login, registration or app restart. |
+| L4-1 | **Given** I am signed in and this device holds a legacy snapshot, **when** I open 이 기기의 기존 데이터 가져오기 at the bottom of MY, **then** a dialog shows the total and profile/garment/outfit counts with 취소 and 가져오기. It does not open automatically on login, registration or app restart. |
 | L4-2 | **Given** a matching record already exists, **when** I review conflicts, **then** the account value is kept unless I explicitly select replacement. Names alone do not make two garments the same record. |
 | L4-3 | **Given** an import is interrupted or a response is lost, **when** I retry, **then** confirmed records are not duplicated and unfinished records can be retried. Garment/outfit relationships and the snapshot originals are retained. If an account record changes after review, I must review it again. |
 
@@ -465,9 +466,9 @@ This is an explicit copy into the account, not continuous synchronization betwee
 
 | # | Acceptance criterion |
 |---|---|
-| L5-1 | **Given** My Profile, **when** I toggle fit or mood choices, **then** the change is saved directly. Multiple choices are allowed; an empty confirmed fit selection uses regular. A failed account save restores the previous choice. |
+| L5-1 | **Given** MY, **when** I open the combined fit/mood editor and change selections, **then** the account values change only after a successful 저장하기. Leaving with unsaved changes offers 계속 수정 and 버리기; a failed save preserves the draft for retry. |
 | L5-2 | **Given** a new profile, **when** I open favorite colors, **then** the list starts empty. I can explicitly save up to eight distinct colors; leaving with the back arrow discards edits. |
-| L5-3 | **Given** the 체형 밸런스 참고 card, **when** I open it, **then** a separate screen shows the existing measurements, or offers analysis if none exist. Deleting body information does not delete style preferences. |
+| L5-3 | **Given** the body-information entry in MY, **when** I open it, **then** a separate screen shows saved measurements with the onboarding reference figure, or offers analysis if no profile exists. The figure is identified as an example rather than a reconstruction of my body. Deleting body information does not delete style preferences. |
 
 These requirements cover preference storage and editing. Recommendation behavior and conversational styling remain in §4.3.
 
@@ -479,7 +480,7 @@ These requirements cover preference storage and editing. Recommendation behavior
 |---|---|
 | N1-1 | **Given** incomplete onboarding, **when** I sign in, **then** I see welcome, fit, mood, optional body input/results, wardrobe setup/registration and completion in an eight-step flow. The shared header has one skip action at the upper right. |
 | N1-2 | **Given** the fit step, **when** it first opens, **then** nothing is selected and every choice can be deselected. Continuing with no selection confirms regular. Skipping body analysis also skips its result screen. |
-| N1-3 | **Given** wardrobe setup, **when** I add clothes, **then** the app shows top, bottom and shoe counts in equal-width columns with visual dividers. Two tops, two bottoms and one pair of shoes are suggestions, not completion requirements. Registration repeats through Step 7 and returns to Step 6. |
+| N1-3 | **Given** wardrobe setup, **when** I add clothes, **then** the app shows top, bottom and outerwear counts in equal-width columns with dividers. Two tops, two bottoms and one outerwear item are suggestions, not completion requirements. Registration repeats through Step 7 and returns to Step 6; shoe registration is not recommended in this onboarding flow. |
 
 #### US-N2 · Resume and finish setup
 
@@ -489,7 +490,9 @@ These requirements cover preference storage and editing. Recommendation behavior
 |---|---|
 | N2-1 | **Given** I close the app partway through setup, **when** I reopen it, **then** the last saved step, selections, numeric body input, analysis result and garment-editor draft can be restored. Body photos must be selected again; a missing temporary capture requires retaking the photo. |
 | N2-2 | **Given** I skip every optional input, **when** I finish, **then** the app opens normally and does not force onboarding again. Entering outfit recommendations without body information shows the existing analysis-required guidance. |
-| N2-3 | **Given** the completion screen, **when** I continue into the app, **then** what I entered is retained in my account and onboarding is not shown again. Shoes can be registered, while the existing outfit combination remains top/bottom with optional outerwear. |
+| N2-3 | **Given** the completion screen, **when** I tap 홈으로 가기, **then** the entered account information is retained and onboarding is not shown again. The summary shows preferences, garment count and whether body information is saved, with guidance when a top or bottom is still needed. |
+| N2-4 | **Given** an account with established profile information or registered garments and no onboarding draft in progress, **when** its setup state is resolved, **then** onboarding is not repeated unnecessarily. A new account's default regular fit alone does not count as completed setup. |
+| N2-5 | **Given** onboarding in progress, **when** I save partial information or return to setup, **then** unfinished preference and garment-editor drafts remain available rather than being treated as completed onboarding. |
 
 ### 4.5 Virtual fitting
 
@@ -514,7 +517,7 @@ Delivered through [issue #33](https://github.com/snuhcs-course/swpp-2026-project
 | --- | --- |
 | F2-1 | **Given** the app accepts my request, **when** photo preparation finishes, **then** generation continues in the background and a short message explains that fitting is being created. Reopening a pending job does not submit it again. |
 | F2-2 | **Given** I have not saved an alert preference, **when** I open fitting, **then** completion alerts default to ON. A saved OFF choice persists across outfits and app restarts for the same account. |
-| F2-3 | **Given** Android 13 or later needs notification permission, **when** alerts are enabled, **then** the app requests system permission. Denial saves OFF. The bell controls the preference without an additional app-specific confirmation popup. |
+| F2-3 | **Given** Android 13 or later needs notification permission, **when** I explicitly enable alerts in the fitting setup before generation, **then** the app requests system permission. Denial saves OFF. Opening a completed result does not request permission or show an alert-setting control. |
 | F2-4 | **Given** an accepted job and a temporary connection failure, **when** the worker resumes, **then** it polls the saved job instead of paying for another generation. An expired or lost job shows a recoverable error. |
 
 #### US-F3 · Reopen and save a completed preview
@@ -527,6 +530,51 @@ Delivered through [issue #33](https://github.com/snuhcs-course/swpp-2026-project
 | F3-2 | **Given** a completed result, **when** I select Save, **then** the image is published to my gallery; Confirm closes the modal while retaining the private cached result. |
 | F3-3 | **Given** logout or an account change, **when** another account opens fitting, **then** the previous account's job, result and notification cannot reveal its image. |
 | F3-4 | **Given** an invalid photo, incomplete outerwear outfit, server limit or provider failure, **when** fitting cannot finish, **then** the app shows actionable guidance and keeps the existing outfit actions available. |
+
+### 4.6 Core-flow usability
+
+The following requirements describe the usability improvements implemented on the [PR #82](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/82) branch. They supplement the frozen UAT criteria in §4.
+
+#### US-U1 · Keep unfinished input while navigating
+
+*As a user, I want unfinished edits and selected photos to remain available during navigation, so that I can continue without entering them again.*
+
+| # | Acceptance criterion |
+|---|---|
+| U1-1 | **Given** an unfinished garment or MY preference edit, **when** I switch tabs and return within the same signed-in account, **then** the entered values remain available. |
+| U1-2 | **Given** unsaved changes, **when** I leave an editor through its back action, **then** I can continue editing or explicitly discard the changes. A failed save preserves the input for retry. |
+| U1-3 | **Given** selected body photos, **when** I cancel a picker or open and return from the capture guide, **then** existing photos and numeric input remain. Removing one photo does not remove the other. |
+
+#### US-U2 · Register garments without a wearer
+
+*As a user, I want to register clearly visible clothes from a photo of the garments themselves, so that wearing them is not required for photo registration.*
+
+| # | Acceptance criterion |
+|---|---|
+| U2-1 | **Given** a photo containing standalone garments or one person, **when** detection succeeds, **then** supported garment candidates are presented for selection and review under the existing category and candidate-count limits. |
+| U2-2 | **Given** a photo containing no person, **when** candidates are detected, **then** no wearer-based fit, length or body measurements are inferred from that photo. |
+| U2-3 | **Given** multiple people, no identifiable supported garment or an analysis failure, **when** registration cannot continue, **then** the app explains the problem and offers recovery without showing the garments as saved or automatically repeating a paid request. |
+
+#### US-U3 · Continue a styling conversation
+
+*As a user, I want follow-up answers to retain their context and revision results to be clear, so that I can refine an outfit without repeating my request.*
+
+| # | Acceptance criterion |
+|---|---|
+| U3-1 | **Given** conditions grouped by brightness, warmth, formality and fit, **when** I select another condition in the same group, **then** it replaces the previous choice; selecting the active choice clears it. Selecting conditions or closing the selector does not send a request. |
+| U3-2 | **Given** an unresolved clarification question, **when** I answer with a short response such as “anything,” **then** the original request and relevant clarification context remain available when interpreting my answer. |
+| U3-3 | **Given** an outfit without outerwear and locked existing garments, **when** I explicitly request an outerwear addition, **then** suitable owned outerwear can be added while preserving those garments. If no candidate exists, the current outfit and locks remain; an unrelated garment does not need to be unlocked. |
+| U3-4 | **Given** a revision response, **when** it is displayed, **then** changed garments and an unchanged result are distinguishable. Revision history, save state and recovery actions remain available. |
+
+#### US-U4 · Keep my place in Codi Book
+
+*As a user, I want to switch between an overview and a larger outfit preview, so that I can find and revisit saved outfits easily.*
+
+| # | Acceptance criterion |
+|---|---|
+| U4-1 | **Given** saved outfits, **when** I open 코디북, **then** I can switch between slide and list views. Selecting a list item opens that outfit in slide view. |
+| U4-2 | **Given** a selected outfit and view mode, **when** I change views or leave and return to the tab within the same account, **then** the selection and browsing state are preserved. |
+| U4-3 | **Given** a fitting job or cached result for an outfit on this device, **when** I browse it, **then** its fitting action reflects the existing state. Switching views does not start another generation. |
 
 ## 5. Non-functional Requirements
 
@@ -593,7 +641,7 @@ Since PR #49, the garment-photo analysis described in NFR-W5 is routed through O
 | NFR-L5 | **Consistent data retrieval** | A large account must not fail simply because its whole list exceeds one response limit. | Bounded paginated lists; replace the wardrobe cache only after every page succeeds. |
 | NFR-L6 | **Authentication required for every service feature** | No screen or API may serve wardrobe, body, recommendation or profile data without a valid account token. | Implemented on `develop`: without a session the app shows only login/registration, and every `/api/` route except `auth/register/`, `auth/login/` and `/healthz/` requires a Bearer token. The guest service endpoints have been removed. |
 | NFR-N1 | **Optional and resumable setup** | Setup completion is independent of body analysis and garment targets. | Separate per-account local progress/completion state and reusable body/wardrobe screens implemented. Since PR #27 setup runs inside an account, so it is no longer independent of registration. |
-| NFR-N2 | **Consistent interaction** | Reuse the shared cream/terracotta theme, typography and header; avoid duplicate skip actions. | Shared components, one upper-right skip action and the approved Step 6 count layout implemented. |
+| NFR-N2 | **Consistent interaction** | Reuse the shared white background, black emphasis, neutral gray palette, typography and headers; avoid duplicate skip actions. | Shared components, one upper-right skip action and the Step 6 count layout are retained in the common theme. |
 
 ### 5.5 Virtual fitting
 
@@ -607,25 +655,34 @@ Since PR #49, the garment-photo analysis described in NFR-W5 is routed through O
 | NFR-F6 | Cost and recovery | Use one provider request for the person and all garments. Do not automatically repeat a paid submission after provider failure or an ambiguous first response; resume an acknowledged job by polling. |
 | NFR-F7 | Deployment | Run one backend process and one instance because the queue is in memory. A server restart loses pending jobs and unreceived results; an updated APK uses the deployed API endpoint. |
 
+### 5.6 Shared usability
+
+| ID | Requirement | Target |
+|---|---|---|
+| NFR-U1 | **Consistent presentation** | Authentication, onboarding and service screens share the white background, black emphasis, neutral gray palette, typography and navigation conventions. Garment photos, selected color values and meaningful measurement overlays retain their colors. |
+| NFR-U2 | **Accessible controls** | Primary and icon actions provide touch targets of at least 48 dp. Essential content and actions remain reachable on narrow or short screens and with enlarged text. Selected, saved and locked states have accessible descriptions. |
+| NFR-U3 | **Account-scoped interaction state** | Edit drafts and browsing state belong to the signed-in account. Logout, expiry and account changes discard the previous account's service screen state and ViewModels. |
+| NFR-U4 | **Correct action targets** | Home actions apply to the settled selected outfit and are blocked during an unsettled swipe. Recommendation ratings are read-only and separate from feedback and save controls. |
+
 ## 6. User Interface Requirements
 
 ### 6.1 Body analysis
 
 ![Body analysis wireframe](images/body-analysis-wireframe.png)
 
-This wireframe illustrates the body-analysis subflow. The integrated eight-step onboarding and current My Profile layout are shown in §6.4; body analysis is optional during onboarding.
+This wireframe illustrates the earlier body-analysis subflow. The current photo-input behavior is specified below and in §4.6; the integrated eight-step onboarding and MY layout are in §6.4. Body analysis remains optional during onboarding.
 
 | Screen | What it does | Allowed inputs | Not allowed / failure handling | What happens on click |
 |---|---|---|---|---|
 | **1 Capture guide** | Shows how to take the photos (front and side figures, 5 rules, privacy note). | 사진 찍으러 가기, 건너뛰기 | — | 사진 찍으러 가기 → photo input. 건너뛰기 → main app (profile can be created later). |
-| **2 Photo input** | Collects front and side photos, height, weight and gender. Says tight clothing gives the best result. | Photos from 카메라 or 앨범; height 100–220 cm; weight 30–200 kg (optional); gender 여성 / 남성 / 선택 안 함 | 분석하기 disabled without both photos and a valid height. Out-of-range values are shown in red. An unreadable photo shows a banner and keeps the previous photo (2a). | 분석하기 → analyzing. ← → capture guide. ✕ on a photo removes it. |
+| **2 Photo input** | Collects front and side photos, height, optional weight and gender, with a capture-example entry. | Photos from 카메라 or 앨범; height 100–220 cm; weight 30–200 kg (optional); gender 여성 / 남성 / 선택 안 함. | 분석하기 is disabled without both photos and valid inputs. Picker cancellation and returning from the guide preserve existing input. An unreadable replacement keeps the previous photo and shows guidance. | 분석하기 → analyzing. 촬영 예시 → guide → same input. Removing a photo affects only that photo. |
 | **3 Analyzing** | Progress indicator while the server analyses the photos. | — | Rejected photo → back to input with a specific hint (2b). No connection or server error → back to input with a retry message. | — |
 | **4 Results (AI가 추정한 체형)** | Body figure with 5 pinned values, tappable body parts, warnings, insight cards and full measurements. Re-analysis also shows the existing fit/style controls. | Tap a body part; 수정 (5–250 cm); 전체 치수 보기. Outside onboarding: one of 3 fits and at most 3 styles. | An edit outside 5–250 cm cannot be saved. Onboarding uses the separate fit/mood steps. | Body part → detail card (4a). 수정 → edit dialog. 다시 찍기 or ← → photo input. 확인하고 계속하기 → onboarding Step 6; 저장하기 after re-analysis → main app. |
-| **5 My Profile / body details** | My Profile shows account controls and style preferences; 체형 밸런스 참고 opens the separate confirmed body profile, insights, measurements, basic information and disclaimer. | Open body details; 체형 다시 분석하기; 체형 프로필 삭제. | Delete asks for confirmation first and retains style preferences. | Body card → details. Re-analysis → flow with values pre-filled. Delete → confirm → body profile removed. |
+| **5 MY / body details** | MY summarizes the profile; the body-information entry opens saved measurements, a reference figure, insights, basic information and the estimate disclaimer. | Open body details; 체형 다시 분석하기; 체형 프로필 삭제. | The reference figure is not a reconstruction of the user. Delete asks for confirmation and retains style preferences. | Body entry → details. Re-analysis → flow with values pre-filled. Delete → confirm → body profile removed. |
 
 ### 6.2 Wardrobe
 
-The wireframe shows garment capture, review, analysis and saving. Red branches show three failure paths: opening the wardrobe when the server is unreachable, analyzing a photo without a garment, and entering 0 cm in a measurement field. Each error screen includes the next action for recovery.
+The wireframe shows the earlier capture, analysis and saving flow. PR #82 uses separate garment-details, editing and matching screens, as described in the table below. Loading, empty content and errors are distinct; failed refreshes retain existing content. The deletion images below show the earlier entry point; current deletion starts from the details more menu.
 
 ![Wardrobe screen flow and failure handling](images/wardrobe-wireframe.png)
 
@@ -638,11 +695,11 @@ The wireframe shows garment capture, review, analysis and saving. Red branches s
 
 | Screen | What it does | Allowed inputs | Not allowed / failure handling | What happens on click |
 |---|---|---|---|---|
-| **1 Wardrobe** | Shows saved items, count and category filters. | Filter, photo card, registration and upper-right delete icon; retry after a load error. | Camera permission denial does not block browsing. Loading failures show 다시 불러오기. Deletion requires confirmation; failure preserves the garment and allows retry. | Card → action popup. 옷 정보 수정하기 → garment editor. 이 옷과 어울리는 옷 무신사에서 보기 → matching recommendation popup. Delete icon → 예 / 아니요 → remove the garment and its related outfits after success. Registration → permission check and capture. |
+| **1 Wardrobe** | Shows the saved-item count, photo grid and category filters, with analysis and registration actions at the bottom. | Filter, open a photo card, analyze the wardrobe, register garments or retry a failed load. | Permission denial does not block browsing. Initial loading, initial error, an empty wardrobe and an empty category are distinct. A refresh failure retains existing items. | Card → read-only details. Details → information editor, matching screen or more menu. Registration → AR measurement or photo registration. |
 | **2 Capture** | Shows the live camera and available points. | Garment type and 촬영. | Capture requires usable AR tracking. Unsupported AR or missing permission prevents capture. | 촬영 → frozen measurement review. |
 | **3 Measurement review** | Shows points and calculated lengths on the frozen image. | Measurement selection, manual endpoints, 재촬영, 확인. | 확인 is disabled without a completed measurement, during detection, or with an unfinished point pair. | 확인 → photo confirmation. 재촬영 → live camera. |
 | **4 Photo confirmation** | Shows the photo and measurement summary. | 다시 촬영 and 분석하기. | While analyzing, duplicate analysis is disabled. Failure keeps the photo and shows a retry or retake message. | 분석하기 → progress, then editor on success. |
-| **5 Garment editor** | Edits basic information, optional details, measurements and notes. | Name, category, colors, applicable details, positive cm values, notes. | Invalid values prevent saving. Category changes clear measurements; subtype changes remove inapplicable fields. Saving disables duplicate submissions. | 옷장에 추가 or 저장하기 → wardrobe after success. |
+| **5 Garment editor** | Edits basic information, optional details, measurements, labels and notes separately from the read-only details screen. | Edit fields; use selection sheets; save or return. | Invalid values prevent saving. Tab changes retain the account draft; leaving with changes asks whether to discard. Saving blocks duplicate submissions; a failed save keeps the input. Estimates remain identified separately from measured values. | 옷장에 추가 or 저장하기 → save and update the wardrobe on success. Back → continue editing or discard when changed. |
 
 #### Analysis failure guidance (PR #49)
 
@@ -656,23 +713,23 @@ The wireframe shows garment capture, review, analysis and saving. Red branches s
 
 The styling interface lets users receive outfit recommendations from their registered wardrobe,
 give feedback on them, keep the ones they like and refine an outfit through conversation.
-PR #36 adds a matching-item popup with predicted attributes, matching owned garments and a Musinsa search shortcut.
+PR #36 introduced matching-item recommendations and a Musinsa search shortcut. PR #82 presents them in a separate matching screen reached from garment details.
 
 The primary navigation is a four-tab bottom bar: **홈** (home · 오늘의 코디), **옷장** (wardrobe),
-**코디북** (lookbook) and **마이프로필** (My Profile). Conversational editing opens from the home tab
+**코디북** (lookbook) and **MY**. Conversational editing opens from the home tab
 rather than becoming a fifth tab.
 
 #### Screen descriptions
 
 | Screen | What it does | Allowed inputs | Not allowed / failure handling | What happens on click |
 |---|---|---|---|---|
-| **1 홈 · 오늘의 코디** (implemented) | Shows the three recommended outfits of one set side by side (swiped, with page dots; the next card peeks in), each with its 어울림 star rating, the weather line with its region, today's outfit-related calendar event when connected, the garments with how each fits my body, and 이 코디를 고른 이유 for the card in view. | Swipe, 좋아요, 별로예요, 코디북에 저장, 대화로 수정하기, 새로 추천 or pull to refresh, the region (서울 ▾), 옷장 shortcut, the body-analysis row. | Without a body profile outfits still come, with a row that offers body analysis. Without a top and a bottom that fit, the screen explains what is missing instead of showing an outfit. A failed load shows the reason and 다시 시도; a failed refresh keeps the outfits and shows the reason in a snackbar. Garments that are too small are listed as excluded with the reason. | 새로 추천 → a new set of three that avoids the outfits already shown. Region → a list of 15 cities; picking one loads its weather and new outfits. 대화로 수정하기 → chat for the outfit in view. 좋아요/별로예요 → feedback recorded (별로예요 on the last card loads a new set). 코디북에 저장 → saved, the label becomes 저장됨. |
-| **2 옷장** (implemented) | The wardrobe list and garment registration, including the label-confirmation step (§4.2, §6.2). | See §6.2. | See §6.2. | 촬영하기 → capture; a card → an action popup offering Edit garment info or Find matching items. |
-| **3 코디북** (implemented) | Lists the saved outfits as cards — the garment photos, the outfit name (or its garment names) and the date — most recently updated first, with the number saved. | 코디북에서 분리기 on a card, 다시 불러오기 after an error. | An empty 코디북 points back to the home tab. A load failure shows the error with 다시 불러오기 and keeps the previous list. A per-outfit detail screen is not implemented. | 코디북에서 분리기 → the outfit leaves the 코디북; the garments stay in the wardrobe. |
-| **4 마이프로필** (implemented) | Account controls, preferred fit, moods/styles, favourite colours and the entry to the body profile. | Edit preferences and save; open body details; 체형 다시 분석하기; 체형 프로필 삭제; logout; manual import. | A failed save restores the previous selection. Deleting the body profile asks for confirmation and keeps style preferences. | Save → the preference is used by the next recommendation. Body card → body details (§6.1). |
-| **5 대화로 수정하기 (AI conversation)** (implemented) | Shows the current outfit and conversation. Users can tap garments to toggle persistent locks and request changes by direction button, text or both, including a day and a place ("내일 부산 여행"). | Lock/unlock an item; choose direction buttons; enter text; send, retry or cancel the newest request. | All items locked disables sending. A conflicting change asks for unlock confirmation. Model or network failure keeps the current outfit and offers retry; the message says whether the connection failed or the reply was slow. Impossible or ambiguous requests explain the limitation or ask for clarification. | Send → revised outfit or explanation. Tap an item → update locks. 요청 취소 (next to the rating, or 취소 while it runs) → a confirmation, then the outfit and locks from before that request. |
-| **6 Refined outfit** (implemented) | Shows the updated combination and changed garments within the conversation; the revised outfit becomes the basis for the next request. | Continue editing, cancel the newest request or 코디북에 저장 (a toggle). | Invalid or foreign garment IDs and unauthorized changes to locked items are rejected. A revision preview is not saved automatically; failed saves stay retryable. | 코디북에 저장 → `POST /api/outfits/` with `source=chat`; retry uses the same save ID; tapping 코디북에 저장됨 again unsaves it. Continue → another chat request. |
-| **7 Matching-item recommendation** (PR #36) | Shows predicted category, colour, fit and optional pattern, an explanation, and up to three matching owned garments. | Open the Musinsa shortcut, retry, or close. | Shoes are unsupported. Request failures show an error and a retry action. | Shortcut → Musinsa search page. Close → wardrobe. |
+| **1 홈 · 오늘의 코디** (implemented) | Shows a swipeable outfit board, a separate read-only 어울림 star rating, weather and region, connected calendar events and reasons for the selected outfit. | Swipe or select a page; fitting, chat, save and feedback; refresh; region and wardrobe/body-analysis entries. | Actions follow the settled selected outfit and are blocked during swipes or pending actions. A failed refresh retains existing outfits and explains recovery. | Fitting/chat → selected outfit. Save → outlined/filled star and saved state. Feedback → existing account taste update. Refresh → a new set. |
+| **2 옷장** (implemented) | Wardrobe browsing, analysis and registration, including label confirmation (§4.2, §6.2). | See §6.2. | See §6.2. | Card → garment details. Details → editing or matching; more menu → deletion confirmation. |
+| **3 코디북** (implemented) | Shows saved outfits in slide or list view using the shared outfit preview, with name, count and local fitting state. | Change view; select an outfit; previous/next; fitting action; filled-star removal; retry. | View mode, selection and browsing state are retained across tab/view changes. Empty and error states are distinct. Removal asks for confirmation and remains retryable on failure. | List item → that outfit in slide view. Filled star → remove confirmation. Fitting → start, progress, result or recovery for that outfit. Garments remain after removal. |
+| **4 MY** (implemented) | Summarizes body information and fit/mood preferences; provides the calendar switch, account settings and legacy import when applicable. | Open combined fit/mood editing; body details; calendar connection; account settings; manual import. | Fit/mood changes require explicit saving; failure retains the draft. Body deletion asks for confirmation. | Editor → save or discard confirmation. Account settings → ID and logout confirmation. Calendar switch → existing permission/connection flow. |
+| **5 대화로 수정하기 (AI conversation)** (implemented) | Shows the current outfit, persistent garment locks, conversation and header actions for saving and revision history. | Lock/unlock; grouped conditions; text; send/retry/cancel; expand/collapse photos; save; restore a revision. | Conditions do not send automatically. Clarification answers retain context. Locks are preserved; changing a locked garment requires confirmation. An explicit outerwear addition can keep all existing garments locked. Photo expansion preserves input focus and leaves messages and input reachable with the keyboard or enlarged text. | Send → revised outfit, unchanged explanation or clarification. Lock icon → toggle that garment. Header star → save/unsave. History → select and restore a revision. |
+| **6 Refined outfit** (implemented) | Shows changed garments or an unchanged-result explanation; the current outfit is the basis for the next request. | Continue editing, cancel the newest request or use the header save toggle. | Invalid/foreign IDs and unauthorized lock changes are rejected. A preview is not saved automatically. Save failures remain retryable and duplicate submissions are blocked. | Header star → save with the existing stable chat save ID, or remove saved state. Continue → another chat request. |
+| **7 Matching-item recommendation** (PR #36; screen revised in PR #82) | Shows the source garment, matching owned garments and predicted attributes, followed by optional shopping search. | Open a matching owned garment; open the Musinsa search link; retry or go back. | Shoes are unsupported. Failures keep recovery available. The search link does not promise product-level stock, price or sizing results. | Owned garment → its details. 무신사에서 더 찾아보기 → Musinsa search. Back → previous screen. |
 
 #### Outfit recommendation flow (implemented)
 
@@ -681,8 +738,8 @@ rather than becoming a fifth tab.
    is used). Without a body profile it sends only the preferred fit and styles.
 2. The app requests three outfits. The backend uses only garments saved in that account's wardrobe,
    together with the weather, the preferred fit and styles, the body profile and the taste weights.
-3. The user sees the three outfits side by side with their star ratings, and swipes between them; the
-   garments, per-garment fit notes and reasons below follow the card in view.
+3. The user swipes between outfits. The read-only star rating, reasons and actions follow the settled
+   selection; actions are blocked while the carousel is moving.
 4. 좋아요 / 별로예요 records feedback for that outfit and updates the taste weights kept on the device;
    별로예요 moves on to the next card.
 5. 코디북에 저장 keeps the outfit in the 코디북 tab; tapping again removes it.
@@ -697,13 +754,14 @@ or server failure.
 #### Conversational flow (implemented)
 
 1. The user opens 대화로 수정하기 from the home tab with the current outfit as the starting point.
-2. The user taps garments to lock them, selects a direction button, types a request or combines both.
-   A button-only request does not call a language model.
+2. The user toggles garment locks, selects grouped conditions, types a request or combines both.
+   Selecting a condition does not send it; sending conditions alone does not call a language model.
 3. For free text, the backend structures the current request into changes, one-edit keep constraints
    and styling directions. The recommendation engine selects only registered garments while keeping
    every tapped lock. A request targeting a locked garment asks for unlock confirmation.
-4. The revised outfit and changed garments appear in the conversation. The user can continue editing,
-   cancel the newest request (after a confirmation) or explicitly save the revision to 코디북.
+4. A clarification answer is interpreted with the unresolved request context. The response identifies
+   changed garments or explains an unchanged result. The user can continue, cancel the newest request
+   after confirmation, restore a revision from history or use the header save toggle.
 5. Save uses `POST /api/outfits/` with `source=chat` and a stable `chat_save_id` so retrying after a lost
    response does not create a duplicate.
 
@@ -716,11 +774,11 @@ or server failure.
 6. A failed lookup provides a retry action. A failed submission preserves the previous feedback and taste state.
 
 #### Matching Items
-1. Select a saved garment in the wardrobe.
-2. Choose Find matching items.
-3. The app displays loading while requesting a model prediction.
-4. The popup displays matching attributes, the explanation and matching owned garments.
-5. Press the Musinsa shortcut to open the generated search page, or close the popup.
+1. Open a saved garment in the wardrobe.
+2. Choose 어울리는 옷 찾기 from its details.
+3. The separate matching screen shows loading, then matching owned garments and attributes.
+4. Select an owned match to open its details.
+5. Optionally use 무신사에서 더 찾아보기 to open the search page, or return to garment details.
 
 #### Failure handling
 
@@ -732,7 +790,7 @@ or server failure.
 | Weather service unavailable | Recommend with a default 18 °C and state on screen that the weather was not available. | implemented |
 | A garment's category changed while outfits were being scored | Reject the request rather than storing an outfit whose slots no longer match. | implemented |
 | Network or recommendation failure | Keep the latest valid outfit; say what happened and what to do next, and provide a retry option. | implemented |
-| Calendar permission denied | The 소셜 연동 switch stays off and links to the app settings; 홈 works without events. | implemented (PR #72) |
+| Calendar permission denied | The 캘린더 연동 switch stays off and links to the app settings; 홈 works without events. | implemented (PR #72) |
 | Forecast for a named day or place unavailable | Recommend with the current weather and say so. | implemented (PR #74) |
 | Feedback or save request fails | Keep the previous state of that outfit and show a message. | implemented |
 | Conflict with a locked garment | Preserve the locked garment and ask before removing its lock; proceed only after explicit confirmation. | implemented |
@@ -743,7 +801,7 @@ or server failure.
 
 ### 6.4 Login and onboarding
 
-The following screen flows show the normal actions and recovery paths. Red branches name the failure trigger and the next recovery action. The login and onboarding images were drawn for PR #26 and still show the optional-login entry: a login dialog over 마이프로필 with a close action, the guest 마이프로필 card, and the login link on the welcome screen. The import image is unaffected. The table states the current `origin/main` flow where it differs from them.
+The following screen flows show the normal actions and recovery paths. Red branches name the failure trigger and the next recovery action. The login and onboarding images were drawn for PR #26 and still show the optional-login entry: a login dialog over 마이프로필 with a close action, the guest 마이프로필 card, and the login link on the welcome screen. The import image is unaffected. The table describes the login-required flow and the MY/onboarding changes in PR #82; those earlier images are historical references.
 
 ![Login, profile and import screens](images/login-account-flow.png)
 
@@ -753,26 +811,28 @@ The following screen flows show the normal actions and recovery paths. Red branc
 
 | Screen | What it does | Allowed inputs | Not allowed / failure handling | What happens on click |
 |---|---|---|---|---|
-| **마이프로필** | Shows the signed-in ID and logout, fit/mood choices, favorite colors and the body-details entry. | Logout; fit and mood toggles; color editor; body details; import of a legacy snapshot. | There is no login card and no guest-storage warning; an account save failure restores the previous selection. | Logout → login screen; colors/body → separate screen; import icon → confirmation. |
+| **MY** | Summarizes body information and fit/mood preferences, with calendar connection, account settings and legacy import when applicable. | Open fit/mood editing or body details; change calendar connection; account settings; manual import. | No guest entry is offered. Unsaved fit/mood changes ask for discard confirmation; failed saves retain the draft. | Fit/mood or body → separate screen. Account settings → signed-in ID and logout confirmation. Bottom import entry → confirmation. |
+| **Fit/mood editor** | Edits fit and mood together. | Select values, clear supported selections, 저장하기, back. | Only explicit successful saving changes account values. Saving blocks duplicate actions; failure preserves input. Tab changes retain the account draft. | Save → updated MY summary. Back with changes → 계속 수정 / 버리기. |
+| **Account settings** | Shows the signed-in ID and logout. | Back; 로그아웃. | Logout requires confirmation. A failed logout keeps the session and permits retry. | Confirm logout → existing authenticated-session teardown → login screen. |
 | **Login screen** | The app's entry point when there is no session: accepts ID/password and links to registration. | ID, password, visibility toggle, login, registration. | There is no close and no guest action. Wrong credentials keep the screen and show one common error. Requests and links are disabled while busy; a rate-limit countdown blocks resubmission. | Login success → onboarding, or 홈 for an account that finished setup; 회원가입 → registration. |
 | **Registration** | Collects only ID, password and confirmation. | Required credentials, password visibility, back, register. | ID/password rules, mismatch, duplicate ID and connectivity failures are shown without discarding the form. | Success → signed in, then onboarding; back → login screen. |
 | **Import confirmation / conflicts** | Shows the legacy snapshot's candidate counts, then replacement choices when needed. | 취소, 가져오기; explicit replacement checkboxes. | Changed account versions require re-review. Partial failures keep unfinished items retryable; closing a loading dialog prevents a late reopening. | Confirm → review/import → result; retry → unfinished imports or profile refresh. |
 | **1 Welcome** | Introduces StyleMate, after signing in. | 시작하기, upper-right skip. | The login link was removed; onboarding is reached only with an account. | Start → 2; skip → main app. |
 | **2 Fit / 3 Mood** | Collects multiple preferences. | Toggle choices, next, back, upper-right skip. | Fit starts unselected; continue with no fit → regular. | Continue → next step; back preserves the saved draft. |
 | **4 Body input / 5 Results** | Reuses the body-photo input and editable measurement results. | Front/side photos, height, optional weight/gender; review/edit; skip. | Analysis needs both photos and valid inputs. Invalid photos/server failures keep input for retry. Analysis in progress prevents duplicate requests and navigation. | Analyze → 5; confirm → 6; skip body → 6. Body measurement details remain in §6.1. |
-| **6 Wardrobe setup / 7 Registration** | Shows category counts and repeats garment registration. | Add top/bottom/shoes, edit a registered item, next, back, skip; existing garment editor actions. | Targets are optional. Registration failures preserve drafts; no separate lower skip action. | Add/edit → 7; save/cancel → 6; next/skip → 8. Capture/measurement details remain in §6.2. |
-| **8 Completion** | Summarizes style and registered garments, and states that they are saved in the account. | First outfit entry, back. | No login or registration action remains here. Missing body information leads to the existing guidance after entering the main app. | Continue → main app. |
+| **6 Wardrobe setup / 7 Registration** | Shows top, bottom and optional outerwear counts and repeats garment registration. | Add/edit a garment; next, back or skip; existing registration/editor controls. | Targets are optional. Failures preserve drafts; no extra lower skip action is added. | Add/edit → 7; save/cancel → 6; next/skip → 8. Capture/measurement details remain in §6.2. |
+| **8 Completion** | Summarizes preferences, garment count and whether body information is saved. | 홈으로 가기, back. | Missing tops/bottoms prompt wardrobe guidance. Existing accounts with established data avoid unnecessary onboarding; unfinished drafts remain resumable. | 홈으로 가기 → main app. |
 
 ### 6.5 Virtual fitting
 
-The fitting modal follows the existing cream background, white surfaces and terracotta actions. It keeps the interaction short and shares the alert preference across all outfits.
+The fitting modal uses the shared white background, black emphasis and neutral gray controls. Completion-alert preferences are shared across outfits within an account and configured before generation; completed results provide image actions without another permission prompt.
 
 | Screen/state | Main controls | Result or recovery |
 | --- | --- | --- |
 | Photo source | Left: choose a gallery photo; right: use a virtual model with similar proportions; bell at the upper right; Close. | Gallery opens the system picker. Virtual model selection uses the body profile or a basic gender/height/weight form. |
 | Photo preparation | Short preparation text and progress indicator. | Decode/validation errors return to photo selection with guidance. |
 | Background generation | Short generation notice and Confirm. | The user can leave; pending work is reused rather than resubmitted. |
-| Completed result | Large preview; Save on the lower left and Confirm on the lower right; bell at the upper right. | Save writes to the gallery. Confirm closes the modal. Reopening the outfit or tapping its notification shows the cached result. |
+| Completed result | Large preview; gallery-save and confirmation controls; close/back. | Save writes to the gallery. Confirm closes the modal. Reopening the outfit or tapping its notification shows the cached result. No notification setting or permission prompt is shown here. |
 | Failure | Concise error and the existing selection controls where retry is possible. | Explain invalid inputs, queue limits, authentication, provider availability, credits or expired jobs without exposing provider credentials. |
 
 Results are generated outfit previews. Representative model photos approximate proportions; they do not reconstruct a user's body or establish garment measurements.
