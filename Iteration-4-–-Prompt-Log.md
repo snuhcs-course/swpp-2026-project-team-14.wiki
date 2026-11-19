@@ -22,3 +22,29 @@ Selected prompt log for the [[AI Collaboration Report – Iteration 4]] (2026-11
 | G07 | 11-12 | "Requirements, Design, Testing 문서에 이번 기능을 최소한으로 반영하고, 넣은 수치가 실제로 실행한 값인지 확인해줘." | Updated the three pages; corrected the gap-logic test count to 21 and replaced unverified environment details with my own run. |
 
 ---
+
+## Juhyeon Choi — Codex (GPT-6.1), PR #82
+
+### PR #82 · App UI and core-flow usability (issue #81)
+
+Requests in this section are edited for brevity and clarity; dates refer to the original conversations. The CI-log entry is labeled as a supplied input.
+
+| ID | Date | Prompt / input (edited for clarity) | Outcome |
+|---|---|---|---|
+| UX01 | 11-18 | 서비스의 주요 화면과 흐름을 점검하고, 먼저 개선할 UX 문제를 정리해줘. 이번에는 코드 수정 없이 진단만 해줘. | Outlined the first UX problems and implementation priorities. |
+| UX02 | 11-18 | 정리한 개선안을 구현해줘. 기존 기능과 계정별 데이터 처리는 유지하고, 관련 테스트와 빌드·화면 확인까지 진행해줘. | Preserved tab edits and photo inputs, separated cancellation from errors, and revised fitting notification behavior. [69011f7](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/69011f7). |
+| UX03 | 11-18 | 옷장 화면을 design.md의 디자인 기준에 맞춰 수정해줘. | Redesigned the wardrobe photo grid, filters and loading/empty/error states. [ac082f9](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/ac082f9). |
+| UX04 | 11-18 | 같은 디자인 기준을 다른 화면에도 적용해줘. 앱 전체의 색상과 글꼴을 통일해줘. | Applied the shared monochrome palette, typography and controls across the app. [5097909](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/5097909). |
+| UX05 | 11-18 | 대화 수정 조건을 더 알아보기 쉽게 정리해줘. 조건 선택과 전송을 구분하고, 결과에서는 어떤 옷이 바뀌었는지 보여줘. | Reorganized conditions and submission, and clarified changed/unchanged results. [69011f7](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/69011f7), [fba8649](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/fba8649). |
+| UX06 | 11-18 | 아우터가 없는 코디에 아우터를 추가해 달라고 하면 잠금 해제 안내가 나와. 기존 옷은 유지한 채 아우터를 추가할 수 있도록 수정해줘. | Added explicit outerwear-slot constraints while preserving current garments and their locks. [47225b1](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/47225b1). |
+| UX07 | 11-18 | 별점은 develop에 적용된 기존 보정 범위를 그대로 사용해줘. | Retained develop’s existing star calibration during merge review; no additional display rescaling was adopted. |
+| UX08 | 11-18 | 코디북은 슬라이드와 목록 중 원하는 방식으로 볼 수 있게 해줘. | Added slide/list views, retained the selected outfit, and exposed existing fitting states. [f50b712](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f50b712). |
+| UX09 | 11-19 | 마이프로필 탭 이름을 MY로 바꿔줘. 처음에는 정보를 요약해서 보여주고, 수정은 별도 화면에서 하게 해줘. | Renamed the tab MY and separated its overview from explicit fit/mood editing. [dbb89d0](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/dbb89d0). |
+| UX10 | 11-19 | 옷만 있는 사진에서도 의류를 인식할 수 있게 해줘. 두 명 이상이 나온 사진은 지금처럼 제외해줘. | Allowed zero or one person in candidate validation and discarded wearer observations for zero-person photos. [96eff0b](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/96eff0b). |
+| UX11 | 11-19 | 탭마다 제목과 설명의 위치를 맞추고, 둘 사이 간격도 통일해줘. | Introduced shared page headers across tabs and child screens. [49bb538](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/49bb538). |
+| UX12 | 11-19 | 하위 페이지 제목은 메인 화면보다 조금 작게 해줘. 뒤로가기 화살표의 왼쪽 여백도 줄여줘. | Distinguished 26sp tab titles from 20sp child titles and reduced the back-arrow inset. [49bb538](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/49bb538). |
+| UX13 | 11-19 | 대화 화면의 옷 카드 여백을 줄여줘. 수정 기록과 저장 버튼은 헤더 오른쪽으로 다시 옮겨줘. | Reduced garment-card spacing and placed revision history and save controls in the chat header. [fba8649](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/fba8649). |
+| UX14 | 11-19 | 문서용 스크린샷은 정리하되, 앱에서 사용하는 이미지는 유지해줘. | Removed documentation screenshots while retaining the capture-guide image used by the app. [f09169f](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f09169f). |
+| UX15 | 11-19 | [CI 피팅 테스트 실패 로그 전달] | Updated three fitting-test selectors from 닫기 text to the 뒤로 content description; the 39-case fitting rerun passed. [e4e4674](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/e4e4674). |
+
+---
