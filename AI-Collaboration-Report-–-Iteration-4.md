@@ -83,7 +83,7 @@ Representative prompts, as recorded in the [[Iteration 4 – Prompt Log]].
 |---|---|
 | **Scope** | Shared Android UI, edit drafts, garment registration, chat refinement, Codi Book and MY |
 | **Tool / model** | Codex (OpenAI), GPT-6.1 |
-| **Period** | 2026-11-18 ~ 2026-11-19 (KST) |
+| **Period** | 2026-11-15 ~ 2026-11-19 (KST) |
 | **Work** | [PR #82](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/82), implementation and validation through `e4e4674` |
 | **Related prompt log** | [[Iteration 4 – Prompt Log]] |
 
