@@ -23,6 +23,7 @@
 | 1.6 | 2026-11-12 | Dongkun Moon | Iteration 4: §5.4 now describes how the shown 어울림 점수 is calibrated (quantile knots from 3,000 recommended outfits, flat taste left out, shown as half-step stars, a typical pick at 4.5; PR #72) and records that the planned g(x) transform for H and T was not adopted. |
 | 1.7 | 2026-11-12 | Ki Hwan Kim | Iteration 4: added §5.11 wardrobe gap analysis (PR #76). |
 | 1.8 | 2026-11-12 | Dongkun Moon | Iteration 4: added §5.12 (days and places in chat, the phone calendar, the home weather region, recommending without a body profile, error messages, latency) for PR #72 and PR #74; updated the §1.7 libraries and decisions (three outfits swiped side by side, calendar on the device), the §5.1 API (`body` optional, weather cache, day and place in chat) and the §5.6 weather row. |
+| 1.9 | 2026-11-19 | Juhyeon Choi | Iteration 4: documented the shared Android UI and interaction design in PR #82 (§8), including reusable presentation components, account-scoped tab and edit state, separate garment screens, home/Codi Book selection, keyboard-aware chat and recoverable input flows. Updated standalone garment-photo validation (§3.5), MY and onboarding orchestration (§4.7), chat clarification and explicit outerwear additions (§5.7), matching/gap-analysis entry points (§5.9, §5.11), calendar controls (§5.12) and fitting notification timing (§7.6). |
 
 ---
 
@@ -701,7 +702,9 @@ Provider messages and credentials are not returned to the app. Android maps the 
 
 #### Distinct garments in layered photos
 
-`worn_detection.detect` requires exactly one person and at most three garments. It permits at most one top and one outerwear item. Bottom candidates are grouped as skirt, trousers or unknown: a visibly distinct skirt and trousers may coexist even though both have `category=bottom`; repeated or ambiguous bottom groups are rejected. Each accepted candidate receives its own UUID, bounds, attributes and details, allowing the existing prepare/save flow to keep them as separate garments.
+`worn_detection.detect` accepts zero or one visible person and at most three garments after PR #82. It permits at most one top and one outerwear item. Bottom candidates are grouped as skirt, trousers or unknown: a visibly distinct skirt and trousers may coexist even though both have `category=bottom`; repeated or ambiguous bottom groups are rejected. Each accepted candidate receives its own UUID, bounds, attributes and details, allowing the existing prepare/save flow to keep them as separate garments.
+
+For a photo with no person, the revised prompt requests unknown wearing observations and the server sets each candidate's `wearing` value to `None`, even if the model supplies wearer observations. This prevents an unworn garment from producing wearer-based fit, length or body estimates.
 
 The provider's normalized `box_2d` order is `[ymin, xmin, ymax, xmax]`; the server validates the bounds and converts them to the `[xmin, ymin, xmax, ymax]` order used by Android. Candidate crops contain original pixels only. Validation warnings record a fixed stage name without photo data, provider output or keys.
 
@@ -1002,11 +1005,13 @@ Import JSON is bounded to 32 KiB per operation. Photos are JPEG/PNG/WebP, at mos
 | 3 Mood | Multiple mood choices. | Save style independently of body data; next/skip → 4. |
 | 4 Body input | Existing photo/height/optional weight/gender input. | Save numbers, never body photos. Analyze → 5; skip → 6. |
 | 5 Results | Existing result review and measurement edits. | Confirm saves the body profile and → 6 without completing onboarding. |
-| 6 Wardrobe setup | Three equal-width counts with vertical dividers; top/bottom/shoe actions. | Add/edit → 7; next/skip → 8. Suggested counts are not gates. |
-| 7 Garment registration | Existing photo capture/analysis/editor, including shoe photo registration. | Persist editor draft; save/cancel/skip → 6. Restore analyzed local photos; retake if a temporary capture was removed. |
-| 8 Completion | Style/garment summary, first outfit entry. | Mark this account's completion before entering the main app. |
+| 6 Wardrobe setup | Three equal-width counts with vertical dividers; top/bottom/optional outerwear actions. | Add/edit → 7; next/skip → 8. Suggested counts are not gates. |
+| 7 Garment registration | Reuses the garment capture, photo-analysis and editor flow for the setup categories. | Persist editor draft; save/cancel/skip → 6. Restore analyzed local photos; retake if a temporary capture was removed. |
+| 8 Completion | Summary of preferences, garment count and saved body-profile state; 홈으로 가기. | Mark this account's completion before entering the main app. |
 
-Onboarding runs inside the signed-in account, and its progress and editor draft are stored under that account's directory, so a second account on the same device starts its own setup. The shared header has back, StyleMate and one upper-right skip action. There is no duplicate lower skip action. My Profile toggles fits/moods directly, commits color edits explicitly and opens body results through the body-balance card. These screens reuse the existing theme and do not introduce another typography system.
+Onboarding runs inside the signed-in account, and its progress and editor draft are stored under that account's directory, so a second account on the same device starts its own setup. The shared header has back, StyleMate and one upper-right skip action. There is no duplicate lower skip action. MY separates the overview from a combined fit/mood editor, body details and account settings. `ProfilePreferencesViewModel` owns the original values, draft selections, saving flag and error state. An explicit save uses the existing profile API; success refreshes the account profile and closes the editor, while failure retains the draft. Changed input requires a continue/discard choice on back navigation, and pending saves block duplicate saving and back navigation. The account ID and logout confirmation are in account settings. These screens use the shared presentation components described in §8.
+
+PR #82 also resolves existing-account setup before repeating onboarding. `BodyProfileViewModel` checks saved progress and established profile data, while preserving a draft in progress. A new account's default regular fit alone does not establish completion. At the welcome step, `OnboardingRoute` checks the account wardrobe; existing garments complete setup, a pending lookup shows progress and a failed lookup offers retry. Later setup steps retain their drafts instead of being skipped because some information was saved.
 
 The first recommendation uses the existing feature: missing body information shows its analysis-required guidance, and missing suitable top/bottom garments shows its registration guidance. Onboarding stores preferences in User after account save/import, but this change does not add new recommendation rules for those fields.
 
@@ -1289,11 +1294,15 @@ process termination does not restore it. The preview request keeps the revised o
 
 | Step | Design |
 |---|---|
-| Request | `ChatRepository` sends the current garment IDs, body profile, weather, directions, optional text, current locks, and up to six recent user/assistant messages to `POST /api/outfits/chat/`. Only saved garments owned by the signed-in account can participate. |
-| Interpret | Direction buttons become constraints without a language-model call. Free text is converted to a bounded JSON intent by Gemini or OpenRouter, selected on the server. The schema covers changed and kept slots, styling directions, colours, named wardrobe garments, outerwear removal, undo, and clarification. The model does not choose the final outfit. |
+| Request | `ChatRepository` sends the current garment IDs, body profile, weather, directions, optional text, current locks and at most six user/assistant history messages to `POST /api/outfits/chat/`. The history selection preserves unresolved clarification context. Only saved garments owned by the signed-in account can participate. |
+| Interpret | Grouped conditions become constraints without a language-model call. Free text is converted to a bounded JSON intent by Gemini or OpenRouter, selected on the server. The schema covers changed and kept slots, styling directions, colours, named wardrobe garments, outerwear removal, undo and clarification. The prompt resolves short clarification answers against the unresolved request and supplied wardrobe, including saved sleeve labels. The model does not choose the final outfit. |
 | Enforce constraints | The server validates the intent and applies `locked_ids` from the UI as fixed garments. A keep request in text applies to this edit only; neither the model nor the response can add a persistent lock. A request to change a locked slot returns `status=unlock` and the affected IDs. The app removes those locks and retries only after the user confirms. An explicit slot change also keeps unrequested slots for that edit. |
 | Choose and preview | The existing recommendation engine searches the owner's eligible wardrobe with the fixed garments and requested directions. The response has `status`, `message`, `outfit`, `changed_ids`, `locked_ids`, `unlock_ids`, `notes`, and `parsed_by`. An `updated` outfit has `source=chat`, `saved=false`, and `score=null`; it becomes the basis of the next turn without creating a database row. |
 | Save | The user explicitly saves a preview through `POST /api/outfits/` with `source=chat` and a client-generated `context.chat_save_id`. Reusing that ID after a lost response returns the existing saved outfit instead of creating a duplicate. |
+
+The new `ChatViewModel.conversationHistory` normally selects the last three completed turns. If more than three consecutive turns remain in `clarify`, it retains the first unresolved turn and the last two clarification turns, still within six messages. The revised intent prompt combines short answers such as “anything” with the unresolved request; a new edit after completion does not inherit that request's keep/change constraints.
+
+For an explicit outerwear addition, `chat.process` computes the requested slots missing from the current outfit, keeps unrequested current garments fixed, and passes the added slot through `Request.required_slots`. The search filters templates to include the required slots and uses a complete top/bottom/outerwear template when the weather templates omit one. If no eligible outerwear exists, it returns `unchanged` without unlocking or replacing the current garments. Existing scoring weights and taste calculations are retained.
 
 `clarify` asks a short question and `unchanged` explains why the wardrobe cannot satisfy the request;
 both leave the current outfit intact. `undo` restores a prior snapshot in the app. Invalid requests,
@@ -1327,7 +1336,7 @@ At least 20 valid ratings are required. A rate of 50% or higher produces PASS; a
 
 | Stage | Implementation |
 |---|---|
-| Entry | A wardrobe-card action popup provides editing and matching-recommendation actions. |
+| Entry | A wardrobe card opens read-only garment details. 어울리는 옷 찾기 opens a separate matching-result screen; editing is a separate action (PR #82). |
 | Input | POST /api/outfits/match-external/ receives the selected saved garment ID and verifies the signed-in owner. |
 | Conversion | Existing wardrobe-to-model conversion maps stored garment attributes and labels to the trained vocabulary. |
 | Target | Top → bottom; bottom or outerwear → top. |
@@ -1336,10 +1345,10 @@ At least 20 valid ratings are required. A rate of 50% or higher produces PASS; a
 | Explanation | The response contains the predicted attributes, a headline and colour/fit probabilities normalized among allowed candidates. |
 | Owned matches | Saved garments in the target slot are ranked by mean log-probability across category, colour and fit; up to three are returned. |
 | Search URL | Colour, fit, optional pattern and category form the URL-encoded Musinsa search keyword. Plain patterns are omitted from the keyword. |
-| Navigation | The frontend validates the HTTPS search URL and opens it when the user selects the shortcut. |
-| State handling | Loading, success, error, retry and close are managed explicitly. Closing or replacing a request cancels it and protects against late responses. |
+| Navigation | Matching owned garments are shown before the optional shopping-search section. Selecting one opens its garment details. The existing validated external search link is exposed through the separate shopping action. |
+| State handling | Loading, success, error, retry and back navigation are managed explicitly. Leaving or replacing a request cancels it and protects against late responses. |
 
-The displayed probabilities describe the model's distribution over allowed attribute candidates.
+The response probabilities describe the model's distribution over allowed attribute candidates; the current matching screen shows the recommended attributes and owned matches without displaying percentage values.
 
 Owned-item ranking averages category, colour and fit scores across all three attributes. A missing, unknown or unscorable value receives the lowest valid model score for that attribute minus 1. Items with no usable attributes are excluded.
 
@@ -1369,7 +1378,7 @@ ChatModelError carries explicit kind and code fields. Format errors count as fai
 
 | Stage | Implementation |
 |---|---|
-| Entry | The 옷장 분석 button at the top right of 옷장 opens an analysis popup. |
+| Entry | The 옷장 분석 action shares the bottom action row with 등록하기 and opens the existing analysis popup (PR #82). The analysis algorithm and API are retained. |
 | Input | GET /api/outfits/wardrobe-gaps/ reads the signed-in user's saved garments. |
 | Size check | At least one top, one bottom and four tops, bottoms and outerwear in total. Otherwise `too_few` is returned without loading the model. |
 | Votes | Each top, bottom and outerwear uses the matching prediction of §5.9 (top → bottom; bottom or outerwear → top) and votes for its three most likely category–colour pairs. |
@@ -1397,7 +1406,7 @@ call is unchanged.
 | Notes | The answer states the forecast ("내일 부산 최저 9° · 최고 18° · 맑음 날씨에 맞춰 골랐어요") and adds "겉옷을 챙기세요" when the range is 10 °C or more. A day beyond the 16-day horizon, or a failed forecast, keeps the current weather and says so. |
 | Occasion | A named occasion (출근, 데이트, 운동, 여행, 모임) becomes a styling direction unless the request asks for the opposite, and it is stored in the outfit context with the day and place. |
 
-**Phone calendar (PR #72).** 마이프로필 → 소셜 연동 has a switch per account on the device
+**Phone calendar (PR #72; controls reorganized in PR #82).** MY exposes the 캘린더 연동 switch directly, per account on the device
 (`CalendarConnection`, kept in `LocalUserStore`). Turning it on asks for `READ_CALENDAR`; when the
 permission was denied, the card links to the app settings. `DeviceCalendar` reads today's events through
 `CalendarContract`, and `EventOccasion` keeps only events whose title names an occasion (for example
@@ -1548,7 +1557,7 @@ The worker persists an acknowledged job ID/token before polling. A temporary pol
 
 The result key hashes the generation revision, account, outfit ID, garment slots/IDs/image URLs and photo source. Virtual model sources also identify the model revision. Results remain in the account's private device storage; Save publishes a copy to the gallery.
 
-The 24 model assets approximate gender, height and body-build combinations. They are representative images, not measured reconstructions. A shared account preference defaults alerts to ON, retains explicit OFF, and requests Android 13+ permission when needed. Denial persists OFF. Notification payloads identify the account and result; another account cannot display that image.
+The 24 model assets approximate gender, height and body-build combinations. They are representative images, not measured reconstructions. A shared account preference defaults alerts to ON and retains explicit OFF. In PR #82, only explicitly enabling the pre-generation notification control can request Android 13+ permission; denial persists OFF. A completed result has image actions without an alert-setting control or another permission request. Notification payloads identify the account and result; another account cannot display that image.
 
 ### 7.7 Photo handling and ownership
 
@@ -1561,3 +1570,83 @@ The photo notice names OpenRouter and Google. StyleMate cleanup does not establi
 Use the existing backend deployment with `OPENROUTER_API_KEY` and optional `FITTING_CONCURRENCY` (1–4). Run one Gunicorn process and one backend instance: the queue is not shared across processes and does not survive restarts. The updated APK must point to the deployed backend. There is no fitting-specific migration, GPU pod, local inference package or database compatibility layer. Body/garment landmark models and their existing dependencies belong to their respective features.
 
 The local real-API test and passing CI establish the implemented flow; a school-server deployment still needs its own provider-key, outbound-network and end-to-end check. Completion of the feature and PR is not a claim of unlimited concurrency, exact physical fit or a fixed production latency.
+
+## 8. Shared UI and interaction design
+
+[PR #82](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/82) consolidates Android presentation and improves navigation, input preservation and recovery. It reuses the existing account repositories and API contracts. The chat changes in §5.7 add context and slot constraints around the existing recommendation scoring.
+
+### 8.1 Shared presentation components
+
+`StyleMateTheme` defines one Material color scheme, typography and shape set for authentication, onboarding and service screens. `WardrobeStyle` refers to those shared values rather than defining another theme. Native system bars and capture-activity resources use the same light presentation.
+
+| Component or role | Implementation | Design purpose |
+|---|---|---|
+| Theme | `ui/theme/Theme.kt`: white `#FFFFFF`, black `#000000`, muted text `#5D5D5D`, subtle containers `#F5F5F5`, borders `#DDDDDD`; error `#B3261E` | Keep photos and current actions prominent. Photos and meaningful AR overlays retain their own colors. |
+| Typography and shapes | Main titles 26sp/34sp, body 16sp/24sp and supporting body 14sp/20sp; common small shapes 4dp and larger groups/modals 10dp | Use the same hierarchy across features. |
+| Page headers | `PageHeader` in `ScreenComponents.kt`; tab titles 26sp/700, child titles 20sp/600 with 28sp line height, and 48dp back targets | Distinguish a tab from a child page while aligning the visible arrow with the 20dp content edge. |
+| Primary actions | `ScreenScaffold` and `PrimaryActionBar`; minimum 48dp button height with shared spacing and disabled styling | Keep the next action reachable while the body scrolls. |
+| Outfit presentation | `OutfitBoard`, `StarRating` and `OutfitFeedbackButtons` | Share outfit composition across home and Codi Book, and separate the read-only rating from interactive feedback. |
+| Garment choices | `GarmentChoiceField`: a minimum 48dp outlined field opening a scrollable sheet | Use radio selection and immediate closing for single values, and checkboxes, existing selection limits and a completion action for multiple values. Display labels continue to map to the existing stored codes. |
+
+### 8.2 Tab state and fit/mood edits
+
+PR #82 wraps the existing tab switch in the new `AccountTabContent`. Its `rememberSaveableStateHolder` uses a provider key of `<account ID>:<tab>`, so removing one tab from composition does not discard its saved UI state. This uses the existing authenticated subtree and ViewModel store described in §1.6; their authentication lifecycle is not changed here.
+
+```mermaid
+flowchart TB
+    Tabs["New AccountTabContent"] --> Saved["SaveableStateProvider<br/>account ID and tab key"]
+    Saved --> Screens["Retained tab UI state"]
+    Preferences["New ProfilePreferencesViewModel"] --> Draft["Fit/mood draft and pending save"]
+    Draft --> Editor["Combined fit/mood editor"]
+```
+
+| State | Owner and lifetime | Save or recovery |
+|---|---|---|
+| Tab route, selection and scroll | Account/tab saveable-state provider | Restored when returning to the tab within the authenticated subtree. |
+| Fit/mood edit and pending save | `ProfilePreferencesViewModel` in the account ViewModel store | Explicit saving commits changes; an error retains the draft. Leaving with changes offers continue/discard. |
+| Garment edit | Existing wardrobe edit state now retained by the account/tab provider | Tab changes retain input. General garment editing does not promise restoration after process termination. |
+
+The MY overview opens combined fit/mood editing, body details and account settings. The calendar switch is on the overview; the account ID and confirmed logout are in account settings. The existing legacy-import entry is shown at the bottom when applicable. Body details display saved values on the bundled reference figure, identified as an example rather than a reconstruction.
+
+### 8.3 Separate garment details from editing and matching
+
+The wardrobe photo card opens `GarmentDetailScreen`. Its actions lead to `GarmentEditor` or `GarmentMatchScreen`; deletion is in the details more menu. This keeps browsing read-only until the user explicitly edits and keeps matching results available on their own screen.
+
+```mermaid
+flowchart LR
+    List["Wardrobe photo grid"] --> Details["Garment details"]
+    Details --> Editor["Information editor"]
+    Editor -->|"Successful save"| Details
+    Details --> Match["Matching garments"]
+    Match -->|"Owned garment"| Details
+    Match -->|"Optional search"| Search["Musinsa search"]
+    Details --> Confirm["Delete confirmation"]
+```
+
+`estimatedMeasurementText` replaces the previous representative-value-plus-range display with one read-only range per field, or one approximate value when a valid range is unavailable. This is a display change to the existing estimate data. The photo-source badge opens an explanation. The revised deletion entry identifies the garment by photo and name and keeps failures in the confirmation for retry.
+
+Wardrobe loading, initial failure, an empty collection and an empty category have separate presentations. Existing garments remain visible when refreshing fails. Photo-grid columns adapt to available width and text size; photo fitting preserves the full garment. Category filtering keeps existing shoe records reachable while hiding an empty shoe filter.
+
+### 8.4 Outfit selection and Codi Book
+
+Home replaces the previous per-screen outfit layout with the shared `OutfitBoard` and rearranged actions. Selection changes from observing `currentPage` during a swipe to observing `settledPage`. The new readiness gate includes pager movement and pending actions; `HomeViewModel.select` also rejects selection during loading or another action. Fitting, chat, save and feedback use that settled selection. The rating moves below the photos and page indicators as a read-only row, followed by the selected outfit's reasons and warnings. Existing recommendation scores and star conversion are retained.
+
+`CodiBookScreen` uses the shared `OutfitBoard` in slide and list modes. Saved state holds the selected outfit ID and its last index: an existing ID survives reordering; after removal, the index is clamped to a nearby outfit. A list selection opens that outfit in slide mode. Previous/current-total/next controls have a fixed number of elements instead of one indicator per saved outfit.
+
+`CodiBookViewModel` separates list errors from removal errors, prevents duplicate removal and cancels an older list load before unsaving so its late result cannot restore the removed item. Cancellation in the confirmation sends no unsave request.
+
+Fitting labels come from the account's local task state and cached results through `FittingWork` and `FittingRepository`. They distinguish available generation, pending work, a ready result and recovery. Switching views only changes presentation; it does not submit a generation request.
+
+### 8.5 Chat controls and keyboard layout
+
+The existing revision-history and save actions move to the header, with an outlined/filled star for the current outfit's save state. Garment lock controls change to open/closed icons with a 48dp target. The changed-garment badges and feedback icons are restyled separately. Grouped conditions replace or clear the active condition in the same group; selecting them does not send a request. The underlying chat save API and retry identifier are unchanged.
+
+`ChatScreen` uses IME padding and a compact layout when the keyboard is visible or the available height is small relative to text size. In that compact layout, outfit photos start collapsed and can expand within a bounded inline viewport. Expanding or collapsing them preserves the message input and its focus. A separate photo sheet is not created; conditions and revision history retain their own sheets.
+
+### 8.6 Input cancellation and processing feedback
+
+Body-photo picker cancellation and a round trip to the capture guide retain existing input. Deleting a photo is a separate action that affects only that view. Unreadable-photo and permission errors provide recovery, while cancellation returns without an error message. The bundled `body_capture_guide.png` is an AI-generated fictional adult capture example, not a user photo or an accuracy result.
+
+Photo registration uses one non-dismissible `WornBusyOverlay` for detection, generation or saving, with one stage message and spinner. This replaces competing progress indicators on individual cards and buttons while keeping the existing cost confirmation, image review and explicit save flow. Loading and failures do not publish unsaved garments as completed records.
+
+Implementation references: `docs/wardrobe/design.md`, `docs/wardrobe/architecture.md`, `docs/login/README.md` and `docs/recommendation/README.md` in the PR #82 source tree. Validation results and execution limits are recorded separately in `docs/login/VALIDATION.md`.

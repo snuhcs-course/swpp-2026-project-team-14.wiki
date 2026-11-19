@@ -402,14 +402,14 @@ recommendation.*
 
 An account is required to use StyleMate. The app restores its encrypted session at startup; when there is none it shows only the login screen with a link to registration, and onboarding, the wardrobe, outfit recommendation and 마이프로필 are all reached after signing in. Garment capture and body-measurement requirements remain in their respective sections, with the integrated account and onboarding behavior specified here.
 
-PR #26 introduced optional accounts and a guest mode; PR #27 removed guest use. The login-required flow is retained in PR #82: service screens and APIs require an authenticated account. Legacy device data remains available only through an explicit import after login (US-L4).
+PR #26 (merged 2026-10-16) introduced accounts as *optional*, beside a guest mode that kept a wardrobe and a body profile on the device. PR #27 (merged 2026-10-18) removed that guest mode. **The requirements below describe `origin/main`**, which is what is deployed and what APK v0.1.0 was built from. `origin/develop` still carries the guest scope, because PR #27 has not been back-merged; where the two branches differ, the difference is stated. Device data a user kept as a guest is not deleted: it remains readable as a legacy snapshot that a signed-in user can import by hand (US-L4), and no service screen reads or writes it.
 
-| Story | Implementation status |
+| Story | Implementation status (`origin/main`) |
 |---|---|
 | US-L1 Create an account and sign in | Implemented. Login is the app's entry point; the login dialog of PR #26 became a full screen with no dismiss action. |
 | US-L2 Keep and end my login | Implemented. Expiry, revocation and logout return the app to the login screen instead of to guest data. |
 | US-L3 Keep guest and account data separate | Account isolation implemented; guest *use* of the app is no longer offered, so the separation now protects only the legacy snapshot of US-L4. |
-| US-L4 Bring device data into my account | Implemented, for the legacy snapshot only. The import APIs are unchanged, and `GuestImportRepository` and `LocalUserStore.legacyGuestForContext` remain available for authenticated imports. |
+| US-L4 Bring device data into my account | Implemented, for the legacy snapshot only. The import APIs are unchanged, and `GuestImportRepository` and `LocalUserStore.legacyGuestForContext` remain on `main`. |
 | US-L5 Edit my style and open body details | Implemented. MY provides the profile overview and explicit preference editors; account ID and logout are in account settings. |
 | US-N1 Start with optional onboarding | Implemented, inside the signed-in account. The welcome screen no longer offers a login link. |
 | US-N2 Resume and finish setup | Implemented, except that setup can no longer be finished without an account. |
@@ -444,7 +444,7 @@ Social login, password recovery and account deletion are outside this feature.
 
 | # | Acceptance criterion |
 |---|---|
-| L3-1 | **Given** I am signed in, **when** I save preferences, reviewed body measurements, garments or outfits, **then** they are stored in my account on the backend, so they survive reinstalling the app and are not lost when device data is cleared. |
+| L3-1 | **Given** I am signed in, **when** I save preferences, reviewed body measurements, garments or outfits, **then** they are stored in my account on the backend, so they survive reinstalling the app and are not lost when device data is cleared. On `origin/develop` this criterion still reads as originally written: a guest's records stay on the device and the app warns that uninstalling or clearing app data can remove them. |
 | L3-2 | **Given** I sign in, sign out or switch accounts, **when** the active identity changes, **then** the displayed records belong to that identity and the previous identity's screen state and ViewModels are discarded. Signing in alone does not upload or replace the legacy device snapshot. |
 | L3-3 | **Given** an offline device, **when** I open the cached profile, wardrobe metadata or garment-editor options of the account I am signed in to, **then** they can still be displayed. Login, new AI analysis and account saves require a server connection; account photos and saved outfits are not available offline. |
 
@@ -729,7 +729,7 @@ rather than becoming a fifth tab.
 | **4 MY** (implemented) | Summarizes body information and fit/mood preferences; provides the calendar switch, account settings and legacy import when applicable. | Open combined fit/mood editing; body details; calendar connection; account settings; manual import. | Fit/mood changes require explicit saving; failure retains the draft. Body deletion asks for confirmation. | Editor → save or discard confirmation. Account settings → ID and logout confirmation. Calendar switch → existing permission/connection flow. |
 | **5 대화로 수정하기 (AI conversation)** (implemented) | Shows the current outfit, persistent garment locks, conversation and header actions for saving and revision history. | Lock/unlock; grouped conditions; text; send/retry/cancel; expand/collapse photos; save; restore a revision. | Conditions do not send automatically. Clarification answers retain context. Locks are preserved; changing a locked garment requires confirmation. An explicit outerwear addition can keep all existing garments locked. Photo expansion preserves input focus and leaves messages and input reachable with the keyboard or enlarged text. | Send → revised outfit, unchanged explanation or clarification. Lock icon → toggle that garment. Header star → save/unsave. History → select and restore a revision. |
 | **6 Refined outfit** (implemented) | Shows changed garments or an unchanged-result explanation; the current outfit is the basis for the next request. | Continue editing, cancel the newest request or use the header save toggle. | Invalid/foreign IDs and unauthorized lock changes are rejected. A preview is not saved automatically. Save failures remain retryable and duplicate submissions are blocked. | Header star → save with the existing stable chat save ID, or remove saved state. Continue → another chat request. |
-| **7 Matching-item recommendation** (PR #36; screen revised in PR #82) | Shows the source garment, matching owned garments and predicted attributes, followed by optional shopping search. | Open a matching owned garment; open the Musinsa search link; retry or go back. | Shoes are unsupported. Failures keep recovery available. The search link does not promise product-level stock, price or sizing results. | Owned garment → its details. 무신사에서 더 찾아보기 → Musinsa search. Back → previous screen. |
+| **7 Matching-item recommendation** (PR #36; screen revised in PR #82) | Shows the source garment, matching owned garments and predicted attributes, followed by optional shopping search. | Open a matching owned garment; open the Musinsa search link; retry or go back. | Shoes are unsupported. Failures keep recovery available. The search link does not promise product-level stock, price or sizing results. | Owned garment → its details. 무신사에서 더 알아보기 → Musinsa search. Back → previous screen. |
 
 #### Outfit recommendation flow (implemented)
 
@@ -778,7 +778,7 @@ or server failure.
 2. Choose 어울리는 옷 찾기 from its details.
 3. The separate matching screen shows loading, then matching owned garments and attributes.
 4. Select an owned match to open its details.
-5. Optionally use 무신사에서 더 찾아보기 to open the search page, or return to garment details.
+5. Optionally use 무신사에서 더 알아보기 to open the search page, or return to garment details.
 
 #### Failure handling
 
