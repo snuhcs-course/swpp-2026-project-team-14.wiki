@@ -22,6 +22,7 @@
 | 1.6 | 2026-11-12 | Dongkun Moon | Iteration 4: added O1-8 to O1-12 (swipe through three outfits with star ratings, home weather region, phone calendar, recommendation without a body profile) and O2-5 to O2-7 (dates and places in chat, cancelling a request, save toggle) from PR #72 and PR #74; updated the §4.3 status, NFR-O4 and NFR-O9, and the §6.3 screens, flows and failure handling. |
 | 1.7 | 2026-11-12 | Dongkun Moon | Iteration 4: added NFR-O13 (rule compliance) and NFR-O14 (avoiding clearly bad outfits) with the results of the recommendation evaluation (PR #80). |
 | 1.8 | 2026-11-19 | Juhyeon Choi | Iteration 4: added core-flow usability requirements from PR #82 for edit drafts, standalone garment photos, chat continuity and Codi Book browsing; updated MY, onboarding, fitting and shared UI descriptions. |
+| 1.9 | 2026-11-19 | Dongkun Moon | Renamed the calendar entry in O1-10 to MY → 캘린더 연동, matching PR #82. |
 
 ---
 
@@ -280,7 +281,7 @@ training data contains no footwear (Design Documentation §5.2).
 | O1-7 | **Given** a recommended outfit, **when** I look at it, **then** each garment is shown with how it fits my body and the outfit is accompanied by the reasons it was chosen, so that a recommendation I disagree with is explained rather than opaque. |
 | O1-8 | **Given** three recommended outfits, **when** I swipe between them, **then** each card shows its own 어울림 rating as 0.5–5 stars and the details below follow the card in view; 새로 추천 replaces all three, and a wardrobe too small for three different outfits shows one with a note to add clothes. |
 | O1-9 | **Given** I pick a region from the weather line on 홈, **when** outfits are generated, **then** that region's weather is used and shown, and the choice is kept for my account on this device. |
-| O1-10 | **Given** I connected the phone calendar in 마이프로필 → 소셜 연동, **when** I open 홈, **then** only today's events that name an occasion (출근, 데이트, 운동, 여행, 모임) are shown; event titles stay on the device and only the occasion word is sent. If the permission is denied, the switch links to the app settings. |
+| O1-10 | **Given** I connected the phone calendar in MY → 캘린더 연동, **when** I open 홈, **then** only today's events that name an occasion (출근, 데이트, 운동, 여행, 모임) are shown; event titles stay on the device and only the occasion word is sent. If the permission is denied, the switch links to the app settings. |
 | O1-11 | **Given** I skipped body analysis in onboarding, **when** I open 홈 or the chat, **then** I still receive outfits based on my preferred fit and styles, nothing is filtered out by guessed measurements, the shown score does not count the missing body score, and a short row offers body analysis. |
 | O1-12 | **Given** a request fails, **when** the error is shown, **then** it says what happened (no connection, slow response, busy or unavailable server, server error, unreadable response) and what to do next; a failed refresh keeps the outfits on screen and shows the reason. |
 

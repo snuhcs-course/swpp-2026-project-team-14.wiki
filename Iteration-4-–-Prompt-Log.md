@@ -48,3 +48,55 @@ Requests in this section are edited for brevity and clarity; dates refer to the 
 | UX15 | 11-19 | [CI 피팅 테스트 실패 로그 전달] | Updated three fitting-test selectors from 닫기 text to the 뒤로 content description; the 39-case fitting rerun passed. [e4e4674](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/e4e4674). |
 
 ---
+
+## Dongkun Moon — Claude Code (Claude Opus 5.5), PR #72, #74, #80
+
+The 28 entries below cover the HE triage and fixes (P8), days and places in chat (P9), the recommendation evaluation, the reviews of teammates' PRs and the UAT build. Claude Code worked in the local repository: it could read and edit files, run tests and scripts, build the app, and drive the emulator and my phone over USB. It drafted every PR, review, message and wiki change, and I read each one before it was posted.
+
+### UAT sheet and HE triage (11-09 – 11-10)
+
+| ID | Date · KST | Prompt | Outcome |
+|---|---|---|---|
+| D01 | 11-09 16:27 | "Context: the course's acceptance-testing slides and our UAT sheet template. Task: fill in the sheet from the app's current user flow." | The UAT sheet filled in from the current user flow |
+| D02 | 11-10 11:07 | "Context: my Iteration 4 tasks are P8 (HE feedback) and P9 (chat for places, dates and trips), plus two lower-priority items: shorter waits as API calls grow, and a calendar link (test only). Task: list all the HE feedback so we can decide what to work on today." | 29 items from the evaluator sheets, the team's notes and the TA's requests |
+| D03 | 11-10 11:24 | "No laundry mode and no shortcuts. Guidance, capture hints, the login order, grouped chat buttons and the tutorial go to the UI owner. A chat request I regret should be undoable. Check whether the phone calendar can be connected without social login first. Task: make a clean sheet that separates my items, the UI owner's items and the dropped ones." | The HE feedback sheet with owner and handling for each item |
+| D04 | 11-10 13:11 | "Remove severity and priority, and put the owner after the source. Also take on worn photos from the camera, the extra confirmation before generation, the matching result screen, style words that do not match their photos, the delete icon and bottom buttons pushed off screen; drop the empty-wardrobe item. Then plan the fixes and carry them out." | Sheet updated; the first round of PR #72 (delete icon, matching items, worn photos, labels, chat cancel) |
+| D05 | 11-10 13:50 | "Research the calendar first." | Android's calendar provider reads the Google and Samsung calendars with one permission and no sign-in |
+| D06 | 11-10 15:16 | "Check the failed CI, and start P9." | A flaky fitting test found; P9 built: rule-based day, place and occasion parsing and that day's forecast ([PR #74](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/74)) |
+| D07 | 11-10 21:30 | "Check the CI of all my PRs." | Two more flaky tests found; all three fixed ([74c95fd](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/74c95fd), [f5af01f](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f5af01f), [802f0b3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/802f0b3)) |
+
+### 홈, chat and the score (11-11 – 11-12)
+
+| ID | Date · KST | Prompt | Outcome |
+|---|---|---|---|
+| D08 | 11-11 00:49 | "Put the dummy wardrobe we used before into my test account, on this laptop only." | 45 AI-generated garments in the local account and their photos in the emulator gallery |
+| D09 | 11-11 01:14 | "Show only outfit-related events. Remove the top refresh button and show the three outfits at once, swiped horizontally; refresh replaces all three, and a small wardrobe shows one. Make the request cancel clearer, make 코디북에 저장 in chat a toggle, scroll the wardrobe and 코디북 to new items, drop the same-weekday repeat, find and fix the server latency, take special care with design and interactions, and add the calendar connection to My Profile." | [198aab7](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/198aab7), [dd92074](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/dd92074), [9a11a54](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/9a11a54), [b50cbf5](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/b50cbf5), [0ca86e3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/0ca86e3) |
+| D10 | 11-11 16:49 | "My phone is connected. Install the current build and the dummy data." | The old app had a different signature; reinstalled after I agreed |
+| D11 | 11-11 18:30 | "The scores come out low, 64 to 68. What should we do?" | Measured the components: compatibility is a percentile against real outfits, so an ordinary outfit already scores 0.5 |
+| D12 | 11-11 20:36 | "Context: the score stays the same when I swipe, and it feels low. Task: show it as stars and raise it, not by adding a constant, in a way that outliers do not affect. Put the chat cancel quietly next to 좋아요 and 별로예요, and confirm before cancelling." | Quantile-knot calibration on 3,000 outfits ([27af977](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/27af977)), stars per card ([4584337](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/4584337)), cancel with a confirmation ([9447dee](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/9447dee)) |
+| D13 | 11-12 02:10 | "Update the wiki." | Design §5.4 describes the calibration (wiki c15f954) |
+| D14 | 11-12 02:20 | "Most of what we recommend should read 4.5 or 5 stars. Is there a way?" | Knots moved to 70, 85, 90, 95, 98; it then proposed also dropping equal components |
+| D15 | 11-12 02:27 | "Isn't this just a dummy-dataset problem? If so, don't worry about it." | All dummy garments were labelled 노멀; no scoring change ([134334a](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/134334a)) |
+| D16 | 11-12 02:38 | "Write a KakaoTalk message asking the team to review, with what changed." | Message sent by me |
+
+### Remaining HE items and reviews (11-12)
+
+| ID | Date · KST | Prompt | Outcome |
+|---|---|---|---|
+| D17 | 11-12 15:25 | "What is left for this iteration?" | A list from the HE sheet and the meeting logs |
+| D18 | 11-12 15:27 | "Go ahead with those, and review Kihwan's open PR." | Recommendation without a body profile, error messages and the home region ([67f13ec](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/67f13ec), [165eb25](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/165eb25), [3612897](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/3612897)); a draft review of PR #76 |
+| D19 | 11-12 16:04 | "Doesn't #76 target develop?" | It did; the base had changed after the first check |
+| D20 | 11-12 16:05 | "Then review it again." | Two points dropped (base branch, unnamed garments); two suggestions kept |
+| D21 | 11-12 16:21 | "Review #78 too." | Found that `tokens.json` gets Django's import message in front of the JSON; reproduced locally |
+| D22 | 11-12 16:44 | "Post the #76 and #78 reviews in English, with the points from my messages." | Two review comments posted |
+| D23 | 11-12 16:54 | "Check #72's CI and merge it if it is fine. Resolve #74, and merge it when CI passes." | #72 merged ([221bb4b](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/221bb4b)); #74's conflict kept both weather changes; #74 merged ([be497c2](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/be497c2)) |
+
+### Evaluation, documents and UAT (11-12 – 11-19)
+
+| ID | Date · KST | Prompt | Outcome |
+|---|---|---|---|
+| D24 | 11-12 17:06 | "Without overlapping the open PRs, tell me what is left and do it." | Requirements, Design §5.12 and Testing for PR #72 and #74 (wiki d9d7f1a) |
+| D25 | 11-12 17:15 | "Run the recommendation model evaluation and update the whole wiki." | Rubric and cases committed first ([9cbd9a8](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/9cbd9a8)); rules 95.0 %, bad outfits 95.0 % ([6b13f0d](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/6b13f0d), [PR #80](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/80)); Testing §3.9, NFR-O13/O14 (wiki d571ba3) |
+| D26 | 11-12 17:33 | "Fill in my two schedule rows, with links on the final commit IDs, ready to paste." | P8 and P9 rows with the merge commits |
+| D27 | 11-16 15:38 | "Run everything on GitHub on my emulator, connected to the school server. We are doing UAT." | The develop app built against the server; it pointed out that the server still runs the 11/09 backend, and I chose the develop app |
+| D28 | 11-19 23:06 | "Fill in the remaining wiki parts and my AI report the way we did before." | This report section and prompt log |

@@ -6,6 +6,7 @@
 |---|---|---|---|
 | 0.1 | 2026-11-12 | Ki Hwan Kim | Added the wardrobe gap analysis section (PR #76): where AI was used, results, errors, the prompt revision and manual decisions. |
 | 0.2 | 2026-11-19 | Juhyeon Choi | Added the PR #82 collaboration record: AI-assisted UI/UX implementation, requests edited for clarity, human decisions, screen-review corrections and fitting-test recovery, with recorded validation limits. |
+| 0.3 | 2026-11-19 | Dongkun Moon | Added the HE feedback, chat context and recommendation evaluation section (PR #72, #74, #80) in the same layout: summary table with the prompt log entries D01–D28, items a)–f) and the takeaways. |
 
 ---
 
@@ -178,3 +179,95 @@ My manual work was screen review, product decisions and reporting failures. Code
 - Specify hierarchy and interaction states, then review the actual screen.
 - Recheck dependent UI tests when shared navigation or labels change.
 - Distinguish regression-test totals from new tests and live-model validation.
+
+---
+
+## HE feedback, chat context and the recommendation evaluation (PR #72, #74, #80) — Dongkun Moon
+
+| | |
+|---|---|
+| **Scope** | P8 HE feedback (홈 carousel and star ratings, chat cancel and save toggle, phone calendar, home weather region, recommending without a body profile, error messages, latency) · P9 days and places in chat · the recommendation-engine evaluation of Testing Documentation §3.9 · reviews of PR #76 and #78 · UAT build |
+| **Tool / model** | Claude Code (Anthropic), Claude Opus 5.5, used as a coding agent in the local repository, on the emulator and on my phone over USB |
+| **Period** | 2026-11-09 ~ 2026-11-19 |
+| **Merged work** | [PR #72](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/72) ([221bb4b](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/221bb4b)), [PR #74](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/74) ([be497c2](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/be497c2)), [PR #80](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/80) ([2c66f82](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/2c66f82)), merged into `develop` |
+| **Full prompt log** | [[Iteration 4 – Prompt Log]] (entries D01–D28) |
+
+### a) Where AI was used
+
+| Area | Files | Evidence |
+|---|---|---|
+| HE triage: 29 items sorted into mine, the UI owner's and dropped, with how each is handled | HE feedback sheet (`docs/course/`, not in git) | Prompt Log D02–D04 |
+| 홈: three outfits swiped side by side, a star rating per card, 새로 추천 replaces the set | `HomeScreen.kt`, `HomeViewModel.kt`, `StarRating.kt` | [dd92074](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/dd92074), [4584337](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/4584337) |
+| Shown score calibrated on 3,000 recommended outfits (quantile knots, ranking unchanged) | `recommendation/search.py` | [27af977](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/27af977), [134334a](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/134334a) |
+| Chat: subtle request cancel with a confirmation, save as a toggle | `ChatScreen.kt`, `ChatViewModel.kt` | [9a11a54](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/9a11a54), [9447dee](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/9447dee) |
+| Phone calendar without sign-in; only outfit-related events on 홈 | `DeviceCalendar.kt`, `ConnectionsSection.kt` | [198aab7](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/198aab7) |
+| Latency: weather cache and 8 gunicorn threads | `recommendation/weather.py`, `backend/Dockerfile` | [0ca86e3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/0ca86e3) |
+| Recommending without a body profile, error messages, home region | `profile.py`, `body.py`, `ErrorMessages.kt`, `HomeRegion.kt` | [67f13ec](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/67f13ec), [165eb25](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/165eb25), [3612897](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/3612897) |
+| P9: day, place and occasion from chat text; that day's forecast at that place | `recommendation/trip.py`, `weather.py`, `apps/outfits/chat.py` | [PR #74](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/74) |
+| Recommendation evaluation: rubric and cases committed before the run, runner, results | `backend/eval/recommendation/` | [9cbd9a8](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/9cbd9a8), [6b13f0d](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/6b13f0d) |
+| Three flaky CI tests (two fitting tests, one auth order) | `FittingFlowTest.kt`, `PhotoFittingTest.kt`, `AuthRepository.kt` | [74c95fd](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/74c95fd), [f5af01f](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/f5af01f), [802f0b3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/802f0b3) |
+| Reviews of PR #76 and #78, team messages, schedule rows | GitHub, KakaoTalk drafts | Prompt Log D18–D22, D26 |
+| Documents: Requirements O1-8–O1-12, O2-5–O2-7, NFR-O13/O14; Design §5.4 and §5.12; Testing §2.2 and §3.9 | wiki | wiki c15f954, 27ef2a8, d9d7f1a, d571ba3 |
+
+**Deliberately not done by AI**
+- **Product decisions:** which HE items are mine; three outfits swiped instead of a counter; stars instead of a number; no flat offset on the score; the cancel next to the rating, with a confirmation; dropping the same-weekday repeat; the calendar only without social login.
+- **Accounts and servers:** I logged in to the app myself; the agent never typed a password on the school server or handled the server keys.
+- **Publishing and merging:** I read every review, PR and message before it was posted, and I chose to merge #72 before a teammate review.
+
+### b) Prompt history
+
+Representative prompts, as recorded in the [[Iteration 4 – Prompt Log]]:
+
+| Date | Stage | Prompt |
+|---|---|---|
+| 11-10 | HE triage (D02) | "Context: my Iteration 4 tasks are P8 (HE feedback) and P9 (chat for places, dates and trips). Task: list all the HE feedback so we can decide what to work on today." |
+| 11-11 | 홈 and chat (D09) | "Show only outfit-related events. Remove the top refresh button and show the three outfits at once, swiped horizontally; refresh replaces all three, and a small wardrobe shows one. Also find and fix the server latency, and take special care with design and interactions." |
+| 11-11 | Score (D12) | "Context: the score stays the same when I swipe, and it feels low. Task: show it as stars and raise it, not by adding a constant, in a way that outliers do not affect." |
+| 11-12 | Review (D21) | "Review #78 too." |
+| 11-12 | Evaluation (D25) | "Run the recommendation model evaluation and update the whole wiki." |
+
+### c) What AI did well
+
+| Case | Evidence | Effect |
+|---|---|---|
+| **Measured before fixing the latency.** It timed every home call and found Open-Meteo taking about 1.4 s per load, and only 2 gunicorn threads behind the HE "server not responding". | [0ca86e3](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/0ca86e3) | Weather from the cache in about 20 ms; light requests no longer wait behind AI calls |
+| **Raised the score without distorting it.** It took the quantiles of 3,000 recommended outfits as knots, so the map is monotone and extreme outfits do not move it. | [27af977](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/27af977), Design §5.4 | Shown scores 65–73 → 82–98; the ranking did not change |
+| **Reproduced a bug before reporting it.** In the #78 review it ran Django's shell locally and showed the extra stdout line that breaks `tokens.json`. | [PR #78 review](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/78) | The load test would otherwise not have started |
+| **Committed the evaluation criteria before the run.** | [9cbd9a8](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/9cbd9a8) before [6b13f0d](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/6b13f0d) | The results can be checked against criteria fixed in advance |
+
+### d) Hallucinations and errors
+
+| What the AI asserted | Why it was wrong | How it was caught | Cost |
+|---|---|---|---|
+| Rule compliance was 99.7 %. | Its runner counted 17 outfits as disclosed exceptions without checking the rubric's condition that no suitable garment existed. | It checked the disclosed cases before committing (a jacket existed at 6 °C) | Runner fixed; the recorded result is 95.0 % |
+| 58 of 60 outfits read 4.5 stars or more. | Its script did not send the account's preferences, unlike the app. | The emulator showed 4.5 / 4.0 / 4.0 | One more measurement; the gap came from the dummy wardrobe |
+| PR #76 targeted `main`. | It had been changed to `develop` after the first check. | I asked (D19) | The point was removed before posting |
+| In the first #76 review, one garment without a name would break the whole popup. | Saving a garment already requires a name of at least one character. | Re-reviewing the code when I asked (D20) | The point was dropped before posting |
+
+### e) Prompt revisions
+
+**Raising the stars**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (11-12, D14) | "Most of what we recommend should read 4.5 or 5 stars. Is there a way?" | After moving the knots, it proposed also dropping any score component that is equal for every outfit |
+| **After** (11-12, D15) | "Isn't this just a dummy-dataset problem? If so, don't worry about it." | It checked: all 45 dummy garments were labelled 노멀, so the fit score was flat; no scoring change was made |
+
+**Why it worked:** the first prompt asked for a target number, so the agent kept changing the scoring until the number moved. Asking where the low scores came from pointed to the test data instead of the engine.
+
+### f) Manual fixes and why
+
+I did not edit code by hand this iteration. My own work was in the decisions and the checks on devices:
+
+| What I did or decided | Why |
+|---|---|
+| Decided the carousel, the stars, the cancel position and the save toggle after trying them on the emulator | Interaction quality is judged on the screen, not in the diff |
+| Kept "last week's same weekday" out of scope | It needs a wear history the app does not record |
+| Built the UAT app from `develop` against the school server, knowing the server still ran the 11/09 backend | The new screens were what testers should see; stars and chat dates would follow the old backend |
+| Logged in to the UAT account myself | Credentials stay with me |
+
+### Takeaways for Iteration 5
+
+- **Measure with the request the app actually sends,** including the account's preferences, before trusting a number.
+- **Test a new checker with a case it must fail** before using it for a recorded result.
+- **Deploy the backend that matches the app build** before user testing, or list what will differ.
