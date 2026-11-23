@@ -126,14 +126,12 @@ xychart-beta
 | **Our app** (PMI statistics + masked transformer) | **48.8 %** |
 | PMI statistics only | 44.5 % |
 | Masked transformer only | 42.8 % |
-| LLM (Gemini Flash Lite, attributes as text)[^llm] | 39.0 % |
+| LLM (Gemini Flash Lite, attributes as text; first 300 questions, where our app scored 50.0 %) | 39.0 % |
 | Untrained transformer | 24.3 % |
 | Chance | 25 % |
 
 - **Our app beats the LLM by about 10 points** and is level with a public fashion image model, while using attributes only. The image model scored 53.2 % (95 % CI 48.8–57.6) on 500 questions, where our app scored 49.0 %.
 - The same question form built from **training** outfits gives 49.6 %, so the model is not overfitting: about 50 % is the ceiling of this question form with attributes.
-
-[^llm]: On its first 300 questions; our app scored 50.0 % on the same 300.
 
 ---
 
