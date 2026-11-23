@@ -390,3 +390,55 @@
 
 - Wardrobe-wide recommendations do not need to be mathematically precise. Test locally and include the feature if the results are useful from a user's perspective.
 - Investigate server-side improvements in the deployed environment and whether changes to API request handling can reduce response times.
+
+<br>
+
+---
+
+<br>
+
+# 2026.11.23
+
+**Agenda:** UAT Cycles 1 and 2 feedback review and task assignment
+
+### Discussion
+
+**Functional Feedback — Dongkun Moon**
+
+- Require login to use the app and remove guest access. Remove any remaining guest-specific database structures and backend logic.
+- Select the slowest feature for deeper performance analysis, even though latency is not currently a major problem. For example, examine the virtual-fitting processing flow and whether pipelining could improve it.
+- Test failed chat cases and the accuracy of request interpretation.
+- Show the reason for the changes immediately after an outfit is modified through chat.
+- Fix the issue where the first recommended outfit stays unchanged after refreshing recommendations.
+- Provide a visible processing status so users can follow virtual-fitting generation progress.
+- Prevent the same outfit from being saved to the Codi Book more than once.
+- Give particular emphasis to recommendation testing and evaluation in the Recommendation Testing Evaluation Document.
+
+**Home and Chat UI/UX Feedback — Juhyeon Choi**
+
+- Improve the location selector opened by tapping the region name at the top left of Home. Consider a location search field or selecting a pin on a map.
+- Make it more intuitive that the star button at the top right of chat saves the outfit.
+- Move the New Recommendation button higher on the Home screen.
+- Hide compatibility scores and star ratings from users on Home.
+
+**Wardrobe, Codi Book and My Profile UI/UX Feedback — Kihwan Kim**
+
+- Consider pinch-to-zoom adjustment of the wardrobe card grid between 2 × 2 and 4 × 4 layouts.
+- Give the Wardrobe Analysis and Register buttons equal widths.
+- Make the All, Tops, Bottoms, Outerwear and Shoes tabs evenly fill the available horizontal space. Show the shoes icon even when no shoes are registered.
+- Add space between the Codi Book slide's page indicator, such as 4/5, and the text below it.
+- When a photo without a person is selected during garment registration, show the error message at the top of the screen.
+- Give the Analyze buttons used across different screens distinct names that clearly communicate their purposes.
+- Make the garment deletion action easier to find.
+
+**Shared UI/UX Rules**
+
+- Remove unnecessary or lengthy explanatory text from every screen.
+- Standardize the placement, visual style and wording of error messages.
+- Each owner will continue improving unintuitive interactions and inconsistencies in their assigned screens.
+
+### Out of Scope
+
+- Fixing the UAT-reported issue where garment changes through chat do not work correctly. Failure-case testing and request-interpretation validation remain assigned above.
+- Adding a trash and restore feature for garments deleted from the wardrobe.
+- Expanding matching-item recommendations beyond fixed category pairs, such as recommending only bottoms for a top, to include all relevant categories such as outerwear, and offering multiple external recommendation options.
