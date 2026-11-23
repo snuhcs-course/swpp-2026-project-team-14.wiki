@@ -7,6 +7,7 @@
 - [[Directory Structure]]
 - [[Issue & PR Format]]
 - [[Testing Documentation]]
+  - [[Recommendation Evaluation]]
 
 **AI Collaboration Reports**
 

@@ -859,6 +859,9 @@ On the 48 held-out bodies the correction model lowers the error of every measure
 
 ### 3.9 Recommendation model
 
+> [!TIP]
+> A one-page summary of these results, with charts, is on [[Recommendation Evaluation]].
+
 **Evaluation target.** The compatibility score used to rank outfits: the K-Fashion PMI statistics and the masked attribute transformer's pair score, each calibrated and averaged (Design Documentation §5.4–5.5).
 
 **Fixed set and ground truth.** 5,000 fill-in-the-blank questions from K-Fashion validation outfits that have a top and a bottom (`backend/scripts/kfashion/eval_masked.py`, seed 3). In each question the top or the bottom is hidden and must be picked back among 4 garments of the same kind: the real one and 3 random others. The real garment is the ground truth; chance is 25 %. A separate 4,000 validation outfits are used only for calibration. The questions are rebuilt from the dataset by the script with a fixed seed; the dataset itself is not committed because AI Hub does not allow redistribution.
