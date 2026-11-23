@@ -682,6 +682,33 @@ Traffic test of the home outfit recommendation button (`POST /api/outfits/recomm
 
 **Findings.** Latency did not rise up to 24 requests/s, so the limit was not reached. The calculation is a small part of the response time; the next limits are database access and the backend CPU (close to its 2-core limit at 24 requests/s).
 
+### 2.4 Slowest flows and pipelining (Iteration 5)
+
+Issue [#97](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/97), [PR #98](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/98). The question was which user-facing flow takes longest, and which of its steps can overlap. Paid generation was not run for this; the generation times below are the ones recorded in §3.7.
+
+| Flow | Typical time | Where the time goes | Source |
+|---|---|---|---|
+| Virtual fitting | **≈ 24 s** per image (22–24 s) | One synchronous call to the image model; the server allows 2 at a time, so 10 jobs submitted together finished after 105 s | §3.7 |
+| Garment photo analysis | tens of seconds | One vision-model call per photo | PR #49 |
+| Chat with free text | ≈ 1.9 s | One language-model call; buttons need none (≈ 0.08 s) | PR #72 |
+| 홈 recommendation | 54 ms p50 on the course server | The calculation itself is ≈ 9 ms; the rest is network and database | §2.3 |
+| Weather | 1.4 s → ≈ 20 ms | Open-Meteo, now cached | PR #72 |
+
+**Virtual fitting, step by step.**
+1. **On the phone:** read the person photo, check the outfit, and download each garment photo from the server. The downloads used to run one after another.
+2. **Upload:** send the person photo and up to three garment photos as one JSON request.
+3. **On the server:** wait in the queue (2 jobs at a time), then make one call to the image model. This is ≈ 24 s and cannot be split.
+4. **On the phone:** poll the job every second, then download the finished image.
+
+**What overlaps now.**
+- **Garment photos:** they are independent, so the worker downloads them together and keeps the slot order. Locally three photos took 49 ms one after another and 14 ms together. On the school server each request also crosses the gateway, so three round trips become one.
+- **The wait itself:** the model call cannot be split, so the remaining improvement is perceived. PR #94 shows the stage and an estimated progress bar instead of a blank wait.
+
+**Not changed, with the reason.**
+- **More than 2 fitting jobs at once:** this would shorten the queue (105 s for 10 jobs) but depends on the provider's rate limit and cost, which the fitting owner manages (`FITTING_CONCURRENCY`).
+- **Downloading garment photos while the user picks a person photo:** this would hide the remaining download time. It needs the downloads cached between the fitting screen and the background worker, which is more change than the saving justifies.
+
+
 ## 3. AI Module Testing
 
 ### 3.1 Evaluation target and fixed cases
@@ -754,6 +781,9 @@ The first attempt encountered a transient API error. Error classification was co
 ### 3.4 Findings
 
 Case dir-02, “전체적으로 차분한 느낌으로 바꿔줘”, failed because the model selected formal while the case expected darker. This phrase is an improvement target for subsequent prompt development and evaluation cases.
+
+> [!NOTE]
+> Fixed in Iteration 5: a prompt rule now reads 차분하게 as darker, and the base set passes 34 / 34 on the current model (§3.11).
 
 The measured pass rate describes structured request interpretation on the fixed case set.
 
@@ -977,6 +1007,52 @@ A photo the model rejects (for example "more than one garment") counts as wrong.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/eval_garment.py
+```
+
+### 3.11 Chat validation (Iteration 5)
+
+Issue [#97](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/97), [PR #98](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/98). Two questions: does the original evaluation (§3.1–3.4) still pass on the current model, and does the parser handle the request types added since then?
+
+**A second fixed set.** `backend/eval/chat/iteration5/` holds 24 new cases on the same 14-item wardrobe, scored with the same rubric (§3.2: pass rate ≥ 80 %, 0 critical errors, 0 format errors). The cases and rubric were committed ([fec8c07](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/fec8c07)) before the first run.
+
+| Category | Cases | What it checks |
+|---|---:|---|
+| Days, places and occasions | 6 | The day and place are read by rules (`trip.py`); the model must not refuse and must give the direction the occasion implies (하객룩 → formal, 바닷가 → cooler) |
+| Adding an outer layer | 3 | "아우터 하나 추가해줘", "코트 걸칠래" on an outfit without one |
+| Answers to a clarifying question | 3 | A short answer ("상의만") after the assistant asked which part to change |
+| Informal sentences | 4 | "ㄱㄱ", "넘 칙칙해", "꽉끼는듯" |
+| Several conditions | 4 | Different directions per slot, colour to avoid plus a direction, keep one slot and name another |
+| Unsupported requests and undo | 4 | A bag, a garment that is not in the wardrobe, a weather question; "아까 걸로" |
+| **Total** | **24** | |
+
+**Results.** The model is `gemini-3.1-flash-lite` in every run. The runs before the fix called the Gemini API directly; the runs after the fix went through OpenRouter, as the course server does.
+
+| Set | Run (provider) | Passed | Critical | Format | Verdict | Record |
+|---|---|---:|---:|---:|---|---|
+| Base (34) | before the prompt fix (Gemini) | 32 / 34 | 0 | 0 | PASS | [1a86a16](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/1a86a16) |
+| Iteration 5 (24) | before the prompt fix (Gemini) | 24 / 24 | 0 | 0 | PASS | [1a86a16](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/1a86a16) |
+| **Base (34)** | **after the fix (OpenRouter)** | **34 / 34** | 0 | 0 | **PASS** | [07cbdc6](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/07cbdc6) |
+| **Iteration 5 (24)** | **after the fix (OpenRouter)** | **23 / 24** | 0 | 0 | **PASS** | [07cbdc6](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/07cbdc6) |
+
+**Failure cases and what was done.**
+
+| Case | Request | What the model did | Cause | Action |
+|---|---|---|---|---|
+| dir-02 | "전체적으로 차분한 느낌으로 바꿔줘" | chose *formal* instead of *darker* | Same failure as in §3.4; it repeats on every run, so it is systematic | Prompt rule: "차분하게 / 톤 다운" describes colour, never formality ([bdae9cb](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bdae9cb)). Passes after the fix |
+| neg-03 | "상의를 흰색으로 바꿔줘" | asked which garment, because several garments have that colour | Unstable between runs | Prompt rule: a colour for a slot is an edit of that slot ([bdae9cb](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/bdae9cb)). Passes after the fix |
+| casual-04 | "윗옷 색 좀 바꿔봐" | picked the right slot but asked which colour | No colour given; the model chose to ask. Passed in the earlier run | Not changed: asking is a safe outcome and not a critical error |
+
+**Findings.**
+- Interpretation accuracy on the current model is **57 of 58 cases (98.3 %)** across both sets, with no critical or format errors.
+- Every new request type passed, including days and places in a sentence, which the parser hands to the rule-based trip reader instead of refusing.
+- The remaining risk is over-asking rather than misreading: the only miss is a clarifying question where an edit was expected.
+- Gemini's direct API returned 503 for most calls during one rerun on 2026-11-23, so that run stayed INCOMPLETE and was not used. The runner's infrastructure-error rule (§3.2) kept it from counting as a failure.
+
+**Reproduce.**
+```bash
+cd backend
+CHAT_PROVIDER=openrouter python scripts/eval_chat.py                                   # base set
+CHAT_PROVIDER=openrouter python scripts/eval_chat.py --cases eval/chat/iteration5/cases.json
 ```
 
 ## 4. Acceptance Testing
