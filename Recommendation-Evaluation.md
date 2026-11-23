@@ -150,7 +150,8 @@ The recommendation calculation itself takes about **9 ms**; the rest is network 
 
 - [x] Rule compliance with fixed cases (A)
 - [x] Clearly bad outfits with fixed pairs (B)
-- [x] Rotating the lead outfit on 새로 추천 without changing scores (PR #94)
+- [x] Chat request interpretation on the current model: 57 / 58 across both sets ([[Testing Documentation]] §3.11)
+- [ ] Rotating the lead outfit on 새로 추천 without changing scores (PR #94, in review)
 - [ ] Human preference with UAT testers (C)
 - [ ] Light outerwear under 9 °C with a note, the cause of 17 of A's 18 failures
 
