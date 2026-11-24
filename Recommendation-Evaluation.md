@@ -1,7 +1,5 @@
 <div align="center">
 
-# Recommendation Evaluation
-
 **How well StyleMate recommends outfits, measured against criteria fixed before each run.**
 
 ![Rule compliance](https://img.shields.io/badge/rule_compliance-95.0%25_PASS-2ea44f?style=flat-square)
