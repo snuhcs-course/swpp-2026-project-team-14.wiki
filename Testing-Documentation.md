@@ -1,5 +1,148 @@
 # Testing Documentation
 
+<div align="center">
+
+## Recommendation Quality: Key Results
+
+**StyleMate is an outfit recommender, so how well it recommends is the app's main quality measure.**<br/>
+This section collects every recommendation evaluation in one place. The rest of the page covers the other tests.
+
+![Rule compliance](https://img.shields.io/badge/rule_compliance-95.0%25-2ea44f?style=flat-square)
+![Bad outfits avoided](https://img.shields.io/badge/bad_outfits_avoided-95%25-2ea44f?style=flat-square)
+![Fill in the blank](https://img.shields.io/badge/fill--in--the--blank-48.8%25_(LLM_39.0%25)-1f6feb?style=flat-square)
+![Latency](https://img.shields.io/badge/p95_latency-77_ms-8250df?style=flat-square)
+![Criteria frozen](https://img.shields.io/badge/criteria-committed_before_run-555?style=flat-square)
+
+</div>
+
+> [!IMPORTANT]
+> **Both pass/fail evaluations passed.** On 40 fixed wardrobes, **342 of 360** recommended outfits followed every rule (target ≥ 95 %). On 100 real-versus-broken outfit pairs, the engine preferred the real outfit **95 times** (target ≥ 90 %). The criteria and cases were committed before the first run ([9cbd9a8](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/9cbd9a8)), so they could not be tuned to the results. Charts and a one-page summary: [[Recommendation Evaluation]].
+
+### Scorecard
+
+| | Evaluation | Question it answers | Result | Target | Verdict |
+|:-:|---|---|:-:|:-:|:-:|
+| **A** | Rule compliance | Does every recommended outfit follow the rules a user relies on? | **342 / 360 = 95.0 %** | ≥ 95 % | ✅ PASS |
+| **B** | Clearly bad outfits | Does the engine score a real outfit above the same outfit with one rule broken? | **95 / 100 = 95.0 %** | ≥ 90 % | ✅ PASS |
+| **C** | Human preference | Do people prefer our outfit to a baseline from the same wardrobe? | with UAT | > 50 % | ⏳ pending |
+| — | Fill-in-the-blank | Can it pick the real missing garment among 4? | **48.8 %** vs LLM 39.0 %, chance 25 % | none (comparison) | 📊 exploratory |
+| — | Latency (§2.3) | How fast is one recommendation on the course server? | **p50 54 ms · p95 77 ms** at 24 req/s, 0 failures | ≤ 10 s (NFR-O4) | ✅ PASS |
+
+```mermaid
+%%{init: {'theme':'neutral'}}%%
+xychart-beta
+    title "Pass/fail evaluations: result (bars) against target (line), %"
+    x-axis ["A · Rule compliance", "B · Bad outfits avoided"]
+    y-axis "%" 80 --> 100
+    bar [95.0, 95.0]
+    line [95, 90]
+```
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**What is measured**
+- **A** checks the whole engine (`recommendation/search.py::recommend`) as 홈 and chat call it, with the shipped models on CPU.
+- **B** checks the compatibility score that ranks outfits.
+- **Fill-in-the-blank** compares that score with other models on real K-Fashion outfits.
+
+</td>
+<td width="50%" valign="top">
+
+**Why it can be trusted**
+- Criteria and thresholds were written here and committed **before** any run.
+- Part A recomputes every rule from the case's own measurements and does not rely on the engine's filters.
+- No licensed data is in git. A second run gives the same numbers.
+
+</td>
+</tr>
+</table>
+
+### A · B · C: fixed cases and pass criteria
+
+Iteration 4, [PR #80](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/80) (issue #79). The three
+criteria below were written here before any run. The rubric and the fixed cases were committed before the first
+run ([9cbd9a8](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/9cbd9a8)), as for the chat (§3.1) and garment (§3.10) evaluations:
+1. **Rule compliance (≥ 95 %):** on 30+ fixed wardrobes, every outfit uses only owned garments, fits the weather band, keeps locked garments, excludes garments that are too small, and does not repeat an outfit already shown.
+2. **Avoiding clearly bad outfits (≥ 90 %):** the model scores a real K-Fashion outfit above the same outfit with one rule broken (for example a padded jacket with shorts).
+3. **Pairwise human preference:** testers choose between our outfit and a baseline outfit from the same wardrobe without knowing which is which; ours should win more than 50 % of the pairs.
+
+*Evaluation target.* The whole engine (`recommendation/search.py::recommend`), as 홈 and chat call it, with
+the shipped models on CPU.
+
+*Fixed cases* ([`backend/eval/recommendation/`](https://github.com/snuhcs-course/swpp-2026-project-team-14/tree/develop/backend/eval/recommendation)):
+
+| Part | Cases | What is fixed |
+|---|---|---|
+| A. Rule compliance | 40 wardrobes, 3 requests each (basic, again with the outfits already shown, a locked top), 3 outfits per request: 360 outfits | Synthetic garments in the app's format (attributes and AR dimensions), labelled with `labeling.label` as at registration. Each wardrobe has 5–8 tops, 3–6 bottoms, 0–5 outerwear and two garments 6 cm smaller than the body. 4 bodies, 9 temperatures from −3 to 30 °C, 3 preferred fits, 4 style choices |
+| B. Clearly bad outfits | 100 pairs, 25 per break | A real K-Fashion validation outfit and the same outfit with one rule broken: winter outfit with shorts or with a sleeveless top (2 °C), summer outfit with a padded jacket (29 °C), classic outfit with sporty joggers or leggings. Only record line numbers are stored |
+
+*Scoring.*
+- **A, rules:** each outfit is checked against the rubric's rules (owned, not too small, the weather table by temperature, the lock kept, no repeat). The checks use the case's own measurements, not the engine's filters.
+- **A, disclosed exception:** if the wardrobe has no garment that fits the weather, the engine uses the closest one and says so in its notes. That outfit counts as correct, as the requirements' failure handling specifies (Requirements §6.3).
+- **B:** a pair passes when the shown-score calculation gives the real outfit a higher raw score than the broken one, under the same conditions.
+
+| Evaluation | Result | Target | Verdict |
+|---|---|---|---|
+| A. Rule compliance | **342 / 360 = 95.0 %** | ≥ 95 % | **PASS** |
+| B. Clearly bad outfits | **95 / 100 = 95.0 %** | ≥ 90 % | **PASS** |
+| C. Pairwise human preference | not run yet | > 50 % | with UAT |
+
+| B break | Passed | Median score gap |
+|---|---|---|
+| Winter outfit with shorts | 25 / 25 | 0.31 |
+| Winter outfit with a sleeveless top | 25 / 25 | 0.36 |
+| Summer outfit with a padded jacket | 25 / 25 | 0.57 |
+| Classic outfit with joggers or leggings | 20 / 25 | 0.21 |
+
+*Findings.*
+- **A, the 18 failed outfits.** 17 have the same cause. Under 9 °C the engine drops outerwear with warmth below 2.0 (a jacket, a cardigan). A wardrobe that has only such outerwear gets a top and a bottom, with the note that no outerwear fits. The rubric's weather table accepts a jacket at that temperature, so these count as violations, not disclosed exceptions. The other failure is a locked-top request that returned two outfits instead of three.
+- **A, rules with no violations.** No outfit used a garment from outside the wardrobe or a too-small garment, lost a lock or repeated an outfit. 36 outfits are disclosed exceptions, where the wardrobe really had no garment that fits the weather. Part A passes exactly at its threshold, so the outerwear rule is the next thing to improve: allow light outerwear with a note instead of none.
+- **B, the weather breaks.** The engine never preferred a broken outfit (75 / 75).
+- **B, the style breaks.** It missed 5 of 25. In those 5 the real outfit already had a low compatibility score (C 4–33), and the swapped bottom also suited the temperature better, so the break changed two things at once.
+- **Runner fix.** The first run counted the 17 outerwear cases as disclosed exceptions, because the runner did not check the rubric's condition that the wardrobe had no suitable garment. The runner was fixed to match the rubric before the recorded run; the rubric and the cases did not change.
+
+*Reproduction.* `python eval/recommendation/run.py` from `backend/` (part B needs the K-Fashion dataset locally);
+the recorded run is `results/20261112-172339.json`, and a second run gives the same numbers. The checkers have
+unit tests in `tests/recommendation/test_eval_recommendation.py`. Part C needs testers and is planned with UAT.
+
+### Fill-in-the-blank comparison (exploratory)
+
+**Evaluation target.** The compatibility score used to rank outfits: the K-Fashion PMI statistics and the masked attribute transformer's pair score, each calibrated and averaged (Design Documentation §5.4–5.5).
+
+**Fixed set and ground truth.** 5,000 fill-in-the-blank questions from K-Fashion validation outfits that have a top and a bottom (`backend/scripts/kfashion/eval_masked.py`, seed 3). In each question the top or the bottom is hidden and must be picked back among 4 garments of the same kind: the real one and 3 random others. The real garment is the ground truth; chance is 25 %. A separate 4,000 validation outfits are used only for calibration. The questions are rebuilt from the dataset by the script with a fixed seed; the dataset itself is not committed because AI Hub does not allow redistribution.
+
+**Results.** All rows answer the same questions.
+
+| Model | Accuracy | Questions |
+|---|---|---|
+| **Our app** (PMI + masked transformer) | **48.8 %** | 5,000 |
+| PMI statistics only | 44.5 % | 5,000 |
+| Masked transformer only | 42.8 % | 5,000 |
+| Untrained masked transformer (same vocabulary, random weights) | 24.3 % | 5,000 |
+| LLM (`google/gemini-3.1-flash-lite`, temperature 0, attributes as text); our app on the same questions: 50.0 % | 39.0 % | first 300 |
+| FashionCLIP (`patrickjohncyh/fashion-clip`), garment photo with the background removed; our app on the same questions: 49.0 % | 53.2 % (95 % CI 48.8–57.6) | first 500 |
+| Chance | 25 % | |
+
+**Supplementary checks.**
+
+| Check | Result | What it shows |
+|---|---|---|
+| Our app on 5,000 questions built the same way from **training** outfits | 49.6 % | Almost the same as on validation (48.8 %), so the model is not overfitting: with attributes only, about 50 % is the ceiling of this question format, because random garments of the same kind often match as well as the real one |
+| FashionCLIP on the full box crop, background kept | 66.4 % | Inflated: the real garment comes from the same photo as the rest of the outfit |
+| FashionCLIP on the background only (garment pixels removed) | 42.2 % | Confirms that the same-photo background alone gives a large advantage, so only the background-removed result is comparable |
+| Agreement between our app and FashionCLIP (500 questions) | Same answer 36.8 % (about 34 % if they were independent); at least one right 74.2 % | The two models get different questions right (attributes vs. appearance), so combining them has room to improve |
+
+**Findings.**
+- Training helps (24.3 % → 42.8 %), and combining it with PMI is better than either alone.
+- Our app is 10 points above the LLM and about level with a public fashion image model, although it uses only attributes.
+- Fill-in-the-blank accuracy cannot reach high values with this question format, so it is reported as a comparison, not as a pass/fail target. No threshold was committed before these runs, so this subsection is an exploratory comparison.
+
+**Evidence and reproduction.** [`eval_masked.py`](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/develop/backend/scripts/kfashion/eval_masked.py) builds the questions and scores our app and its parts; the FITB numbers are stored in `backend/recommendation/models/masked_vocab.json` (`fitb_top_bottom`). The LLM, FashionCLIP, agreement and training-split checks reuse the same question builder (seed 3, same calibration) and need the K-Fashion dataset locally.
+
+---
+
 ## 1. Test Responsibility & Schedule
 
 ### 1.1 Who
@@ -889,86 +1032,7 @@ On the 48 held-out bodies the correction model lowers the error of every measure
 
 ### 3.9 Recommendation model
 
-> [!TIP]
-> A one-page summary of these results, with charts, is on [[Recommendation Evaluation]].
-
-**Evaluation target.** The compatibility score used to rank outfits: the K-Fashion PMI statistics and the masked attribute transformer's pair score, each calibrated and averaged (Design Documentation §5.4–5.5).
-
-**Fixed set and ground truth.** 5,000 fill-in-the-blank questions from K-Fashion validation outfits that have a top and a bottom (`backend/scripts/kfashion/eval_masked.py`, seed 3). In each question the top or the bottom is hidden and must be picked back among 4 garments of the same kind: the real one and 3 random others. The real garment is the ground truth; chance is 25 %. A separate 4,000 validation outfits are used only for calibration. The questions are rebuilt from the dataset by the script with a fixed seed; the dataset itself is not committed because AI Hub does not allow redistribution.
-
-**Results.** All rows answer the same questions.
-
-| Model | Accuracy | Questions |
-|---|---|---|
-| **Our app** (PMI + masked transformer) | **48.8 %** | 5,000 |
-| PMI statistics only | 44.5 % | 5,000 |
-| Masked transformer only | 42.8 % | 5,000 |
-| Untrained masked transformer (same vocabulary, random weights) | 24.3 % | 5,000 |
-| LLM (`google/gemini-3.1-flash-lite`, temperature 0, attributes as text); our app on the same questions: 50.0 % | 39.0 % | first 300 |
-| FashionCLIP (`patrickjohncyh/fashion-clip`), garment photo with the background removed; our app on the same questions: 49.0 % | 53.2 % (95 % CI 48.8–57.6) | first 500 |
-| Chance | 25 % | |
-
-**Supplementary checks.**
-
-| Check | Result | What it shows |
-|---|---|---|
-| Our app on 5,000 questions built the same way from **training** outfits | 49.6 % | Almost the same as on validation (48.8 %), so the model is not overfitting: with attributes only, about 50 % is the ceiling of this question format, because random garments of the same kind often match as well as the real one |
-| FashionCLIP on the full box crop, background kept | 66.4 % | Inflated: the real garment comes from the same photo as the rest of the outfit |
-| FashionCLIP on the background only (garment pixels removed) | 42.2 % | Confirms that the same-photo background alone gives a large advantage, so only the background-removed result is comparable |
-| Agreement between our app and FashionCLIP (500 questions) | Same answer 36.8 % (about 34 % if they were independent); at least one right 74.2 % | The two models get different questions right (attributes vs. appearance), so combining them has room to improve |
-
-**Findings.**
-- Training helps (24.3 % → 42.8 %), and combining it with PMI is better than either alone.
-- Our app is 10 points above the LLM and about level with a public fashion image model, although it uses only attributes.
-- Fill-in-the-blank accuracy cannot reach high values with this question format, so it is reported as a comparison, not as a pass/fail target. No threshold was committed before these runs, so this subsection is an exploratory comparison.
-
-**Iteration 4 evaluation with fixed cases and pass criteria ([PR #80](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/80), issue #79).** The three
-criteria below were written here before any run. The rubric and the fixed cases were committed before the first
-run ([9cbd9a8](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/9cbd9a8)), as for the chat (§3.1) and garment (§3.10) evaluations:
-1. **Rule compliance (≥ 95 %):** on 30+ fixed wardrobes, every outfit uses only owned garments, fits the weather band, keeps locked garments, excludes garments that are too small, and does not repeat an outfit already shown.
-2. **Avoiding clearly bad outfits (≥ 90 %):** the model scores a real K-Fashion outfit above the same outfit with one rule broken (for example a padded jacket with shorts).
-3. **Pairwise human preference:** testers choose between our outfit and a baseline outfit from the same wardrobe without knowing which is which; ours should win more than 50 % of the pairs.
-
-*Evaluation target.* The whole engine (`recommendation/search.py::recommend`), as 홈 and chat call it, with
-the shipped models on CPU.
-
-*Fixed cases* ([`backend/eval/recommendation/`](https://github.com/snuhcs-course/swpp-2026-project-team-14/tree/develop/backend/eval/recommendation)):
-
-| Part | Cases | What is fixed |
-|---|---|---|
-| A. Rule compliance | 40 wardrobes, 3 requests each (basic, again with the outfits already shown, a locked top), 3 outfits per request: 360 outfits | Synthetic garments in the app's format (attributes and AR dimensions), labelled with `labeling.label` as at registration. Each wardrobe has 5–8 tops, 3–6 bottoms, 0–5 outerwear and two garments 6 cm smaller than the body. 4 bodies, 9 temperatures from −3 to 30 °C, 3 preferred fits, 4 style choices |
-| B. Clearly bad outfits | 100 pairs, 25 per break | A real K-Fashion validation outfit and the same outfit with one rule broken: winter outfit with shorts or with a sleeveless top (2 °C), summer outfit with a padded jacket (29 °C), classic outfit with sporty joggers or leggings. Only record line numbers are stored |
-
-*Scoring.*
-- **A, rules:** each outfit is checked against the rubric's rules (owned, not too small, the weather table by temperature, the lock kept, no repeat). The checks use the case's own measurements, not the engine's filters.
-- **A, disclosed exception:** if the wardrobe has no garment that fits the weather, the engine uses the closest one and says so in its notes. That outfit counts as correct, as the requirements' failure handling specifies (Requirements §6.3).
-- **B:** a pair passes when the shown-score calculation gives the real outfit a higher raw score than the broken one, under the same conditions.
-
-| Evaluation | Result | Target | Verdict |
-|---|---|---|---|
-| A. Rule compliance | **342 / 360 = 95.0 %** | ≥ 95 % | **PASS** |
-| B. Clearly bad outfits | **95 / 100 = 95.0 %** | ≥ 90 % | **PASS** |
-| C. Pairwise human preference | not run yet | > 50 % | with UAT |
-
-| B break | Passed | Median score gap |
-|---|---|---|
-| Winter outfit with shorts | 25 / 25 | 0.31 |
-| Winter outfit with a sleeveless top | 25 / 25 | 0.36 |
-| Summer outfit with a padded jacket | 25 / 25 | 0.57 |
-| Classic outfit with joggers or leggings | 20 / 25 | 0.21 |
-
-*Findings.*
-- **A, the 18 failed outfits.** 17 have the same cause. Under 9 °C the engine drops outerwear with warmth below 2.0 (a jacket, a cardigan). A wardrobe that has only such outerwear gets a top and a bottom, with the note that no outerwear fits. The rubric's weather table accepts a jacket at that temperature, so these count as violations, not disclosed exceptions. The other failure is a locked-top request that returned two outfits instead of three.
-- **A, rules with no violations.** No outfit used a garment from outside the wardrobe or a too-small garment, lost a lock or repeated an outfit. 36 outfits are disclosed exceptions, where the wardrobe really had no garment that fits the weather. Part A passes exactly at its threshold, so the outerwear rule is the next thing to improve: allow light outerwear with a note instead of none.
-- **B, the weather breaks.** The engine never preferred a broken outfit (75 / 75).
-- **B, the style breaks.** It missed 5 of 25. In those 5 the real outfit already had a low compatibility score (C 4–33), and the swapped bottom also suited the temperature better, so the break changed two things at once.
-- **Runner fix.** The first run counted the 17 outerwear cases as disclosed exceptions, because the runner did not check the rubric's condition that the wardrobe had no suitable garment. The runner was fixed to match the rubric before the recorded run; the rubric and the cases did not change.
-
-*Reproduction.* `python eval/recommendation/run.py` from `backend/` (part B needs the K-Fashion dataset locally);
-the recorded run is `results/20261112-172339.json`, and a second run gives the same numbers. The checkers have
-unit tests in `tests/recommendation/test_eval_recommendation.py`. Part C needs testers and is planned with UAT.
-
-**Evidence and reproduction.** [`eval_masked.py`](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/develop/backend/scripts/kfashion/eval_masked.py) builds the questions and scores our app and its parts; the FITB numbers are stored in `backend/recommendation/models/masked_vocab.json` (`fitb_top_bottom`). The LLM, FashionCLIP, agreement and training-split checks reuse the same question builder (seed 3, same calibration) and need the K-Fashion dataset locally.
+Moved to the top of this page, because recommendation quality is the app's key measure: [Recommendation Quality: Key Results](#recommendation-quality-key-results).
 
 ### 3.10 Garment analysis
 
@@ -1046,6 +1110,7 @@ Issue [#97](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/97
 - Interpretation accuracy on the current model is **57 of 58 cases (98.3 %)** across both sets, with no critical or format errors.
 - Every new request type passed, including days and places in a sentence, which the parser hands to the rule-based trip reader instead of refusing.
 - The remaining risk is over-asking rather than misreading: the only miss is a clarifying question where an edit was expected.
+- **Read the base-set 34 / 34 with care.** The two prompt rules were written from the base set's own failures, so that score is optimistic. The Iteration 5 set was not used to write the rules, so its 23 / 24 is the fairer check after the fix. The rubric, cases and thresholds of both sets were not changed.
 - Gemini's direct API returned 503 for most calls during one rerun on 2026-11-23, so that run stayed INCOMPLETE and was not used. The runner's infrastructure-error rule (§3.2) kept it from counting as a failure.
 
 **Reproduce.**
