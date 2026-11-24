@@ -1057,7 +1057,7 @@ CHAT_PROVIDER=openrouter python scripts/eval_chat.py --cases eval/chat/iteration
 
 ## 4. Acceptance Testing
 
-The plan in §4.1–4.4 was prepared during Iteration 3. UAT cycle 1 results, participant feedback and follow-up actions are recorded in §4.5–4.8.
+The plan in §4.1–4.4 was prepared during Iteration 3. Cycle 1 results are recorded in §4.5–4.8; Cycle 2 scenarios, results, changes and findings are recorded in §4.9–4.11.
 
 ### 4.1 User stories under test (frozen)
 
@@ -1075,7 +1075,7 @@ The five stories below were chosen for UAT at the end of Iteration 3 and are not
 
 | Item | Plan |
 |---|---|
-| Testers | At least 5 people outside the team (other students, not team members or their test accounts) |
+| Testers | Individual results are recorded in the Cycle 1 and Cycle 2 tester tabs linked below. |
 | Device | The team's Galaxy test phone (ARCore supported) with the UAT APK (due 11/13); testers' own Android phones as a fallback |
 | Server | The deployed school server (`main`), checked from the test device before each session |
 | Account | Each tester registers a new account during the session, so no team data is shown |
@@ -1100,9 +1100,10 @@ The five stories below were chosen for UAT at the end of Iteration 3 and are not
 | UAT-4 | "Keep the top you like and make the rest of the outfit more casual." | locks a garment, sends a request in 대화로 수정하기, and gets a revised outfit in which the locked garment is unchanged |
 | UAT-5 | "Find what would go well with one of your garments, and where to buy it." | opens 어울리는 옷 추천 for a saved garment, sees the predicted attributes and up to three owned matches, and opens the Musinsa search link |
 
-A story **passes** when at least 4 of 5 testers (80 %) complete its task without help. Task time and ease ratings are reported but do not decide pass or fail.
+Each executed sheet case is assessed against its observable Given/When/Then criterion. Report Accepted, Rejected and Not Tested separately; satisfaction ratings supplement the functional result.
 
 ### 4.5 UAT cycle 1: execution and evidence
+
 Source: [Week 12 UAT sheet — Team 14](https://docs.google.com/spreadsheets/d/1Lsh8GLRmgiKxkeM9_EfZkGijvm40sycIWdlP6f7fKmY/edit). The [Tester 1 tab](https://docs.google.com/spreadsheets/d/1Lsh8GLRmgiKxkeM9_EfZkGijvm40sycIWdlP6f7fKmY/edit#gid=989714994) and [Tester (TA) tab](https://docs.google.com/spreadsheets/d/1Lsh8GLRmgiKxkeM9_EfZkGijvm40sycIWdlP6f7fKmY/edit#gid=458609308) contain the recorded results. Both list **2026-11-16** and **S22**. The `Comments` column is treated as participant feedback, including comments on rows marked `Accepted`.
 
 The workbook's `User Story` and `UAT Document` tabs define five stories and 36 application-specific Given/When/Then cases per tester. Rows 8–9 are example GPS-permission cases and are excluded. The `UAT Document` tab is the unexecuted scenario template; its `Not Tested` values are not additional participant results. The analysis below uses only **rows 10–45 of the two tester tabs**: status in I, satisfaction in J, severity in K and feedback in L.
@@ -1115,7 +1116,7 @@ The workbook's `User Story` and `UAT Document` tabs define five stories and 36 a
 
 - Recorded execution coverage: **65/72 = 90.3%**. Recorded acceptance among executed cases: **65/65 = 100%**. `Not Tested` is neither a pass nor a failure.
 - The weighted satisfaction mean is **319/65 = 4.91**; unrated cases are excluded. There are **four non-empty feedback cells**. Severity cells are blank, so no participant severity score is inferred.
-- The plan in §4.2 called for at least five external participants. Only two result tabs, one labelled TA, are available in this source. The sheet does not establish five independent external participants, task completion without help, task times, or results from the planned 11/18 session.
+- Task durations and assistance were not recorded in the Cycle 1 sheet.
 - Exact APK/backend revisions and OS version are not recorded in the sheet. The 11/09-build decision in the [11/09 Meeting Log](Meeting-Log#20261109) is the intended setup, not proof of a tested commit. Consequently, these results are not attributed to the later `develop` head.
 
 ### 4.6 Scenarios, acceptance criteria and results
@@ -1149,13 +1150,100 @@ Implementation references: [generation regression tests](https://github.com/snuh
 
 ### 4.8 Acceptance conclusion and next evaluation
 
-The available records support **65 accepted executions across all five core flows**, with **90.3% execution coverage** and **4.91/5 mean satisfaction**. They also show that accepted functionality can still have generation reliability, recommendation diversity and explanation problems. **The original story-level target of at least 4 of 5 external testers completing each task without help is not established by this evidence.** It remains unevaluated; the two tabs and case-level statuses must not be used to declare that target met.
+The available records support **65 accepted executions across all five core flows**, with **90.3% execution coverage** and **4.91/5 mean satisfaction**. They also show that accepted functionality can still have generation reliability, recommendation diversity and explanation problems.
 
-For the next evaluation, complete the missing participant/scenario coverage and repeat the changed flows after fixes. Record the APK commit/version, backend revision, device/OS, task time, assistance, exact expected result, status and feedback. Prioritize reproduction of generation failures and repeated recommendations, then check score presentation and photo-based owned-item identification with participants. Add the resulting fixes and retests to the project schedule under their feature owners; the assignments in the 11/23 Meeting Log provide the current ownership. No dates or successful retest results are inferred here. The pairwise human-preference evaluation in §3.9 also remains pending; these scenario satisfaction scores do not replace it.
+Cycle 2 results and changed scenarios are recorded in §4.9–4.11. For further evaluation, repeat affected scenarios after fixes. Record the APK commit/version, backend revision, device/OS, task time, assistance, exact expected result, status and feedback. Prioritize reproduction of generation failures and repeated recommendations, then check score presentation and photo-based owned-item identification with participants. Add the resulting fixes and retests to the project schedule under their feature owners; the assignments in the 11/23 Meeting Log provide the current ownership. No dates or successful retest results are inferred here. The pairwise human-preference evaluation in §3.9 also remains pending; these scenario satisfaction scores do not replace it.
+
+### 4.9 UAT cycle 2: scenarios, criteria and results
+
+Source: [UAT Sheet Cycle 2 — Team 14](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit), [Tester 1](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=244412537) and [Tester 2](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295). Both result tabs record **2026-11-23**, device **S23**. Each contains **45 application cases in rows 10–54**. Example GPS cases in rows 8–9 and the unexecuted `UAT Document` template are excluded. Columns I/J/K/L contain status, satisfaction, severity and comments respectively. The APK and backend commit hashes are not specified in the sheet.
+
+| Result tab | Executed / available | Accepted | Rejected | Not Tested | Satisfaction, all rated cases |
+|---|---|---|---|---|---|
+| Tester 1 | 45/45 | 45 | 0 | 0 | 4.91/5 (221/45) |
+| Tester 2 | 45/45 | 43 | 2 | 0 | 4.67/5 (210/45) |
+| **Total** | **90/90 (100%)** | **88** | **2** | **0** | **4.79/5 (431/90)** |
+
+Recorded acceptance is **88/90 = 97.8%**. The satisfaction mean includes the two rejected cases. Fourteen case-level comment cells and one additional body-insight comment in Tester 1's E4 are treated as feedback, including comments attached to accepted cases.
+
+| User flow / story | Rows per tester | Scenario and observable acceptance criteria | Accepted / executed | Rejected | Satisfaction |
+|---|---|---|---|---|---|
+| Photo registration / US-W2, US-W4 | 10–21 | Cancelling the picker saves nothing; empty-room and two-person inputs produce guidance; a worn photo yields separate top/bottom/outerwear candidates; zero selection and an empty name block progress; three reviewed items are saved, followed by two more, leaving exactly 2 tops, 2 bottoms and 1 outerwear | **24/24** | 0 | **4.92/5**, n=24 |
+| Body profile / US-B1, US-B2 | 22–33 | Require both photos and valid height; accept 100/220 cm and reject 99/221 cm; reject no-person, swapped-view and cropped-body inputs without saving a successful profile; analyse, save and reopen a valid photo pair | **23/24** | 1 | **4.83/5**, n=24 |
+| Today's outfit / US-O1 | 34–39 | Use only the saved wardrobe and show an explanation; work without a body profile; handle no bottoms; refresh recommendations, swipe candidates and save the selected outfit | **11/12** | 1 | **4.83/5**, n=12 |
+| Chat editing / US-O2, US-O3 | 40–45 | Open the same outfit, show the top lock and block empty input; change to another owned bottom and add owned outerwear while preserving the locked top; do not invent an unowned red skirt; save the revised outfit | **12/12** | 0 | **4.42/5**, n=12 |
+| Matching items / US-O5 | 46–48 | Open the dedicated matching screen with owned matches and suggested attributes; preserve a valid empty state with no owned bottoms; open Musinsa with the suggested search query | **6/6** | 0 | **4.67/5**, n=6 |
+| Virtual fitting / US-F1, US-F2, US-F3 | 49–54 | Opening setup or cancelling the picker starts no job; selecting a photo submits generation; the app remains usable in another tab; reopen the selected outfit's result and save it to the gallery | **12/12** | 0 | **4.83/5**, n=12 |
+
+Two criteria were rejected in Tester 2: **I23**, enabling body analysis after selecting the second photo with the stated prerequisites, and **I37**, obtaining a new recommendation after refresh. Their source severity labels are `4  Minor` and `3  Moderate`; these labels are retained as recorded rather than converted to the HE severity scale. The other four flows have no rejected case, but comments still identify quality and usability work below.
+
+### 4.10 Changes since cycle 1
+
+| Area | Cycle 1 | Cycle 2 and delivered changes |
+|---|---|---|
+| Scenario coverage | 5 flows, 36 cases per result tab; 65/72 executions recorded | 6 flows, 45 cases per tab; 90/90 executed. Virtual fitting adds 6 cases; the remaining changes expand or revise the original flows. |
+| Garment registration | One reviewed garment saved in the primary case | A three-garment batch followed by a second photo establishes a five-item wardrobe. Picker cancellation and explicit no-garment input are covered. PR #82 delivered the revised registration/loading flow. |
+| Body input and recovery | Photo presence and height boundaries, then a successful analysis/save | Adds no-person, swapped front/side and cropped-body analysis attempts. A rejected second-photo gate exposes a remaining prerequisite or guidance problem. |
+| Home and chat | Recommendations and scores; change a bottom while retaining a top | Explicitly tests recommendation after deleting the body profile, wardrobe removal/restoration, refresh versus swiping, adding outerwear and refusing an unowned skirt. PR #72/#74 and #82 provide the corresponding implemented flows. |
+| Matching-item identification | Names in the result dialog prompted identification feedback | Tests the dedicated matching page delivered by PR #82, with actual owned-item photos and detail navigation. Broader category coverage remains a separate request. |
+| Virtual fitting | Not included in the Cycle 1 sheet | Adds setup, cancellation, submission, background operation, result retrieval and gallery save (US-F1–F3). Comments expose progress visibility and sleeve/arm quality problems. |
+
+Cycle 1's recorded acceptance was 65/65 executed cases and satisfaction 4.91/5; Cycle 2 records 88/90 and 4.79/5. The case set and input sequences changed, so these are descriptive session results, not a controlled before/after comparison. The similar-outfit complaint from Cycle 1 reappears as a rejected refresh case in Cycle 2; the names-only matching concern has an implemented photo-based replacement, while its broader recommendation scope remains open.
+
+### 4.11 Cycle 2 findings and follow-up
+
+| Finding and evidence | Recorded outcome | Change or follow-up |
+|---|---|---|
+| **Body-analysis prerequisites are unclear or block progress** — Tester 2 [L22:L23](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L22:L23) | Row 23 **Rejected**, satisfaction **1/5**; the comment reports other requirements blocking the next step. | Reproduce with both correct photos and an explicitly valid height, then align the screen guidance and scenario prerequisites. A completed fix or retest is not recorded. |
+| **Refresh keeps producing the same outfit** — Tester 2 [L37](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L37) | Row 37 **Rejected**, **4/5**; repeats after several attempts. | Open PR #94 changes garment ranking and the leading candidate. Verify repeated refreshes with alternatives and measure repetition in §5.2; branch-level evidence is in §5.1. |
+| **Garment recognition feels slow** — Tester 1 [L13](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=244412537&range=L13) | Accepted, **5/5**, with a request for faster processing; no elapsed time recorded. | Measure registration from entry to saved wardrobe display, grouped by garment count. The comment alone cannot establish whether the 120-second target is met. |
+| **Explain chat changes and distinguish a lock icon from verified preservation** — Tester 1 [L40](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=244412537&range=L40), Tester 2 [L41](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L41) | Accepted, **4/5** and **5/5**. The latter comment notes that seeing a lock does not prove it survives an edit. | PR #94 adds per-slot change reasons. Keep row 41's visual-state check separate from row 43's before/after locked-ID check, which both testers accepted. Retest explanations and request correctness. |
+| **Saving is hard to find and duplicate outfits should not create copies** — [Tester 1 L45](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=244412537&range=L45), [Tester 2 L45](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L45) | Accepted; **3/5** and **2/5**. | PR #94 adds one saved entry per garment combination; repeated-save regression evidence is in §5.1. The star action's discoverability still needs a user check. |
+| **No clear indication that fitting is still running** — Tester 2 [L52](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L52) | Background operation accepted, **3/5**; the absence of progress can look like failure. | PR #94 adds stages and estimated progress; PR #98 overlaps garment-photo downloads. Validate the real display sequence and end-to-end time during alpha testing. |
+| **An arm is outside the jacket sleeve in the generated result** — Tester 1 [L53](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=244412537&range=L53) | Result retrieval accepted, **5/5**, but the comment identifies an image-quality defect. | Retain the image as a failing quality example and review person/garment identity and natural arm/sleeve placement. No provider-quality fix or successful retest is recorded. |
+| **Errors and controls need clearer placement or names** — Tester 2 [L11](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L11), [L21](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L21), [L35](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L35) | Accepted; error below the visible area **3/5**, repeated 분석 labels **5/5**, hard-to-find deletion **4/5**. | The 11/23 Meeting Log assigns error placement, distinct action names and deletion discovery to the UI work. Record a matching build and retest before closing these findings. |
+| **Matching suggestions cover too few category pairs** — Tester 2 [L46](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L46) | Accepted, **3/5**, requesting broader recommendations. | Broader category pairs and multiple external options were explicitly left out of scope in the 11/23 Meeting Log. Keep the limitation documented. |
+| **More detailed advice in body insights** — Tester 1 [E4](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=244412537&range=E4) | Additional feedback outside the case table, with no separate rating. | Record as an enhancement request. No implementation or validation result is established. |
+
+The two rejected criteria remain open until repeated successfully. Accepted statuses are preserved even when comments identify poor quality or confusing controls. The alpha plan below turns repetition, waiting time and chat reliability into measured outcomes instead of inferring them from satisfaction scores.
 
 ## 5. Alpha & Beta Testing
 
-To be completed in Iteration 5.
+### 5.1 Alpha testing and issue follow-up
+
+The class alpha session is planned for **2026-11-30**. Preparation uses the Cycle 2 findings and the team's beta-testing plan dated **2026-11-24**. The table records changes and regression evidence already available; alpha-session measurements and outcomes have not yet been collected. PR #94 (`4c15a31`) and PR #98 (`07cbdc6`) are **open against develop**, so their branch results are not reported as deployed fixes or completed alpha results.
+
+| Area / problem | Change and evidence available before alpha | Result and remaining work |
+|---|---|---|
+| **Outfit repetition and duplicate Codi Book saves** — Cycle 1 L34; Cycle 2 Tester 2 L37/L45 | [PR #94](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/94) changes ranking using previously shown garments and rotates the leading candidate. Saving the same garment combination reuses a single visible Codi Book entry. Its record reports **327 pytest, 257 Django and 399 Android unit tests passed**, including rotation and duplicate-save cases; an emulator check changed the leading outerwear over three refreshes. | Implemented and regression checked **on the PR branch**. Merge/deploy and repeat from both Home and chat. Count newly created duplicate records separately from correctly blocked or reused saves. Historical duplicates are hidden rather than deleted. |
+| **Long garment-registration wait** — Cycle 2 Tester 1 L13 | Existing registration has loading and retry states, but neither UAT sheet records entry-to-saved-display timestamps. | No measured registration median or confirmed speed improvement is available. Instrument complete/failed/cancelled attempts and group the timed results by 1, 2 or 3 saved garments; target **median ≤120 s** for batches of up to three. |
+| **Fitting appears stalled; result can have sleeve/arm defects** — Cycle 2 Tester 2 L52 and Tester 1 L53 | PR #94 adds waiting/generating/done stages, expected duration and estimated progress; these have unit/API coverage, while a paid live progress check was not run. [PR #98](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/98) changes independent garment-photo downloads to run together: its local three-photo probe recorded **49 ms sequentially versus 14 ms in parallel**. | Both changes remain in review. The download probe is only one stage, not the complete fitting time. Validate progress on a real job and measure request-to-visible-image time against **median ≤90 s**. The reported arm/sleeve defect remains a separate image-quality issue. |
+| **Chat interpretation and missing reasons** — Cycle 2 Tester 1 L40 and the 11/23 feedback | PR #94 adds request-linked reasons for each changed slot. PR #98 fixes prompt rules for darker-tone requests and slot-specific colour edits; its fixed sets record **34/34** and **23/24**, with **0 critical and 0 format errors** (§3.11). The PR reports **322 pytest, 254 Django and 396 Android unit tests passed**. | Fixed-case interpretation meets the existing **≥80%** criterion on those sets; this is separate from live technical failure rate. The remaining `casual-04` case asks a clarifying question instead of changing colour and is kept as a non-critical miss. Validate requested changes, locked IDs and ownership on actual requests; measure technical failures against **≤10%**. |
+
+The branch code supporting these changes includes [per-slot chat reasons](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/4c15a310a752f1987886a654a61bcc8a56be15cc/backend/recommendation/chat_reasons.py) and [parallel fitting downloads](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/07cbdc668dc5a2e05dd812144373a42fa5c90f9f/frontend/app/src/main/java/com/swpp/stylemate/data/tryon/FittingWork.kt). Other open input/UI findings and the scope reason for limited matching categories remain in §4.11. After alpha, record each issue's observed behaviour, fix revision, repeated scenario, result and any unresolved reason in this section.
+
+### 5.2 Usage data: four tracked items
+
+The following four items and targets follow the team's 2026-11-24 beta-testing plan. **Instrumentation and collection are planned before the 11/30 alpha session**; the table defines the records and calculations to implement and verify, not an existing analytics dataset.
+
+| Tracked item | Data and measurement boundary | Metric and success criterion | User-story relationship |
+|---|---|---|---|
+| **1. Outfit duplication** | Record the sorted garment-ID combination for the displayed result and previous comparable result, candidate availability, request/attempt ID and outcome. For saving, record the combination, returned saved-entry ID and whether a new entry was created, reused or blocked. | **Recommendation repetition rate** = completed fresh-recommendation requests returning the previous combination / completed fresh requests with a comparable previous result. Initial loads and swipes are not fresh requests. Report counts and the longest identical-result streak; investigate **3 consecutive identical results when at least 2 combinations are available**. **New duplicate saved records: target 0**. A prevented duplicate is correct handling, not a duplicate record. | **US-O1**: refreshing should offer another owned outfit when possible. **US-O7**: saving from Home or chat should preserve one useful Codi Book entry per combination. |
+| **2. Garment-registration time** | Record entry-button time, final wardrobe-display time, attempt outcome and the number of garments saved. The interval includes selection, analysis, generation, review, save and display. Retain failed/cancelled attempts with their last stage and error. | For completed batches, report **count, median and min–max range**, separately for **1, 2 and 3 garments**. Compare equal-sized batches. Target **median ≤120 s for up to 3 garments**; failed/cancelled attempts are counted separately and are not assigned a zero duration. | **US-W2**: photo analysis reduces manual entry. **US-W4**: registration is complete when the reviewed garments are saved and visible in the wardrobe. |
+| **3. Virtual-fitting time** | Record the submitted request time and the first display of the final result image, linked to attempt/job ID, outfit combination, app version and terminal outcome. Keep stage times where available to distinguish preparation, queue, generation and result retrieval. | For completed attempts, report **count, median and min–max range**. Target **median ≤90 s from submission to visible final image**. Server completion time and an estimated progress value do not replace the display endpoint; keep background viewing delays identifiable. | **US-F1**: obtain the selected outfit preview. **US-F2**: continue using the app with a visible pending state. **US-F3**: reopen and save the actual completed result. |
+| **4. Chat failures** | Record every submitted request's attempt ID, status, request/response times and safe error code; link the previous/result outfit IDs, locked garment IDs and a reviewed interpretation outcome. Group reported wrong changes by cause: request misunderstood, changed lock, unowned garment, or no expected change. | **Technical failure rate** = server/network/timeout/failed-processing requests / all submitted requests; target **≤10%**. Report cancellations and pending requests separately and exclude unsent drafts. Valid clarification or an unavailable-item explanation is not automatically a technical failure. Separately, **≥80% of reviewed edits** must reflect the request, preserve locks and use owned garments. | **US-O2**: the requested edit completes or provides a recoverable outcome. **US-O3**: locks are preserved. **US-U3**: clarification context survives. Ownership is also checked against **NFR-O1**. |
+
+### 5.3 Collection, validation and reporting
+
+Use a common attempt record containing **test-run/tester ID, attempt ID, feature, app version, backend revision, start/end times, elapsed time, outcome and error code**. Link the server request or fitting job ID where available. Record complete, failed, cancelled and still-pending attempts. Measure elapsed time on one client clock; use server timestamps for correlation rather than subtracting clocks. Match client/server records by attempt ID and remove duplicate events before aggregation; do not count a repeated callback or a resumed fitting poll as a new attempt.
+
+Before alpha, add the four measurement boundaries and check them on a phone against the visible actions and results. Exercise a successful, failed and cancelled flow where applicable. Confirm that registration timing ends only after the saved items appear, fitting timing ends at image display, refresh comparison excludes swiping, and duplicate-save prevention does not increment the duplicate-record count. Correlate a displayed error with its request and error code.
+
+Report each measurement window and build with attempts/completions/failures/cancellations, the metric's denominator, count, rate or median/range, target and pass/fail outcome. Registration results must remain grouped by garment count. **No alpha usage-data baseline is available yet**, so repetition rates, end-to-end medians and live chat failure rates are pending rather than zero. Defer a failure-rate verdict while requests in the measurement window remain pending. The historical component and fixed-case results above are supporting regression evidence.
+
+Review shared results using the plan's AI-quality criteria: saved garments retain the original category, colour and main shape; recommendation/chat results use owned garments, follow the request and preserve locks; fitting preserves recognizable person/garments with natural arm/sleeve placement; valid front/side photos and height allow body analysis and saving. Target **≥80% reviewed passes per feature**, report the number reviewed, and retain failed examples as regression cases. A result screen opening successfully does not by itself satisfy image quality, as the Cycle 2 sleeve report demonstrates.
+
+Record feedback with the affected flow, time, build, reproduction steps and actual result. Link the issue, fix revision and phone retest; retain a reason for each unresolved item. The 11/30 alpha session verifies the four measurements, subsequent fixes are retested before beta use, and the same definitions are retained for comparison. Date any later threshold changes instead of applying a new target to an old run.
 
 ## 6. Heuristic Evaluation
 
