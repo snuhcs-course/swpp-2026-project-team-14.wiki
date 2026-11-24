@@ -29,7 +29,7 @@
 |:-:|---|---|:-:|:-:|:-:|
 | **A** | Rule compliance | Does every recommended outfit follow the rules a user relies on? | **95.0 %** | ≥ 95 % | ✅ PASS |
 | **B** | Clearly bad outfits | Is a real outfit scored above the same outfit with one rule broken? | **95.0 %** | ≥ 90 % | ✅ PASS |
-| **C** | Human preference | Do people prefer our outfit to a baseline from the same wardrobe? | with UAT | > 50 % | ⏳ pending |
+| **C** | Human preference | Do people prefer our outfit to a baseline from the same wardrobe? | not run yet | > 50 % | ⏳ pending |
 | — | Fill-in-the-blank | Can it pick the real missing garment among 4? | **48.8 %** | none (comparison) | 📊 exploratory |
 | — | Latency | How fast is one recommendation on the course server? | **p95 77 ms** | ≤ 10 s | ✅ PASS |
 
@@ -176,7 +176,7 @@ The recommendation calculation itself takes about **9 ms**; the rest is network 
 - [x] Clearly bad outfits with fixed pairs (B)
 - [x] Chat request interpretation on the current model: 57 / 58 across both sets ([[Testing Documentation]] §3.11)
 - [ ] Rotating the lead outfit on 새로 추천 without changing scores (PR #94, in review)
-- [ ] Human preference with UAT testers (C)
+- [ ] Human preference with the alpha/beta testers (C); the UAT cycles tested scenarios, not pairwise preference
 - [ ] Light outerwear under 9 °C with a note, the cause of 17 of A's 18 failures
 
 <details>

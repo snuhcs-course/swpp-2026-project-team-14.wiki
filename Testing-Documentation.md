@@ -24,7 +24,7 @@ This section collects every recommendation evaluation in one place. The rest of 
 |:-:|---|---|:-:|:-:|:-:|
 | **A** | Rule compliance | Does every recommended outfit follow the rules a user relies on? | **342 / 360 = 95.0 %** | ≥ 95 % | ✅ PASS |
 | **B** | Clearly bad outfits | Does the engine score a real outfit above the same outfit with one rule broken? | **95 / 100 = 95.0 %** | ≥ 90 % | ✅ PASS |
-| **C** | Human preference | Do people prefer our outfit to a baseline from the same wardrobe? | with UAT | > 50 % | ⏳ pending |
+| **C** | Human preference | Do people prefer our outfit to a baseline from the same wardrobe? | not run yet (planned with alpha/beta testers) | > 50 % | ⏳ pending |
 | — | Fill-in-the-blank | Can it pick the real missing garment among 4? | **48.8 %** vs LLM 39.0 %, chance 25 % | none (comparison) | 📊 exploratory |
 | — | Latency (§2.3) | How fast is one recommendation on the course server? | **p50 54 ms · p95 77 ms** at 24 req/s, 0 failures | ≤ 10 s (NFR-O4) | ✅ PASS |
 
@@ -87,7 +87,7 @@ the shipped models on CPU.
 |---|---|---|---|
 | A. Rule compliance | **342 / 360 = 95.0 %** | ≥ 95 % | **PASS** |
 | B. Clearly bad outfits | **95 / 100 = 95.0 %** | ≥ 90 % | **PASS** |
-| C. Pairwise human preference | not run yet | > 50 % | with UAT |
+| C. Pairwise human preference | not run yet | > 50 % | planned with alpha/beta testers |
 
 | B break | Passed | Median score gap |
 |---|---|---|
@@ -105,7 +105,7 @@ the shipped models on CPU.
 
 *Reproduction.* `python eval/recommendation/run.py` from `backend/` (part B needs the K-Fashion dataset locally);
 the recorded run is `results/20261112-172339.json`, and a second run gives the same numbers. The checkers have
-unit tests in `tests/recommendation/test_eval_recommendation.py`. Part C needs testers and is planned with UAT.
+unit tests in `tests/recommendation/test_eval_recommendation.py`. Part C needs testers. The two UAT cycles (§4.5–4.11) tested scenarios, not pairwise preference, so C is planned with the alpha/beta testers (§5).
 
 ### Fill-in-the-blank comparison (exploratory)
 
@@ -1022,7 +1022,7 @@ On the 48 held-out bodies the correction model lowers the error of every measure
 **Findings.**
 - In underwear and tight clothing every mean error is below 1 cm, well inside the 3 cm bound.
 - Loose clothing inflates circumferences (waist 24.5 cm, chest 19.4 cm). The detector flagged it on all 8 bodies, so the app warns the user and lowers its confidence instead of showing those values as accurate.
-- The result is optimistic: bodies, renders and the correction's training data come from the same 3D model, and the photos are perfectly framed. Validation on real photos with tape measurements (the plan's T1–T4 sets) is planned for Iteration 4.
+- The result is optimistic: bodies, renders and the correction's training data come from the same 3D model, and the photos are perfectly framed. Validation on real photos with tape measurements (the plan's T1–T4 sets) was planned for Iteration 4 and has not been run yet; it remains open.
 
 **Evidence and reproduction.** [Benchmark plan](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/cd3fbac/docs/body-analysis/03-benchmark-plan.md) · [synthetic benchmark](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/develop/docs/body-analysis/04-synthetic-benchmark.md) · [learned correction](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/develop/docs/body-analysis/05-learned-correction.md) · [accuracy report](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/develop/docs/body-analysis/07-accuracy-report.md). From `backend/`, with the benchmark photos in `private/benchmark_photos/`:
 
@@ -1113,11 +1113,13 @@ Issue [#97](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/97
 - **Read the base-set 34 / 34 with care.** The two prompt rules were written from the base set's own failures, so that score is optimistic. The Iteration 5 set was not used to write the rules, so its 23 / 24 is the fairer check after the fix. The rubric, cases and thresholds of both sets were not changed.
 - Gemini's direct API returned 503 for most calls during one rerun on 2026-11-23, so that run stayed INCOMPLETE and was not used. The runner's infrastructure-error rule (§3.2) kept it from counting as a failure.
 
-**Reproduce.**
+**Provider check.** The after-fix runs used OpenRouter with `google/gemini-3.1-flash-lite`, the default the course server resolves to. The results JSON records the provider and model of each run. The server-side confirmation step in `backend/eval/chat/README.md` (read the deployed provider, then run with `--expected-provider` and `--expected-model`) has not been recorded for these runs yet.
+
+**Reproduce.** From `backend/`; the expected-value options stop the run before any model call if the local configuration differs:
 ```bash
-cd backend
-CHAT_PROVIDER=openrouter python scripts/eval_chat.py                                   # base set
-CHAT_PROVIDER=openrouter python scripts/eval_chat.py --cases eval/chat/iteration5/cases.json
+export CHAT_PROVIDER=openrouter
+python scripts/eval_chat.py --expected-provider openrouter --expected-model google/gemini-3.1-flash-lite
+python scripts/eval_chat.py --cases eval/chat/iteration5/cases.json --expected-provider openrouter --expected-model google/gemini-3.1-flash-lite
 ```
 
 ## 4. Acceptance Testing
