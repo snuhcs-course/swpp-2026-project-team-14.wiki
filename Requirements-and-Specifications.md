@@ -26,6 +26,7 @@
 
 ---
 | 1.10 | 2026-11-26 | Team 14 | Updated current account scope, save/rotation behavior and implemented UI requirements. |
+| 1.11 | 2026-11-26 | Ki Hwan Kim | Iteration 5: added §4.7 in-app satisfaction ratings (US-R1) and §5.7 NFR-R1–NFR-R4 (issue #106). |
 
 ## 1. Project Abstract
 
@@ -570,6 +571,24 @@ The following requirements describe the usability improvements merged into `deve
 | U4-2 | **Given** a selected outfit and view mode, **when** I change views or leave and return to the tab within the same account, **then** the selection and browsing state are preserved. |
 | U4-3 | **Given** a fitting job or cached result for an outfit on this device, **when** I browse it, **then** its fitting action reflects the existing state. Switching views does not start another generation. |
 
+### 4.7 In-app satisfaction ratings
+
+Issue [#106](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/106). Users rate three core features right after using them, so that the beta evaluation has the users' own judgement next to the measured usage data (Testing Documentation §5.4).
+
+#### US-R1 · Rate a feature I just used
+
+*As a user, I want to rate the wait, quality and convenience of a feature right after I use it, so that the team improves what matters to me.*
+
+| # | Acceptance criterion |
+|---|---|
+| R1-1 | **Given** the server allows a prompt, **when** an outfit refresh on 홈 succeeds, a new garment (camera or worn-photo batch) is saved to 옷장, or a virtual-fitting result is first displayed, **then** a rating dialog for that feature appears about 5 s, immediately or about 2 s later, respectively. The first automatic load of 홈, garment edits, failed or cancelled tasks and garment registration during onboarding do not show it. |
+| R1-2 | **Given** the rating dialog, **when** I tap or drag across five stars, **then** 대기시간, 완성도 and 편의성 are each set from 0 to 5 in 0.5 steps. Each starts at 0 and shows its value. |
+| R1-3 | **Given** the rating dialog, **when** I tap outside it or press Back, **then** it stays open. It closes only with 건너뛰기 or 제출. |
+| R1-4 | **Given** I select 제출, **when** the rating is saved, **then** the same feature is not rated again on this account for 12 hours. **Given** I select 건너뛰기, **then** nothing is saved and the next use of the feature can ask again. |
+| R1-5 | **Given** I check "같은 평가 다시 보지 않기", **when** I select 건너뛰기 or 제출, **then** that feature is never rated again on this account; the other features are unaffected. |
+| R1-6 | **Given** a rating is waiting to be shown or is shown, **when** another feature finishes, **then** only one dialog appears. Leaving 홈 before the delay ends cancels its dialog; reopening the same fitting result does not ask again. |
+| R1-7 | **Given** no connection, **when** I submit or skip, **then** the answer is queued for the signed-in account and sent once the connection returns. |
+
 ## 5. Non-functional Requirements
 
 ### 5.1 Body analysis
@@ -657,6 +676,15 @@ PR #49 introduced the OpenRouter understanding path described in NFR-W5. The fol
 | NFR-U2 | **Accessible controls** | Primary and icon actions provide touch targets of at least 48 dp. Essential content and actions remain reachable on narrow or short screens and with enlarged text. Selected, saved and locked states have accessible descriptions. |
 | NFR-U3 | **Account-scoped interaction state** | Edit drafts and browsing state belong to the signed-in account. Logout, expiry and account changes discard the previous account's service screen state and ViewModels. |
 | NFR-U4 | **Correct action targets** | Home actions apply to the settled selected outfit and are blocked during an unsettled swipe. Recommendation ratings are read-only and separate from feedback and save controls. |
+
+### 5.7 Satisfaction ratings
+
+| ID | Requirement | Implemented specification |
+|---|---|---|
+| NFR-R1 | **Never blocks the feature** | Deciding whether to prompt is a read-only check added to the existing responses; if it fails, the response is returned unchanged without a prompt. Answers are queued on the device and uploaded in the background. |
+| NFR-R2 | **Retention** | Ratings remain after account deletion, with the account ID kept (no database foreign-key constraint). "Don't show again" choices are deleted with the account. |
+| NFR-R3 | **Privacy** | Ratings contain only the account ID, feature, three scores and time. The CSV export has no login name, photo or text, and there is no HTTP read endpoint. |
+| NFR-R4 | **No duplicates** | A rating re-sent after a lost response is stored once; invalid scores or fields reject the whole batch. |
 
 ## 6. User Interface Requirements
 

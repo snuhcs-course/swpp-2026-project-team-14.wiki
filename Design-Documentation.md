@@ -27,6 +27,7 @@
 
 ---
 | 1.10 | 2026-11-26 | Team 14 | Updated current API/model contracts, removed legacy import and documented required pattern examples. |
+| 1.11 | 2026-11-26 | Ki Hwan Kim | Iteration 5: added §9 in-app satisfaction ratings (issue #106) and its component row in §1.1; linked the monitoring, alerting and backup setup (issue #103) from the deployment table. |
 
 ## 1. System Architecture
 
@@ -48,6 +49,7 @@ StyleMate is a **client–server** system: one Android app and one Django backen
 | Conversational editing (chat) | implemented on `develop` & merged to `main` | The home screen opens chat for the current outfit. `POST /api/outfits/chat/` previews a revision with tapped locks and text or direction inputs; an explicit `POST /api/outfits/` with `source=chat` saves it. |
 | Matching-item recommendation and external shopping search | implemented in PR #36 | The existing masked model predicts matching attributes, ranks up to three owned garments, and generates a Musinsa search shortcut. Details in §5.9. |
 | Virtual fitting (Android + apps/fittings) | implemented (PR #66) | Nano Banana 2.1 through OpenRouter; person plus original garments, background work, private result cache and completion alerts. Details in §1.8 and §7. |
+| In-app satisfaction ratings (Android + `apps/usage`) | implemented (issue #106) | After a recommendation refresh, garment registration or fitting result, a star dialog asks for wait, quality and convenience. The server decides whether to ask and stores answers in `metrics` / `no_seen`. Details in §9. |
 
 **Login/onboarding integration:** app-specific ID/password authentication, the eight-step onboarding and style-profile editing are implemented. A valid session is required for service screens. MySQL stores User, AuthToken, AuthRateLimit and account-owned garments and outfits; the device holds per-account caches, onboarding drafts and recommendation taste weights. See §1.6 and §4.
 
@@ -76,6 +78,7 @@ main branch
 | Persistence | `infra/apps/storage.yaml` claims two 8 GiB `local-path` volumes, `mysql-data` and `wardrobe-media`, in the same sync wave as the workloads that consume them. |
 | External access | `infra/apps/ingress.yaml` publishes the backend through the cluster's Traefik ingress on the course server's sslip.io host. |
 | Runtime | k3s runs on the **SNU course CPU server**. Deployment moved there from the Azure for Students VM in PR #27 (2026-10-18): the VM had to be shut down outside working hours to control cost, which the course server does not require. |
+| Monitoring and backup | Prometheus, Alertmanager and a KakaoTalk notifier in the `monitoring` namespace (`infra/monitoring`, Argo CD Application `infra/argocd/monitoring.yaml`); daily MySQL and photo backup CronJobs in `team14` (`infra/apps/backup.yaml`). Metrics, recovery and the required Secret: [[Server Alerting and Recovery]]. |
 
 Argo CD automatically reconciles the desired state in Git with the k3s cluster. The current codebase has no separate Argo CD Application or namespace for `develop`; only `main → team14` is configured.
 
@@ -1556,3 +1559,79 @@ Body-photo picker cancellation and a round trip to the capture guide retain exis
 Photo registration uses one non-dismissible `WornBusyOverlay` for detection, generation or saving, with one stage message and spinner. This replaces competing progress indicators on individual cards and buttons while keeping the existing cost confirmation, image review and explicit save flow. Loading and failures do not publish unsaved garments as completed records.
 
 Implementation references: `docs/wardrobe/design.md`, `docs/wardrobe/architecture.md`, `docs/login/README.md` and `docs/recommendation/README.md` in the PR #82 source tree. Validation results and execution limits are recorded separately in `docs/login/VALIDATION.md`.
+
+## 9. Design Details (in-app satisfaction ratings)
+
+Issue [#106](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/106), commit [d406d84](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d406d84). Requirements: US-R1 and NFR-R1–NFR-R4.
+
+### 9.1 Flow
+
+```text
+feature API response ── rating_prompt: true ──▶ app waits (5 s / 0 s / 2 s) ──▶ rating dialog
+                                                                                   │
+            metrics / no_seen ◀── POST /api/usage/events/ (task_rating) ◀── usage queue (offline-safe)
+```
+
+The server decides whether to ask; the app only decides when the dialog is shown. Answers travel through the existing usage-event queue and API of PR #100, so no new endpoint was added.
+
+### 9.2 Data model (`apps/usage`)
+
+| Table | Columns | Keys and constraints |
+|---|---|---|
+| `metrics` | `id`, `user_id`, `task`, `wait_score`, `quality_score`, `convenience_score` (DOUBLE), `rated_at` | Auto-increment PK. Index `(user_id, task, rated_at)`. Scores 0–5 (check constraint). `user_id` has no database FK constraint (`db_constraint=False`, `DO_NOTHING`), so rows and IDs remain after account deletion. One row per submitted rating; rows are never updated. |
+| `no_seen` | `user_id`, `task` | Composite PK `(user_id, task)` (Django 5.2 `CompositePrimaryKey`); deleted with the account. |
+
+`task` is `recommendation`, `garment_registration` or `virtual_fitting`. Skipped prompts are not stored.
+
+### 9.3 Prompt decision
+
+`should_prompt(user, task)` runs only reads, in this order:
+
+1. A `no_seen` row for `(user, task)` exists → do not ask.
+2. A `metrics` row for `(user, task)` with `rated_at` in the last 12 hours exists → do not ask.
+3. Otherwise → ask.
+
+Any exception returns `false` and is logged, so the feature response is never affected. The first use of a task always asks, because no row exists yet.
+
+### 9.4 API contract
+
+`rating_prompt` (boolean) is added to existing responses:
+
+| Task | Response | When |
+|---|---|---|
+| Outfit recommendation | `POST /api/outfits/recommend/` | Every response; the app uses it only after the refresh button |
+| Garment registration | `PUT /api/wardrobe/items/{id}/` and `POST /api/wardrobe/worn-photos/{id}/save/` | Successful save (not `GET`); the app uses it only for a new registration. The worn-photo batch has one flag. |
+| Virtual fitting | `GET /api/fittings/jobs/{id}/` | Only when the job is `completed` |
+
+Answers are sent as a `task_rating` event in the existing batch format: `phase: finished`, `outcome: success`, `duration_ms: null`, `error_code: ""` and `details: {task, submitted, wait, quality, convenience, no_seen}`. The server requires all detail keys, a valid task, booleans for `submitted` / `no_seen` and scores from 0 to 5 in 0.5 steps; an invalid event rejects the whole batch with `400 INVALID_USAGE_EVENT`.
+
+| Answer | `metrics` | `no_seen` |
+|---|---|---|
+| Submit | new row (`rated_at` = the device's `occurred_at`) | — |
+| Submit + "Don't show again" | new row | insert if missing |
+| Skip | — | — |
+| Skip + "Don't show again" | — | insert if missing |
+
+A re-sent event is not stored twice: a row with the same `(user, task, rated_at)` is skipped.
+
+### 9.5 Android client
+
+- **`RatingPrompts`** (`data/usage`) holds at most one pending and one visible request. A pending request can be cancelled; a visible one cannot. Requests expire 30 s after their delay and are ignored while onboarding registration is shown.
+- **`RatingPromptHost`** in `MainTabs` waits for the delay and shows the dialog only if the app is resumed and the request belongs to the signed-in account.
+- **Triggers:** `HomeViewModel.load(fromRefresh = true)` (5 s delay, cancelled when leaving 홈); `WardrobeViewModel.save` for a new registration (the flag is removed from the garment record before it is stored); `WornBatchViewModel.save`; `FittingWork.displayed` (2 s delay). The fitting flag is saved in the fitting task record when the job completes and cleared when it is first used, so reopening the result does not ask again.
+- **`RatingDialog`** is an `AlertDialog` with `dismissOnBackPress` and `dismissOnClickOutside` disabled. `StarInput` maps the tap or drag position to 0–5 in 0.5 steps and exposes the value to TalkBack as an adjustable progress value.
+- **Sending:** `UsageMetrics.enqueue` adds the event to the account's usage queue, which WorkManager uploads with retries.
+
+### 9.6 Export
+
+`python manage.py export_metrics [--since …] [--until …]` writes `user_id, task, wait_score, quality_score, convenience_score, rated_at` (KST) as CSV to stdout. Run it in the backend Pod; there is no HTTP read endpoint.
+
+### 9.7 Implementation decisions
+
+| Decision | Reason |
+|---|---|
+| Server-side decision returned in existing responses | One rule for all devices; fitting finishes asynchronously, so the flag is kept with the job result until display. |
+| Reuse the usage-event API and queue | Authentication, offline retry and account separation already exist; no new endpoint. |
+| Store only submitted ratings | A skip means "ask me later"; "Don't show again" is the explicit opt-out. |
+| `rated_at` from the device | Makes a re-sent event idempotent without an extra column; future times are rejected as for other events. |
+| Centered dialog instead of a bottom sheet | A sheet can be dragged down to close; the dialog closes only with its buttons. |

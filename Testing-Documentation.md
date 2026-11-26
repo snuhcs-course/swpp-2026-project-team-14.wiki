@@ -158,6 +158,7 @@ unit tests in `tests/recommendation/test_eval_recommendation.py`. Part C needs t
 | Android client | Hyeon U Jung, Juhyeon Choi |
 | Coverage configuration and CI coverage reports | Dongkun Moon |
 | Matching recommendations, chat satisfaction, chat-intent evaluation and Home/Chat/Codibook ViewModel tests | Ki Hwan Kim |
+| In-app satisfaction ratings (rating decision and storage, `export_metrics`, Android rating dialog) | Ki Hwan Kim |
 
 **Policy for new code:** The author of each new feature writes its tests and submits them in the same PR as the implementation. Relevant tests are updated whenever the feature changes.
 
@@ -380,6 +381,7 @@ Additional feature-test records:
 | [#72](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/72) | 3612897; merged as 221bb4b | Backend: `python -m pytest -q`; `python manage.py test apps.outfits apps.users apps.body_profiles --settings=config.test_settings --noinput`. Android: `./gradlew --no-daemon testDebugUnitTest assembleDebug`; device: `HomeScreenTest`. |
 | [#74](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/74) | e17b04b (after merging `develop`); merged as be497c2 | Backend: `python -m pytest tests/recommendation/test_trip.py tests/recommendation/test_weather_cache.py`; `python manage.py test apps.outfits.test_chat --settings=config.test_settings --noinput`; chat evaluation `backend/eval/chat/`. |
 | [#80](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/80) | 6b13f0d (cases and rubric 9cbd9a8) | Backend: `python eval/recommendation/run.py` (part B needs the K-Fashion dataset locally); `python -m pytest tests/recommendation/test_eval_recommendation.py`. Results in §3.9. |
+| [#106](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/106) (issue) | d406d84 | Backend: `python manage.py test apps.users apps.wardrobe apps.outfits apps.fittings apps.usage --settings=config.test_settings --noinput`; `python manage.py makemigrations --check --dry-run --settings=config.test_settings`. Android: `./gradlew testDebugUnitTest assembleDebug`. |
 
 Backend commands run from `backend/`; Android commands run from `frontend/`. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
@@ -812,6 +814,19 @@ PR #76 on Windows. Backend: commit `dcb038c`, Python 3.12, the same commands as 
 | Backend coverage | `recommendation/gaps.py` 100 %; Recommendation logic 93.5 % / 84.8 %; Wardrobe and outfit APIs 88.8 % / 80.3 % |
 | Android JVM unit tests | All passed. JVM-only coverage: data 74.4 % / 53.3 %, ViewModel 70.0 % / 61.5 % |
 | Android device test | `WardrobeAnalysisDialogTest` 7/7 passed. UI is measured with device tests, so the JVM-only UI number is not reported. |
+
+#### In-app satisfaction rating validation (2026-11-26)
+
+Issue #106, commit `d406d84`. Backend: Linux, Python 3.10.12 and Django 5.2.17 with SQLite test settings. Android: Windows, JDK 25.0.2 (Android Studio JBR).
+
+| Scope | Result |
+|---|---|
+| New backend tests (`apps/usage/test_ratings.py`) | 15 passed: prompt decision (first use, 12-hour boundary, "don't show again" per task, other accounts, failure → no prompt), the four answers, re-sent events, 16 invalid payloads rejected atomically, authentication, rows kept after account deletion, CSV columns and KST time, and `rating_prompt` on the recommendation, garment save and completed fitting responses |
+| Existing backend tests | `apps.users`, `apps.wardrobe`, `apps.outfits`, `apps.fittings`, `apps.usage`: 277 passed; no migration changes. Two existing assertions were extended for the new `rating_prompt` field (garment save round trip, worn-photo batch save). |
+| Backend pytest | `tests/recommendation/test_gaps.py` and `test_search.py` (the pytest files that call the changed APIs): 49 passed. The full pytest suite was not run in this environment (no OpenCV/MediaPipe). |
+| New Android tests (`RatingPromptsTest`) | 6 passed: drag position → 0.5-step score, event format matching the server, skip event, one request at a time, cancel only before showing, onboarding pause and expiry |
+| Android JVM unit tests | 394 passed, 0 failed; debug APK built |
+| Device checks | Not yet run: dialog after a home refresh (≈5 s) and a fitting result (≈2 s), no repeat when reopening a result, and closing only with the buttons. To be checked before the alpha session. |
 
 ### 2.3 Load testing (recommendation API)
 
@@ -1412,6 +1427,21 @@ python manage.py export_usage --since 2026-11-30T00:00:00+09:00 --until 2026-12-
 Quality review checks original garment category/colour/shape, owned-garment recommendations, request/lock correctness, recognisable fitting outputs with natural sleeves, and successful body-analysis saving. The reviewed-pass target is **≥80% per feature**. Alpha rehearsal verifies visible actions against stored events and exported CSV. Collection design: [alpha usage documentation](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/develop/docs/testing/alpha-test.md).
 
 Alpha is scheduled for **2026-11-30**, fixes/retests for **December 1–6**, and beta for **December 7–11** with **three participants on their own Android 8.0+ devices**. Distribution uses One Store or a signed APK with a guide and samples; record the actual build/commit, backend revision and release date. The PM reviews feedback daily, prioritizes P0 service/data loss, P1 blocked core tasks and P2 interaction issues, and verifies fixes on a phone before beta.
+
+### 5.4 In-app satisfaction ratings
+
+The four items above are measured automatically. Issue #106 adds the users' own ratings of the same features, asked in the app right after use (Requirements US-R1, Design §9).
+
+| Rated feature | When it is asked | Scores (0–5, 0.5 steps) | User stories |
+|---|---|---|---|
+| Outfit recommendation | ≈5 s after a 홈 refresh succeeds | 대기시간 (wait), 완성도 (quality), 편의성 (convenience) | US-O1 |
+| Garment registration | After a new garment or worn-photo batch is saved | Same three | US-W2, US-W4 |
+| Virtual fitting | ≈2 s after the result is first displayed | Same three | US-F1, US-F2, US-F3 |
+
+- **Collection:** the server asks at most once per feature every 12 hours per account and never after "같은 평가 다시 보지 않기"; only submitted ratings are stored in `metrics`.
+- **Export:** `python manage.py export_metrics --since <start> --until <end>` in the backend Pod → `user_id, task, wait_score, quality_score, convenience_score, rated_at` (KST).
+- **Report:** per feature and score, the number of ratings and testers, mean, median and distribution; the number of "don't show again" choices from `no_seen`. Compare wait scores with the measured times of the same feature (§5.2 items 2 and 3) and read low quality or convenience scores together with the interview notes.
+- **Limits:** skipped prompts are not stored, so a response rate cannot be computed; testers who answer may differ from those who skip; the 12-hour limit gives at most a few ratings per tester per feature in a five-day beta. Ratings complement, and do not replace, the §5.2 targets.
 
 ## 6. Heuristic Evaluation
 
