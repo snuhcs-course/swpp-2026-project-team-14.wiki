@@ -149,7 +149,7 @@ unit tests in `tests/recommendation/test_eval_recommendation.py`. Part C needs t
 
 | Component | Team member responsible for writing and maintaining tests |
 | --- | --- |
-| Authentication, profile and legacy-data import | Ki Hwan Kim |
+| Authentication and profile | Ki Hwan Kim |
 | Wardrobe analysis and labels | Hyeon U Jung, Dongkun Moon |
 | Recommendation and outfit APIs, and their Android screens (home, Codibook (코디북), garment labels, front photo) | Dongkun Moon |
 | Conversational outfit editing (chat API and Android chat screen) | Juhyeon Choi |
@@ -165,15 +165,15 @@ unit tests in `tests/recommendation/test_eval_recommendation.py`. Part C needs t
 
 Backend CI runs on PRs affecting backend paths and on pushes to `main` affecting those paths. It runs pytest, Django application tests, a migration check and container/model/health checks.
 
-Frontend CI runs on PRs affecting frontend paths and on pushes to `main` affecting those paths. It runs Android JVM unit tests and builds the debug APK.
+Frontend CI runs on PRs affecting frontend paths and pushes to `main` affecting those paths. Its regular job collects JVM coverage and builds debug and release APKs. A separate API 35 emulator job runs fitting UI/worker/flow tests with coverage and checks the signed release app’s network policy.
 
-Both workflows also measure coverage on every run (from PR #30). Backend CI writes statement and branch coverage per component to the run summary and uploads the HTML report as the `backend-coverage` artifact. Frontend CI does the same per Android layer for the JVM unit tests (`android-unit-coverage`). In Iteration 2 coverage is reported, not enforced: a run does not fail when a number is below its target. Backend CI runs the tests and the report generation as separate steps, so its HTML report is uploaded even when a test fails.
+Both workflows also measure coverage on every run (from PR #30). Backend CI writes statement and branch coverage per component to the run summary and uploads the HTML report as the `backend-coverage` artifact. Frontend CI does the same per Android layer for the JVM unit tests (`android-unit-coverage`). Coverage targets are reported but still are not enforced as numeric CI gates: test/build failures fail the workflow, while a below-target percentage alone does not. Backend CI runs the tests and the report generation as separate steps, so its HTML report is uploaded even when a test fails.
 
 Virtual-fitting device tests run in a dedicated CI emulator job as well as locally. Other instrumented tests, including camera/AR paths, continue to require their supported local device environment; see §2.1 and the virtual-fitting validation results.
 
 **Additional test execution schedule:** Both CI workflows support manual execution through `workflow_dispatch`.
 
-**Tests required before merging a PR:** Should be prepared unit test cases, and also CI workflows.
+**Tests required before merging a PR:** include tests for changed behaviour in the same PR, pass the relevant backend/frontend workflows, and record every linked issue’s Test Plan outcome in the PR. Device-dependent camera/AR and live-provider checks must state their environment and any unexecuted checks; passing mocked tests does not substitute for them.
 
 ## 2. Unit Testing & Integration Testing
 
@@ -183,7 +183,7 @@ Virtual-fitting device tests run in a dedicated CI emulator job as well as local
 
 | Component | Test frameworks / Mocking libraries | Coverage tool |
 | --- | --- | --- |
-| Authentication, profile and legacy-data import | Django TestCase/TransactionTestCase, unittest.mock | coverage.py 7.16.2 (statements and branches), run around the Django test runner |
+| Authentication and profile | Django TestCase/TransactionTestCase, unittest.mock | coverage.py 7.16.2 (statements and branches), run around the Django test runner |
 | Wardrobe and outfit APIs | Django TestCase/SimpleTestCase/TransactionTestCase, unittest.mock | coverage.py 7.16.2, run around the Django test runner |
 | Recommendation logic | pytest 9.1.1, fixtures, monkeypatch | coverage.py 7.16.2 through pytest-cov 7.1.0 |
 | Body analysis (pipeline and measurement API) | pytest 9.1.1; `FakeEstimator` and `FakeDetector` replace MediaPipe and the clothing detector; synthetic mannequin poses (`tests/synthetic.py`) | coverage.py 7.16.2 through pytest-cov 7.1.0 |
@@ -200,7 +200,7 @@ Targets are statement or line coverage (C0) and branch coverage (C1). Each targe
 
 | Architectural component / layer | Target | Reason for target |
 | --- | --- | --- |
-| Backend authentication/profile/import logic | C0 ≥ 90 %, C1 ≥ 80 % | Security-critical: token checks, account isolation and import conflicts. Pure server logic that the Django test client reaches completely with an in-memory database. |
+| Backend authentication/profile logic (original target included import) | C0 ≥ 90 %, C1 ≥ 80 % | Security-critical token checks and account isolation; the original target also included import conflicts. Pure server logic that the Django test client reaches completely with an in-memory database. |
 | Backend wardrobe/outfit application logic | C0 ≥ 85 %, C1 ≥ 75 % | Mostly request validation and storage around external calls (Gemini, the landmark model, weather). Those calls are mocked, so some of their failure branches stay uncovered by design. |
 | Backend virtual-fitting application logic | C0 ≥ 85 %, C1 ≥ 75 % | Applies the same application-logic target to validation, job ownership, bounded queues, provider failures and photo cleanup. |
 | Recommendation business logic | C0 ≥ 90 %, C1 ≥ 80 % | The core of the outfit feature. Given labels and the shipped model it is deterministic, so every rule and filter can be unit tested. A mistake here gives wrong outfits instead of a crash, so tests are the main safety net. |
@@ -213,13 +213,13 @@ Targets are statement or line coverage (C0) and branch coverage (C1). Each targe
 
 | Component | Test scope |
 | --- | --- |
-| Authentication, profile and legacy-data import | Registration/login/logout, token validation, account isolation, profile validation and import conflicts/retries |
+| Authentication and profile | Registration/login/logout, token validation, account isolation and profile validation |
 | Wardrobe and outfit APIs | Garment validation and label persistence; own-wardrobe recommendations, outfit save/list/feedback and error handling |
 | Recommendation logic | Label calculation, rules, filtering, search and model-input contracts |
 | Body analysis | Keypoints to measurements, the regression and clothing corrections, request validation, image limits and error responses of the analysis API; on Android, response parsing, insights, figure geometry and the stored profile |
 | Android data and presentation layers | Authenticated requests, response handling, account-scoped state, onboarding and changed home/wardrobe flows |
 
-Tests added during Iteration 2 include `backend/apps/users/tests.py`, `test_security.py`, `test_imports.py`, `test_migrations.py`, `backend/apps/outfits/tests.py`, and `backend/tests/recommendation/`. Existing wardrobe/API tests were modified. Android additions include `AuthRepositoryTest.kt`, `BodyProfileStoreTest.kt`, `GuestImportRepositoryTest.kt`, `LocalUserStoreTest.kt` and `OutfitRepositoryTest.kt`. Device-test additions cover authentication, onboarding, home, front-photo and garment-label flows.
+Tests added during Iteration 2 include `backend/apps/users/tests.py`, `test_security.py`, `test_migrations.py`, `backend/apps/outfits/tests.py`, and `backend/tests/recommendation/`. Existing wardrobe/API tests were modified. Android additions include `AuthRepositoryTest.kt`, `BodyProfileStoreTest.kt`, `LocalUserStoreTest.kt` and `OutfitRepositoryTest.kt`. Device-test additions cover authentication, onboarding, home, front-photo and garment-label flows.
 
 **Coverage exclusions and reasons:**
 
@@ -250,7 +250,7 @@ Unit tests check one module with its neighbours replaced. The tests below check 
 | Android app ↔ body analysis API | `ServerContractTest` parses recorded responses of the real server; `backend/tests/test_api.py` sends photos through the whole pipeline behind the API |
 | Saved garment labels ↔ recommendation model | `backend/tests/recommendation/test_model_contract.py`: every value the label editor can save is a token the model was trained on, and saved labels run through the shipped ONNX model |
 | Outfit API ↔ database and wardrobe | `backend/apps/outfits/tests.py`: recommend, save to Codibook, feedback and ownership checks through the Django test client |
-| Android repositories ↔ backend API contracts | `AuthRepositoryTest`, `GuestImportRepositoryTest`, `OutfitRepositoryTest` and `RemoteBodyAnalyzerTest` against MockWebServer with the server's request and response formats |
+| Android repositories ↔ backend API contracts | `AuthRepositoryTest`, `OutfitRepositoryTest` and `RemoteBodyAnalyzerTest` against MockWebServer with the server's request and response formats |
 | Screens ↔ ViewModels ↔ local stores | Device tests (`OnboardingTest`, `HomeScreenTest`, `FrontPhotoTest`, `GarmentLabelFlowTest`, `WardrobeScreenTest` and others) |
 | Backend ↔ production image | Backend CI `image` job: the pose, garment-landmark and recommendation models load and the server answers health checks inside the Docker image |
 | Whole app on a phone | Manual run of the full flow at the end of the iteration (sign-in, body profile, AR capture, front photo, labels, home outfits, Codibook), because AR capture needs ARCore and a real camera |
@@ -300,7 +300,6 @@ Frontend CI also runs `./gradlew --no-daemon assembleDebug`. Additional Android 
 - `local.properties` needs `sdk.dir`. `stylemate.apiBaseUrl` is optional: the device tests replace the server with fakes, except the live tests below.
 - Three tests are opt-in because they talk to a real server, and they are skipped otherwise:
   - `AuthScreensTest.liveServerRegistrationAfterMismatchRestoresAndLogsInOnPhone` needs `-Pandroid.testInstrumentationRunnerArguments.authTestUsername=<unused username>` and a running development server.
-  - `GuestImportTest.liveServerImportResumesMapsClothesAndKeepsOriginalsOnPhone` needs `-Pandroid.testInstrumentationRunnerArguments.importTestUsername=<unused username>` and a running development server.
   - `GarmentLandmarksTest.localModelAcceptsAnAndroidEncodedFrame` needs `-Pandroid.testInstrumentationRunnerArguments.landmarkServer=true` and an account signed in on the device.
 - The live tests create accounts, so they are never pointed at the shared school server.
 
@@ -317,7 +316,7 @@ Backend, from `backend/` (`pytest --cov` starts a new data file, so it runs firs
 
 ```bash
 python -m pytest -q --cov --cov-report=
-python -m coverage run --append manage.py test apps.users apps.wardrobe apps.outfits --settings=config.test_settings --noinput
+python -m coverage run --append manage.py test apps.users apps.wardrobe apps.outfits apps.fittings apps.usage --settings=config.test_settings --noinput
 python -m coverage report
 python -m coverage html
 python -m coverage json -o coverage.json
@@ -346,7 +345,18 @@ python scripts/coverage_by_layer.py app/build/intermediates/aggregated_code_cove
 
 ### 2.2 Results
 
-Historical measurements below retain their original dates and commits. The latest Android JVM-only ViewModel results are in [Android ViewModel testing expansion (2026-11-05)](#android-viewmodel-testing-expansion-2026-11-05).
+Latest recorded regression results are below; subsequent tables retain their original test dates and commits. Backend commands run from `backend/`, Android commands from `frontend/` (§2.1).
+
+| Scope | Recorded result | Date / revision | Evidence |
+|---|---|---|---|
+| Backend regression | **326 passed, 1 skipped**; optional pose-model smoke test requires the model file | 2026-11-26 · 9b6a5fa | [Backend CI](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/45773239322/job/139750639918) |
+| API/database integration | **262 passed**; migration check passed | 2026-11-26 · 9b6a5fa | Same Backend CI |
+| Production image | Pose, wardrobe inference, recommendation models and health checks passed | 2026-11-26 · 9b6a5fa | [Image job](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/45773239322/job/139750640338) |
+| Android JVM regression | **388 passed** in feature validation; CI unit tests passed | 1321df8 · CI 2026-11-26 | [Validation](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/100); [Frontend CI](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/45773239302) |
+| Core UI integration | **56 distinct cases passed**, including 320 dp width and 200% text | 2026-11-19 · e4e4674 | [UI validation](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/e4e4674/docs/login/VALIDATION.md) |
+| Fitting/background/display integration | **40 tests passed** on API 35 | 2026-11-26 · 9b6a5fa | [Device job](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/45773239302/job/139750640092) |
+| Release network policy | **3 tests passed** | 2026-11-26 · 9b6a5fa | Same device job |
+| Android builds | Debug/release APK builds passed | 2026-11-26 · 9b6a5fa | [Build job](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/45773239302/job/139750640469) |
 
 #### Test date, commit hash (or tag), and command used
 
@@ -601,7 +611,7 @@ Django tests use isolated SQLite and temporary media storage. Mocked vision resp
 | Android JVM tests and debug APK | Final [Frontend CI](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/41621949004): `createDebugUnitTestCoverageReport`, then `assembleDebug` | Both steps passed; coverage report and APK uploaded |
 | Local Android validation | PR #49 test report | 168 JVM tests, debug build and lint reported as passed; lint is a local result, not a step in the linked Frontend CI |
 
-The full Django CI command is `python -m coverage run --append manage.py test apps.users apps.wardrobe apps.outfits --settings=config.test_settings --noinput`, run after pytest as in §2.1. The focused wardrobe command is listed in the feature-test record above. CI uploads `backend-coverage` and `android-unit-coverage`; existing coverage figures elsewhere in this document retain their original dates and commits.
+The full Django CI command is `python -m coverage run --append manage.py test apps.users apps.wardrobe apps.outfits apps.fittings apps.usage --settings=config.test_settings --noinput`, run after pytest as in §2.1. The focused wardrobe command is listed in the feature-test record above. CI uploads `backend-coverage` and `android-unit-coverage`; existing coverage figures elsewhere in this document retain their original dates and commits.
 
 **Live OpenRouter checks.** The PR report records the following individual calls using the configured vision model. These are examples of successful routing and parsing, not an accuracy benchmark or a latency percentile.
 
@@ -851,6 +861,8 @@ Issue [#97](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/97
 - **More than 2 fitting jobs at once:** this would shorten the queue (105 s for 10 jobs) but depends on the provider's rate limit and cost, which the fitting owner manages (`FITTING_CONCURRENCY`).
 - **Downloading garment photos while the user picks a person photo:** this would hide the remaining download time. It needs the downloads cached between the fitting screen and the background worker, which is more change than the saving justifies.
 
+The local weather-cache probe recorded approximately **1.4 s** for the first request and **20 ms** for a cached response (PR #72).
+
 
 ## 3. AI Module Testing
 
@@ -915,7 +927,7 @@ Cases and criteria were committed before the official evaluation:
 | Unresolved infrastructure errors | 0 |
 | Verdict | PASS |
 
-Chat-intent evaluation — PR #39, commit d16ae21. Direct Gemini API evaluation with gemini-3.1-flash-lite passed 33 of 34 cases (97.06%), with 0 critical errors, 0 format errors and a PASS verdict. Execution time: 2026-10-31 01:13:59 KST. Production serving uses OpenRouter, with its model configured through OPENROUTER_CHAT_MODEL; internal testing uses the Gemini API directly.
+Chat-intent evaluation — PR #39, commit d16ae21. Direct Gemini API evaluation with gemini-3.1-flash-lite passed 33 of 34 cases (97.06%), with 0 critical errors, 0 format errors and a PASS verdict. Execution time: 2026-10-31 01:13:59 KST. This recorded run used direct Gemini. Runtime provider selection is configurable through `CHAT_PROVIDER`/`model_config()`; the source defaults do not by themselves verify the deployed provider or model.
 <img width="321" height="507" alt="7" src="https://github.com/user-attachments/assets/f4770978-6529-46d3-b2d9-b3b90ecee711" />
 
 
@@ -985,7 +997,7 @@ The command reports the period, selected account count, rating counts, satisfact
 
 ### 3.7 Virtual fitting model experiments
 
-The [model investigation in Design Documentation](Design-Documentation#72-model-investigation-and-selection) covers the school GPU, free Cloudflare API, three paid editors, and earlier 2D/3D candidates. These comparisons were authorized as **exploratory experiments without a preregistration commit**, and do not constitute a formal pass/fail image benchmark or a K-Fashion recommender evaluation.
+The exploratory investigation below covers the school GPU, free Cloudflare API, three paid editors, and earlier 2D/3D candidates. [Design Documentation §7.2](Design-Documentation#72-model-selection) retains the resulting implementation decision. These comparisons were authorized as **exploratory experiments without a preregistration commit**, and do not constitute a formal pass/fail image benchmark or a K-Fashion recommender evaluation.
 
 The paid comparison checked garment presence, visible inner/outer separation, removal of an existing coat, preservation of person/pose/background, and graphic/fabric details. Nano Banana and GPT returned images in all four tested cases each; Seedream returned three and blocked the coat-to-cardigan case. These small samples do not establish a general success rate.
 
@@ -1001,9 +1013,45 @@ Direct API measurements include upload, provider processing and image receipt, w
 
 The feature's acceptance checks cover the implemented flow and manually reviewed local previews. A controlled visual-quality study, physical-fit accuracy, 50-user production load, provider-side immediate deletion, and live school-server end-to-end generation are not established by these results. K-Fashion FITB and chat-intent evaluations retain their separate cases and criteria.
 
+The table summarizes **exploratory observations**, not a benchmark under identical conditions. Times are direct script/API image-receipt times; model loading and GPU allocation are excluded. Earlier models used different hardware, settings and inputs. Ten-request values mean the last completion, not ten simultaneous GPU executions.
+
+| Model | Top + bottom / with outerwear | Peak VRAM (GiB) | Observed quality limitations | 10 requests | Outerwear observation |
+| --- | --- | --- | --- | --- | --- |
+| Nano Banana 2.1 | 46.4 s / 23.3–37.8 s | API: undisclosed | Face, fit and denim-pattern reinterpretation | 105.3 s; 2 external calls at a time | 4/4 tested cases; existing-coat removal/replacement succeeded |
+| GPT Image 2.6 Sunburst | 42.1 s / 37.2–41.3 s | API: undisclosed | Changes to faces, framing and fine garment details | Not measured | 4/4 tested cases succeeded |
+| Seedream 5.0 Pro | 39.9 s / 43.8–45.1 s | API: undisclosed | Fine-pattern changes and provider filtering | Not measured | 3/4; coat-to-cardigan case blocked |
+| FASHN VTON 1.5 | 23.3 s / 34.7–35.9 s | 10.39 | Clipped sleeves/shoulders/front panels and mask boundaries | 217.9 s of server processing | Sequential inference plus compositing; errors remained |
+| Cloudflare FLUX.2 Klein 4B | 4.3 s / 9.6 s | API: undisclosed | Graphic lettering, identity and proportion changes | Not measured | Successful example used 2 edits; 1-edit attempts were blocked |
+| CatVTON | 5.3 s / not measured | 11.67 | Denim noise and lost skin texture | Not measured | Layering not verified |
+| Qwen-Image 2.1 Turbo | 3.5 s / 3.8 s | 41.24 | Fit, small-pattern and logo changes | 28.3 s | Supported in tested cases |
+| FLUX.2 Klein 4B | 1.4 s / 1.4 s | 7.52 | Limited product-pattern/logo fidelity | 11.2 s | Attribute-JSON description input |
+| FastFit | 2.8 s / 5.3 s | 6.53 | Hand/shoe distortion, mixed inner/outer layers, lost details | Not measured | Experimental and unstable |
+| DreamLite-mobile | 0.78 s / 0.78 s | 7.03 | Face, pose and shoe changes | 7.9 s | Unstable |
+| Mobile-VTON | 5.4 s / 8.0 s | 6.61 | Incorrect bottoms and missing inner layers | 54.3 s | Unstable |
+| VIBE-DistilledCFG | 0.89 s / 0.88 s | 10.24 | Face, hat, shoe and inner-color changes | 8.9 s | Unstable |
+| Google Vertex AI Virtual Try-On | Not measured | Not measured | Not evaluated | Not measured | Excluded when paid usage was not authorized |
+
+Additional 3D prototypes were considered separately:
+
+| Model | Investigation result | Reason for exclusion from the delivered feature |
+| --- | --- | --- |
+| Hunyuan3D | Textured, rotatable mesh generation | A mesh generator alone did not provide garment replacement, body alignment and reliable layer handling. |
+| TripoSR | Fast single-image shape reconstruction | Reconstructed shape did not meet the required person-specific, clothed preview quality. |
+
+Measurement conditions matter:
+
+- The later FASHN row used A100 40GB, BF16, 576 × 864 and 50 steps per garment. 10.39 GiB is maximum **reserved** CUDA memory; maximum allocated memory was 5.63 GiB. Its 217.9 s value is a server batch interval, excluding app scheduling and not an outerwear load test. An earlier 30-step run measured 16.4 s / 21.4 s and 7.32 GiB; it is a different configuration.
+- Cloudflare's 9.6 s is the sum of top/bottom generation and a second outerwear edit, using 576 × 864 output and four steps. Paid models used one request per image.
+- Paid top/bottom values used the seated, already-coated person. Outerwear ranges cover different successful cases; they do not imply that adding outerwear is intrinsically faster.
+- External APIs disclose no provider VRAM. “Undisclosed” does not mean zero. Historical GPU peaks are observations, not minimum hardware requirements.
+
+The **integrated Nano Banana API** was also tested separately: one top/bottom job took 24.3 s, one outerwear job 22.3 s, and ten simultaneous backend submissions returned the first image at 19.8 s and all images at 105.3 s. Two external calls ran at once; all 12 requests returned 1696 × 2528 JPEGs. This test submitted jobs from a script rather than ten phones.
+
+The choice is based on outerwear behavior and integration requirements, not a universal quality ranking. Face, texture and garment-detail changes remain possible. Full settings, costs and measurement-record references are in the [model comparison](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/a1af9c2/docs/tryon/model-comparison-2026-10-30.md).
+
 ### 3.8 Body analysis
 
-**Evaluation target.** `body_analysis` turns a front and a side photo plus the height into 14 garment measurements (MediaPipe pose landmarker heavy, a clothing detector and a ridge correction model, as deployed).
+**Evaluation target.** `body_analysis` estimates body measurements from front/side photos and height using the pose, clothing and ridge-correction pipeline. The shared API schema has 16 types; this benchmark scores the 14 types with ground truth in its `EVALUATED` list, rather than every possible returned field.
 
 **Fixed set and ground truth.** Real photos with tape measurements are not available yet, so the module is evaluated on a synthetic benchmark: 8 fixed 3D bodies (4 female, 4 male, from slim to heavy and short to tall) rendered from the front and the side in underwear, tight and loose clothing. The true values are measured on each body's 3D mesh (`docs/body-analysis/04-synthetic-benchmark.md` §3). This gives 112 measurements per clothing condition. The correction model was trained on 240 other, randomly sampled bodies and is also checked on 48 held-out random bodies.
 
@@ -1033,6 +1081,48 @@ On the 48 held-out bodies the correction model lowers the error of every measure
 ### 3.9 Recommendation model
 
 Moved to the top of this page, because recommendation quality is the app's key measure: [Recommendation Quality: Key Results](#recommendation-quality-key-results).
+
+In 40 simulated requests on the
+   45-item HE wardrobe the first outfit took 9 different values, and the mean score of the picked outfits
+   fell by about 0.18 points out of 100. A jitter of 0 keeps results deterministic (used in the tests).
+
+With a six-garment wardrobe one request takes about 10 ms of engine time on a laptop CPU
+(onnxruntime, models loaded once per process via `lru_cache`).
+
+**Finding: H and T hardly vary.** In the HE wardrobe, C and S spread widely across outfits, but H stays at about 70–75 and T at about 50–67.5. Because these two components barely change, they add almost the same amount to every outfit, so they do little to rank outfits and make the scores of different outfits look alike.
+
+**Why the raw total looked low.** C is a percentile against real K-Fashion outfits, so an ordinary real outfit already scores only 0.5 on it, and the card showed round(100 × raw). In the 11/04 HE the shown scores bunched at 64–68, and two cards next to each other often differed by one point or not at all.
+
+- **Effect:** a typical recommended outfit reads 4.5 stars, the top quarter 5, and only the weakest tenth (wrong for the weather, clashing colours) 3.5 or less. For the test account without style choices, 58 of 60 home outfits read 4.5 or 5 stars (scores 82–98, median 88; 65–73 before the calibration).
+
+**Measurement: fill-in-the-blank (FITB).** One slot of a held-out validation outfit is hidden and the
+model must pick the real garment among four candidates; chance is 25 %. 5,000 validation outfits.
+
+| Scorer | All slots | Top+bottom outfits |
+|---|---|---|
+| PMI statistics only | 44.8 % | 44.5 % |
+| Masked model only | 45.4 % | 42.8 % |
+| Masked model, style token removed | 38.7 % | — |
+| Masked + PMI (log-probability combination) | **50.1 %** | 48.2 % |
+| What the app computes (pair score + PMI percentile average) | — | **48.8 %** |
+
+Two conclusions were used: the two models are complementary — combining them gains about 5 points over
+either alone, which is why `compat` averages both (`MASKED_SHARE = 0.5`) — and the style token matters
+(removing it costs 6.7 points), which is why the profile's style chips are fed into the model as context
+rather than used only as a filter. Because the two scores live on different scales, each is converted
+into a percentile against the distribution of real K-Fashion outfits (`pair_calibration` per slot pair,
+`calibration` for the logistic score) before they are averaged.
+
+**P21: retraining on top+bottom outfits only.** Since the app never produces one-piece outfits and most
+outfits are a top and a bottom, we retrained the masked model on the 105,066 outfits that contain both a
+top and a bottom (`train_masked.py --require 상의,하의`) and evaluated both models on the same top+bottom
+FITB set. The retrained model was slightly worse on every metric — app score 48.5 % vs **48.8 %**, masked
+only 42.3 % vs 42.8 %, masked + PMI 47.9 % vs 48.2 % — so **the model trained on all outfits was kept**.
+The reading is that one-piece and outerwear outfits still teach useful relationships between upper and
+lower garments, and that the larger training set outweighs the closer match to the target distribution.
+Only the quantile calibration of the pair score the app uses (`pair_calibration`) was added.
+
+Display-calibration check: two runs with different seeds agreed within **0.01** at every knot, while their minima differed by **0.07**.
 
 ### 3.10 Garment analysis
 
@@ -1142,7 +1232,7 @@ The five stories below were chosen for UAT at the end of Iteration 3 and are not
 
 | Item | Plan |
 |---|---|
-| Testers | Individual results are recorded in the Cycle 1 and Cycle 2 tester tabs linked below. |
+| Testers | At least five testers planned; individual results are recorded in the Cycle 1 and Cycle 2 tabs below. |
 | Device | The team's Galaxy test phone (ARCore supported) with the UAT APK (due 11/13); testers' own Android phones as a fallback |
 | Server | The deployed school server (`main`), checked from the test device before each session |
 | Account | Each tester registers a new account during the session, so no team data is shown |
@@ -1167,7 +1257,7 @@ The five stories below were chosen for UAT at the end of Iteration 3 and are not
 | UAT-4 | "Keep the top you like and make the rest of the outfit more casual." | locks a garment, sends a request in 대화로 수정하기, and gets a revised outfit in which the locked garment is unchanged |
 | UAT-5 | "Find what would go well with one of your garments, and where to buy it." | opens 어울리는 옷 추천 for a saved garment, sees the predicted attributes and up to three owned matches, and opens the Musinsa search link |
 
-Each executed sheet case is assessed against its observable Given/When/Then criterion. Report Accepted, Rejected and Not Tested separately; satisfaction ratings supplement the functional result.
+Each executed sheet case is assessed against its observable Given/When/Then criterion. Report Accepted, Rejected and Not Tested separately; satisfaction ratings supplement the functional result. The original story-level target is at least four of five testers completing each task without help.
 
 ### 4.5 UAT cycle 1: execution and evidence
 
@@ -1262,11 +1352,11 @@ Cycle 1's recorded acceptance was 65/65 executed cases and satisfaction 4.91/5; 
 | Finding and evidence | Recorded outcome | Change or follow-up |
 |---|---|---|
 | **Body-analysis prerequisites are unclear or block progress** — Tester 2 [L22:L23](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L22:L23) | Row 23 **Rejected**, satisfaction **1/5**; the comment reports other requirements blocking the next step. | Reproduce with both correct photos and an explicitly valid height, then align the screen guidance and scenario prerequisites. A completed fix or retest is not recorded. |
-| **Refresh keeps producing the same outfit** — Tester 2 [L37](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L37) | Row 37 **Rejected**, **4/5**; repeats after several attempts. | Open PR #94 changes garment ranking and the leading candidate. Verify repeated refreshes with alternatives and measure repetition in §5.2; branch-level evidence is in §5.1. |
+| **Refresh keeps producing the same outfit** — Tester 2 [L37](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L37) | Row 37 **Rejected**, **4/5**; repeats after several attempts. | The current implementation changes garment ranking and the leading candidate. Verify repeated refreshes with alternatives and measure repetition in §5.2; implementation and regression evidence is in §5.1. |
 | **Garment recognition feels slow** — Tester 1 [L13](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=244412537&range=L13) | Accepted, **5/5**, with a request for faster processing; no elapsed time recorded. | Measure registration from entry to saved wardrobe display, grouped by garment count. The comment alone cannot establish whether the 120-second target is met. |
-| **Explain chat changes and distinguish a lock icon from verified preservation** — Tester 1 [L40](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=244412537&range=L40), Tester 2 [L41](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L41) | Accepted, **4/5** and **5/5**. The latter comment notes that seeing a lock does not prove it survives an edit. | PR #94 adds per-slot change reasons. Keep row 41's visual-state check separate from row 43's before/after locked-ID check, which both testers accepted. Retest explanations and request correctness. |
-| **Saving is hard to find and duplicate outfits should not create copies** — [Tester 1 L45](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=244412537&range=L45), [Tester 2 L45](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L45) | Accepted; **3/5** and **2/5**. | PR #94 adds one saved entry per garment combination; repeated-save regression evidence is in §5.1. The star action's discoverability still needs a user check. |
-| **No clear indication that fitting is still running** — Tester 2 [L52](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L52) | Background operation accepted, **3/5**; the absence of progress can look like failure. | PR #94 adds stages and estimated progress; PR #98 overlaps garment-photo downloads. Validate the real display sequence and end-to-end time during alpha testing. |
+| **Explain chat changes and distinguish a lock icon from verified preservation** — Tester 1 [L40](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=244412537&range=L40), Tester 2 [L41](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L41) | Accepted, **4/5** and **5/5**. The latter comment notes that seeing a lock does not prove it survives an edit. | The implementation provides per-slot change reasons. Keep row 41's visual-state check separate from row 43's before/after locked-ID check, which both testers accepted. Retest explanations and request correctness. |
+| **Saving is hard to find and duplicate outfits should not create copies** — [Tester 1 L45](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=244412537&range=L45), [Tester 2 L45](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L45) | Accepted; **3/5** and **2/5**. | The implementation provides one saved entry per garment combination; repeated-save regression evidence is in §5.1. The star action's discoverability still needs a user check. |
+| **No clear indication that fitting is still running** — Tester 2 [L52](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L52) | Background operation accepted, **3/5**; the absence of progress can look like failure. | The implementation provides stages and estimated progress; The fitting worker overlaps garment-photo downloads. Validate the real display sequence and end-to-end time during alpha testing. |
 | **An arm is outside the jacket sleeve in the generated result** — Tester 1 [L53](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=244412537&range=L53) | Result retrieval accepted, **5/5**, but the comment identifies an image-quality defect. | Retain the image as a failing quality example and review person/garment identity and natural arm/sleeve placement. No provider-quality fix or successful retest is recorded. |
 | **Errors and controls need clearer placement or names** — Tester 2 [L11](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L11), [L21](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L21), [L35](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L35) | Accepted; error below the visible area **3/5**, repeated 분석 labels **5/5**, hard-to-find deletion **4/5**. | The 11/23 Meeting Log assigns error placement, distinct action names and deletion discovery to the UI work. Record a matching build and retest before closing these findings. |
 | **Matching suggestions cover too few category pairs** — Tester 2 [L46](https://docs.google.com/spreadsheets/d/1heC9Sd8Ow2n-1Fba982LdtJGFkgVvVgvG9eWn-kGcIg/edit#gid=350650295&range=L46) | Accepted, **3/5**, requesting broader recommendations. | Broader category pairs and multiple external options were explicitly left out of scope in the 11/23 Meeting Log. Keep the limitation documented. |
@@ -1278,39 +1368,50 @@ The two rejected criteria remain open until repeated successfully. Accepted stat
 
 ### 5.1 Alpha testing and issue follow-up
 
-The class alpha session is planned for **2026-11-30**. Preparation uses the Cycle 2 findings and the team's beta-testing plan dated **2026-11-24**. The table records changes and regression evidence already available; alpha-session measurements and outcomes have not yet been collected. PR #94 (`4c15a31`) and PR #98 (`07cbdc6`) are **open against develop**, so their branch results are not reported as deployed fixes or completed alpha results.
+The class alpha session is planned for **2026-11-30**. Preparation uses the Cycle 2 findings and the team's beta-testing plan dated **2026-11-24**. Ranking rotation, combination-based saving, chat reasons, fitting progress, parallel downloads and Home save-state synchronization are implemented on `develop`. The table records regression evidence and the checks for the scheduled alpha session.
 
 | Area / problem | Change and evidence available before alpha | Result and remaining work |
 |---|---|---|
-| **Outfit repetition and duplicate Codi Book saves** — Cycle 1 L34; Cycle 2 Tester 2 L37/L45 | [PR #94](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/94) changes ranking using previously shown garments and rotates the leading candidate. Saving the same garment combination reuses a single visible Codi Book entry. Its record reports **327 pytest, 257 Django and 399 Android unit tests passed**, including rotation and duplicate-save cases; an emulator check changed the leading outerwear over three refreshes. | Implemented and regression checked **on the PR branch**. Merge/deploy and repeat from both Home and chat. Count newly created duplicate records separately from correctly blocked or reused saves. Historical duplicates are hidden rather than deleted. |
-| **Long garment-registration wait** — Cycle 2 Tester 1 L13 | Existing registration has loading and retry states, but neither UAT sheet records entry-to-saved-display timestamps. | No measured registration median or confirmed speed improvement is available. Instrument complete/failed/cancelled attempts and group the timed results by 1, 2 or 3 saved garments; target **median ≤120 s** for batches of up to three. |
-| **Fitting appears stalled; result can have sleeve/arm defects** — Cycle 2 Tester 2 L52 and Tester 1 L53 | PR #94 adds waiting/generating/done stages, expected duration and estimated progress; these have unit/API coverage, while a paid live progress check was not run. [PR #98](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/98) changes independent garment-photo downloads to run together: its local three-photo probe recorded **49 ms sequentially versus 14 ms in parallel**. | Both changes remain in review. The download probe is only one stage, not the complete fitting time. Validate progress on a real job and measure request-to-visible-image time against **median ≤90 s**. The reported arm/sleeve defect remains a separate image-quality issue. |
-| **Chat interpretation and missing reasons** — Cycle 2 Tester 1 L40 and the 11/23 feedback | PR #94 adds request-linked reasons for each changed slot. PR #98 fixes prompt rules for darker-tone requests and slot-specific colour edits; its fixed sets record **34/34** and **23/24**, with **0 critical and 0 format errors** (§3.11). The PR reports **322 pytest, 254 Django and 396 Android unit tests passed**. | Fixed-case interpretation meets the existing **≥80%** criterion on those sets; this is separate from live technical failure rate. The remaining `casual-04` case asks a clarifying question instead of changing colour and is kept as a non-critical miss. Validate requested changes, locked IDs and ownership on actual requests; measure technical failures against **≤10%**. |
+| **Outfit repetition and duplicate Codi Book saves** — Cycle 1 L34; Cycle 2 Tester 2 L37/L45 | Recent-garment penalties and leading-card rotation diversify results. Combination-based saving keeps one visible entry, and Home synchronizes saved state on return. Regression results are in §2.2. | Implemented on `develop`. Repeat refresh/save/unsave from Home and chat during alpha; check repetition and extra saved rows (§5.2). |
+| **Long garment-registration wait** — Cycle 2 Tester 1 L13 | Registration retains loading/retry states and automatically records entry-to-confirmed-save duration and outcome. | Measure successful one-, two- and three-garment batches during alpha; target **median ≤120 s** for up to three garments. Verify saved visibility in the observed task. |
+| **Fitting appears stalled; result can have sleeve/arm defects** — Cycle 2 Tester 2 L52 and Tester 1 L53 | Waiting/generating/done stages, estimated progress and concurrent garment-photo downloads are implemented. The existing three-photo probe recorded **49 ms sequentially versus 14 ms in parallel** (§2.4). | Validate the visible stage/result sequence and automatic first-display timing against **median ≤90 s**. Review arm/sleeve quality separately. |
+| **Chat interpretation and missing reasons** — Cycle 2 Tester 1 L40 and the 11/23 feedback | Request-linked reasons are shown for each changed slot. Current interpretation rules pass **34/34** and **23/24** fixed cases, with **0 critical and 0 format errors** (§3.11). | Fixed-case quality meets **≥80%**. During alpha, verify requested changes, locks and ownership; measure technical failure rate against **≤10%**. |
 
-The branch code supporting these changes includes [per-slot chat reasons](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/4c15a310a752f1987886a654a61bcc8a56be15cc/backend/recommendation/chat_reasons.py) and [parallel fitting downloads](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/07cbdc668dc5a2e05dd812144373a42fa5c90f9f/frontend/app/src/main/java/com/swpp/stylemate/data/tryon/FittingWork.kt). Other open input/UI findings and the scope reason for limited matching categories remain in §4.11. After alpha, record each issue's observed behaviour, fix revision, repeated scenario, result and any unresolved reason in this section.
+Implementation: [per-slot chat reasons](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/develop/backend/recommendation/chat_reasons.py) and [parallel fitting downloads](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/develop/frontend/app/src/main/java/com/swpp/stylemate/data/tryon/FittingWork.kt). Other input/UI findings remain in §4.11. After alpha, record observed issues, fix revisions, retest outcomes and unresolved reasons.
 
 ### 5.2 Usage data: four tracked items
 
-The following four items and targets follow the team's 2026-11-24 beta-testing plan. **Instrumentation and collection are planned before the 11/30 alpha session**; the table defines the records and calculations to implement and verify, not an existing analytics dataset.
+**Automatic collection is implemented for alpha/beta evaluation.**
 
-| Tracked item | Data and measurement boundary | Metric and success criterion | User-story relationship |
+| Item | Recorded data and metric | Target | User stories |
 |---|---|---|---|
-| **1. Outfit duplication** | Record the sorted garment-ID combination for the displayed result and previous comparable result, candidate availability, request/attempt ID and outcome. For saving, record the combination, returned saved-entry ID and whether a new entry was created, reused or blocked. | **Recommendation repetition rate** = completed fresh-recommendation requests returning the previous combination / completed fresh requests with a comparable previous result. Initial loads and swipes are not fresh requests. Report counts and the longest identical-result streak; investigate **3 consecutive identical results when at least 2 combinations are available**. **New duplicate saved records: target 0**. A prevented duplicate is correct handling, not a duplicate record. | **US-O1**: refreshing should offer another owned outfit when possible. **US-O7**: saving from Home or chat should preserve one useful Codi Book entry per combination. |
-| **2. Garment-registration time** | Record entry-button time, final wardrobe-display time, attempt outcome and the number of garments saved. The interval includes selection, analysis, generation, review, save and display. Retain failed/cancelled attempts with their last stage and error. | For completed batches, report **count, median and min–max range**, separately for **1, 2 and 3 garments**. Compare equal-sized batches. Target **median ≤120 s for up to 3 garments**; failed/cancelled attempts are counted separately and are not assigned a zero duration. | **US-W2**: photo analysis reduces manual entry. **US-W4**: registration is complete when the reviewed garments are saved and visible in the wardrobe. |
-| **3. Virtual-fitting time** | Record the submitted request time and the first display of the final result image, linked to attempt/job ID, outfit combination, app version and terminal outcome. Keep stage times where available to distinguish preparation, queue, generation and result retrieval. | For completed attempts, report **count, median and min–max range**. Target **median ≤90 s from submission to visible final image**. Server completion time and an estimated progress value do not replace the display endpoint; keep background viewing delays identifiable. | **US-F1**: obtain the selected outfit preview. **US-F2**: continue using the app with a visible pending state. **US-F3**: reopen and save the actual completed result. |
-| **4. Chat failures** | Record every submitted request's attempt ID, status, request/response times and safe error code; link the previous/result outfit IDs, locked garment IDs and a reviewed interpretation outcome. Group reported wrong changes by cause: request misunderstood, changed lock, unowned garment, or no expected change. | **Technical failure rate** = server/network/timeout/failed-processing requests / all submitted requests; target **≤10%**. Report cancellations and pending requests separately and exclude unsent drafts. Valid clarification or an unavailable-item explanation is not automatically a technical failure. Separately, **≥80% of reviewed edits** must reflect the request, preserve locks and use owned garments. | **US-O2**: the requested edit completes or provides a recoverable outcome. **US-O3**: locks are preserved. **US-U3**: clarification context survives. Ownership is also checked against **NFR-O1**. |
+| Outfit duplication | Server compares sorted garment-ID combinations. Recommendation duplicate rate = sum(duplicate_count) / sum(total_count), covering returned Home/chat candidates. Save events separate already_saved overlap from post-save duplicate rows. | **0 extra saved rows**; observe repeated leading outfits during refresh tasks | US-O1, O7 |
+| Registration time | Registration entry to confirmed server save, with source, attempt and outcome. Worn-photo batches are analysed separately; session notes record batch size. | **Median ≤120 s** for up to three garments | US-W2, W4 |
+| Fitting time | Generation selection to first image draw. A separate generated phase records completion of generation/download/local storage. | **Median ≤90 s** | US-F1–F3 |
+| Chat failures | Each sent request records outcome, status, duration and structured error. Technical rate = technical failures / finished non-cancelled requests; OUTFIT_EDIT_FAILED is reported separately. | **≤10% technical failures**, **≥80% correct reviewed edits** | US-O2, O3, U3 |
+
+The refresh task investigates three identical leading results when at least two combinations are available. Repeated saves with `already_saved=true` and `duplicate_count=0` confirm correct reuse.
 
 ### 5.3 Collection, validation and reporting
 
-Use a common attempt record containing **test-run/tester ID, attempt ID, feature, app version, backend revision, start/end times, elapsed time, outcome and error code**. Link the server request or fitting job ID where available. Record complete, failed, cancelled and still-pending attempts. Measure elapsed time on one client clock; use server timestamps for correlation rather than subtracting clocks. Match client/server records by attempt ID and remove duplicate events before aggregation; do not count a repeated callback or a resumed fitting poll as a new attempt.
+| Component | Current collection |
+|---|---|
+| Android | Started/finished attempts, fitting generated/first-display phases, monotonic duration, app version and safe outcome/error codes |
+| Backend | Recommendation/save counts, owner-linked UsageEvent records and occurrence/receipt times |
+| Delivery | Account-private persistent queue, network-constrained WorkManager retries and acknowledged removal |
+| Integrity | Stable event IDs and unique account/attempt/phase records prevent repeated callbacks or lost responses from duplicating measurements |
+| Privacy | Metadata-only events exclude photos, body measurements, garment IDs/names, chat contents and credentials |
+| Export | Date-filtered CSV groups events by account UUID and attempt; release/backend revisions accompany the test window |
 
-Before alpha, add the four measurement boundaries and check them on a phone against the visible actions and results. Exercise a successful, failed and cancelled flow where applicable. Confirm that registration timing ends only after the saved items appear, fitting timing ends at image display, refresh comparison excludes swiping, and duplicate-save prevention does not increment the duplicate-record count. Correlate a displayed error with its request and error code.
+Completed, failed, cancelled and incomplete attempts are reported separately. Completion-time median, p90 and range use successful non-null durations. Reboot clock resets remain marked. Batch size and participant interpretation feedback are recorded with session observations.
 
-Report each measurement window and build with attempts/completions/failures/cancellations, the metric's denominator, count, rate or median/range, target and pass/fail outcome. Registration results must remain grouped by garment count. **No alpha usage-data baseline is available yet**, so repetition rates, end-to-end medians and live chat failure rates are pending rather than zero. Defer a failure-rate verdict while requests in the measurement window remain pending. The historical component and fixed-case results above are supporting regression evidence.
+```bash
+python manage.py export_usage --since 2026-11-30T00:00:00+09:00 --until 2026-12-01T00:00:00+09:00 > alpha-2026-11-30.csv
+```
 
-Review shared results using the plan's AI-quality criteria: saved garments retain the original category, colour and main shape; recommendation/chat results use owned garments, follow the request and preserve locks; fitting preserves recognizable person/garments with natural arm/sleeve placement; valid front/side photos and height allow body analysis and saving. Target **≥80% reviewed passes per feature**, report the number reviewed, and retain failed examples as regression cases. A result screen opening successfully does not by itself satisfy image quality, as the Cycle 2 sleeve report demonstrates.
+Quality review checks original garment category/colour/shape, owned-garment recommendations, request/lock correctness, recognisable fitting outputs with natural sleeves, and successful body-analysis saving. The reviewed-pass target is **≥80% per feature**. Alpha rehearsal verifies visible actions against stored events and exported CSV. Collection design: [alpha usage documentation](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/develop/docs/testing/alpha-test.md).
 
-Record feedback with the affected flow, time, build, reproduction steps and actual result. Link the issue, fix revision and phone retest; retain a reason for each unresolved item. The 11/30 alpha session verifies the four measurements, subsequent fixes are retested before beta use, and the same definitions are retained for comparison. Date any later threshold changes instead of applying a new target to an old run.
+Alpha is scheduled for **2026-11-30**, fixes/retests for **December 1–6**, and beta for **December 7–11** with **three participants on their own Android 8.0+ devices**. Distribution uses One Store or a signed APK with a guide and samples; record the actual build/commit, backend revision and release date. The PM reviews feedback daily, prioritizes P0 service/data loss, P1 blocked core tasks and P2 interaction issues, and verifies fixes on a phone before beta.
 
 ## 6. Heuristic Evaluation
 
@@ -1399,7 +1500,7 @@ The UAT tasks in §4 follow this flow. These findings informed the pre-UAT prior
 
 ### 6.6 HE improvements and unresolved issues
 
-This table closes the loop from the findings in §6.1–6.5 to the implementation and evidence. Severity 3 items are listed first. Changes were reviewed against `develop` at `459c65d`; test results retain their original dates and scopes in §2.2 and §6.7. **No second HE severity-rating round is available**, so the original scores are not replaced with invented post-fix scores. A code change or passing regression does not establish participant acceptance after the change.
+This table closes the loop from the findings in §6.1–6.5 to the implementation and evidence. Severity 3 items are listed first. The table records current implementation and remaining user checks; regression results are in §2.2 and §6.7.
 
 Sources: [PR #72](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/72), [PR #74](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/74), [PR #82](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/82), the PR #82 validation record linked in §6.7, and the [11/09 scope decisions](Meeting-Log#20261109). Additional UAT findings and the corresponding follow-up checks are in §4.7.
 
@@ -1447,7 +1548,7 @@ The local subsets (241 Django tests and 195 recommendation pytest tests in the P
 ```bash
 python -m pytest -q --cov --cov-report=
 python manage.py makemigrations --check --dry-run --settings=config.test_settings
-python -m coverage run --append manage.py test apps.users apps.wardrobe apps.outfits apps.fittings --settings=config.test_settings --noinput
+python -m coverage run --append manage.py test apps.users apps.wardrobe apps.outfits apps.fittings apps.usage apps.fittings --settings=config.test_settings --noinput
 ```
 
 From `frontend/`, use `./gradlew --no-daemon createDebugUnitTestCoverageReport assembleDebug` for JVM tests and the debug build, and `./gradlew --no-daemon lintDebug` for lint. The fitting job linked above contains the exact emulator setup and class-filtered device-test/coverage command. Other UI cases require their supported device environment and the class selection described in the validation record.

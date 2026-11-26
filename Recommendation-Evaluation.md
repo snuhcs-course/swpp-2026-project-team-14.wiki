@@ -15,7 +15,7 @@
 <tr>
 <td align="center" width="25%"><h1>95.0%</h1><b>Rule compliance</b><br/><sub>342 / 360 outfits · target ≥ 95 %</sub></td>
 <td align="center" width="25%"><h1>95%</h1><b>Bad outfits avoided</b><br/><sub>95 / 100 pairs · target ≥ 90 %</sub></td>
-<td align="center" width="25%"><h1>+9.8 pt</h1><b>Over an LLM</b><br/><sub>fill-in-the-blank 48.8 % vs 39.0 %</sub></td>
+<td align="center" width="25%"><h1>+11.0 pt</h1><b>Over an LLM</b><br/><sub>same 300 questions: 50.0 % vs 39.0 %</sub></td>
 <td align="center" width="25%"><h1>77 ms</h1><b>p95 latency</b><br/><sub>24 req/s · 0 failures</sub></td>
 </tr>
 </table>
@@ -144,7 +144,7 @@ In all 5, the real outfit already had a low compatibility score (C 4–33 out of
 %%{init: {'theme':'neutral'}}%%
 xychart-beta
     title "Fill-in-the-blank accuracy, %"
-    x-axis ["Chance", "Untrained", "LLM", "Masked model", "PMI", "Our app"]
+    x-axis ["Chance", "Untrained 5000", "LLM 300", "Masked 5000", "PMI 5000", "Our app 5000"]
     y-axis "accuracy %" 0 --> 60
     bar [25, 24.3, 39.0, 42.8, 44.5, 48.8]
 ```
@@ -158,8 +158,8 @@ xychart-beta
 | Untrained transformer | 24.3 % |
 | Chance | 25 % |
 
-- **Our app beats the LLM by about 10 points** and is level with a public fashion image model while using attributes only. The image model scored 53.2 % (95 % CI 48.8–57.6) on 500 questions, where our app scored 49.0 %.
-- The same question form built from **training** outfits gives 49.6 %, so the model is not overfitting. About 50 % is the ceiling of this question form with attributes.
+- **Our app beats the LLM by 11.0 percentage points on the same 300 questions** (50.0 % vs 39.0 %), using attributes only. On the 500-question image-model comparison set, the app scores 49.0 % and the public image model 53.2 %.
+- The same question form built from **training** outfits gives 49.6 %, close to the validation result of 48.8 %.
 
 ## Speed
 
@@ -175,7 +175,7 @@ The recommendation calculation itself takes about **9 ms**; the rest is network 
 - [x] Rule compliance with fixed cases (A)
 - [x] Clearly bad outfits with fixed pairs (B)
 - [x] Chat request interpretation on the current model: 57 / 58 across both sets ([[Testing Documentation]] §3.11)
-- [ ] Rotating the lead outfit on 새로 추천 without changing scores (PR #94, in review)
+- [x] Rotating the lead outfit on 새로 추천 without changing scores
 - [ ] Human preference with the alpha/beta testers (C); the UAT cycles tested scenarios, not pairwise preference
 - [ ] Light outerwear under 9 °C with a note, the cause of 17 of A's 18 failures
 
