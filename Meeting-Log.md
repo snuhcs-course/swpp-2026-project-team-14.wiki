@@ -442,3 +442,41 @@
 - Fixing the UAT-reported issue where garment changes through chat do not work correctly. Failure-case testing and request-interpretation validation remain assigned above.
 - Adding a trash and restore feature for garments deleted from the wardrobe.
 - Expanding matching-item recommendations beyond fixed category pairs, such as recommending only bottoms for a top, to include all relevant categories such as outerwear, and offering multiple external recommendation options.
+
+<br>
+
+---
+
+<br>
+
+# 2026.11.25
+
+**Participants:** Hyeon U Jeong (PM), Dongkun Moon, Kihwan Kim, Juhyeon Choi
+
+**Agenda:** Scope updates and alpha/beta testing preparation
+
+### Discussion
+
+**Server Management and Additional Features — Kihwan Kim**
+
+- Shift scope from UI/UX work to server management and additional features.
+- Design an API-based mechanism for receiving server-error reports in preparation for alpha/beta testing.
+- Design an in-app popup for collecting user feedback.
+
+**Wardrobe, Home and Codi Book UI — Dongkun Moon**
+
+- Improve the Wardrobe, Home and Codi Book interfaces.
+
+**Onboarding UI/UX — Juhyeon Choi**
+
+- Improve the onboarding UI/UX.
+
+**Documentation and Testing Preparation — Hyeon U Jeong (PM)**
+
+- Update the project documentation to reflect the latest state of the project.
+- Create a Google Form for testing.
+
+**Shared Tasks**
+
+- Consider whether any additional metrics should be defined.
+- Continue sharing UI/UX feedback across the team.
