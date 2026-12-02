@@ -9,8 +9,6 @@ Selected prompt log for the [[AI Collaboration Report – Iteration 5]] (2026-11
 
 ## Ki Hwan Kim — Claude Code (Claude Opus 5.5), issues #103 and #106
 
-Prompts in this section are edited for brevity; outcomes are retrospective summaries.
-
 ### Issue #103 · Server alerting and recovery
 
 | ID | Date | Prompt (edited) | Outcome |
@@ -38,7 +36,7 @@ Prompts in this section are edited for brevity; outcomes are retrospective summa
 
 ## Dongkun Moon — Claude Code (Claude Opus 5.5), PR #94–#140
 
-The 46 entries below cover the Iteration 5 feature feedback (#93, #95, #97), the 홈 save fix (#101), the wardrobe rail, stored cutouts and styled looks (#105, #108, #110), the virtual-fitting flow (#113), hold to spread and the region picker (#124), the alpha session and its follow-up (#129, #131, #133, #139). Claude Code worked in the local repository: it could read and edit files, run tests and scripts, run the local backend, build the app and drive the emulator and my phone over USB. Prompts are condensed into a structured form; most were sent in Korean. It drafted every issue, PR, message and wiki change, and I read each one before it was posted. Account passwords, quiz-preparation questions and one-word confirmations are omitted.
+The 46 entries below cover the Iteration 5 feature feedback (#93, #95, #97), the 홈 save fix (#101), the wardrobe rail, stored cutouts and styled looks (#105, #108, #110), the virtual-fitting flow (#113), hold to spread and the region picker (#124), the alpha session and its follow-up (#129, #131, #133, #139). Claude Code worked in the local repository: it could read and edit files, run tests and scripts, run the local backend, build the app and drive the emulator and my phone over USB. It drafted every issue, PR, message and wiki change, and I read each one before it was posted. Account passwords, quiz-preparation questions and one-word confirmations are omitted.
 
 ### Setup and Iteration 5 feedback (11-21 – 11-24)
 
