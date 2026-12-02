@@ -480,3 +480,29 @@
 
 - Consider whether any additional metrics should be defined.
 - Continue sharing UI/UX feedback across the team.
+
+<br>
+
+---
+
+<br>
+
+# 2026.12.02
+
+**Agenda:** Body analysis and onboarding updates; poster preparation
+
+### Discussion
+
+**Body Analysis and Server Error Handling — Dongkun Moon**
+
+- Improved body analysis with `bodyM`-based correction for cases where photo-only measurements are inaccurate with certain clothing.
+- Fixed the display issue where only hanger placeholders remained visible when the server was down.
+
+**Onboarding — Juhyeon Choi**
+
+- Removed Skip buttons from onboarding steps where skipping should not be allowed.
+
+**Poster Preparation**
+
+- Start preparing the poster in advance.
+- Emphasize technical depth, especially the testing methods used for the recommendation model and the try-off model.
