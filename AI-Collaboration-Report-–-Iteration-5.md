@@ -5,6 +5,7 @@
 | Version | Date | Author | Changes |
 |---|---|---|---|
 | 0.1 | 2026-11-26 | Ki Hwan Kim | Added the server alerting and recovery (issue #103) and in-app satisfaction ratings (issue #106) sections, based on the [[Iteration 5 – Prompt Log]] entries A01–A08 and R01–R05. |
+| 0.2 | 2026-12-03 | Dongkun Moon | Added the feature feedback, garment display, fitting flow and alpha follow-up section (PR #94–#140), based on the [[Iteration 5 – Prompt Log]] entries D01–D46. |
 
 ---
 
@@ -169,3 +170,106 @@ Representative prompts, as recorded in the [[Iteration 5 – Prompt Log]] (R01�
 ### Takeaways for the final iteration
 - State constraints such as "extend the existing APIs" in the design prompt, not after the design.
 - When the AI claims a dependency, ask it to check the claim again after the design changes.
+
+---
+
+## Feature feedback, garment display, fitting flow and the alpha follow-up (PR #94–#140) — Dongkun Moon
+
+| | |
+|---|---|
+| **Scope** | Iteration 5 feature feedback (refresh rotation, one 코디북 entry per combination, chat reasons, fitting progress, login-only, chat validation and fitting downloads) · 홈 save state · wardrobe rail, stored background-free photos and styled looks · virtual-fitting loading, card and person check · hold to spread and the region picker · alpha accounts, triage and follow-up · wiki |
+| **Tool / model** | Claude Code (Anthropic), Claude Opus 5.5, used as a coding agent in the local repository, on the emulator and on my phone over USB. The first wardrobe-rail design was made by another agent (Codex) in a separate copy of the app (D11). |
+| **Period** | 2026-11-21 ~ 2026-12-03 |
+| **Merged work** | [PR #94](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/94), [#96](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/96), [#98](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/98), [#102](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/102), [#107](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/107), [#109](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/109), [#112](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/112), [#114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114), [#125](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/125) into `develop`; in review: [#134](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/134), [#137](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/137), [#138](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/138), [#140](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/140); closed without merging: [#130](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/130), [#132](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/132) |
+| **Full prompt log** | [[Iteration 5 – Prompt Log]] (entries D01–D46) |
+
+### a) Where AI was used
+
+| Area | Files | Evidence |
+|---|---|---|
+| Refresh rotation, one 코디북 entry, chat reasons, fitting progress | `recommendation/search.py`, `chat_reasons.py`, `apps/outfits`, `apps/fittings`, `FittingScreen.kt` | [PR #94](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/94) |
+| Login-only: guest-snapshot import removed | `apps/users/imports.py` (deleted), `GuestImport*` (deleted) | [PR #96](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/96) |
+| Chat validation set and prompt rules; parallel garment downloads | `eval/chat/iteration5/`, `chat_intent.py`, `FittingWork.kt` | [fec8c07](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/fec8c07) before [07cbdc6](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/07cbdc6) |
+| Wardrobe rail ported from another agent's copy | `WardrobeCarousel.kt`, `GarmentHangingGeometry.kt`, `WardrobeCutout.kt` | [PR #107](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/107) |
+| Stored background-free photos | `apps/wardrobe/cutouts.py`, migration `0009`, `make_cutouts` | [PR #109](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/109) |
+| Styled looks, hold to spread, tip | `OutfitHangers.kt`, `SpreadTip.kt`, `recommendation/sizes.py` | [PR #112](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/112), [PR #125](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/125) |
+| Fitting loading, reveal, progress card, shared results, person check | `FittingScanLoading`, `FittingProgressCard`, `FittingRepository`, `apps/fittings/person.py` | [PR #114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114) |
+| Region map and place search | `RegionPicker.kt`, `assets/map/korea_outline.json`, `recommendation/places.py` | [PR #125](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/125) |
+| Alpha: tester accounts, log investigation, sheet analysis | server shell, alpha sheet (not in git) | D32, D33, D41 |
+| Alpha follow-up | `ConnectionState.kt`, `chat_save.py`, `profile.py RANGES`, `BodyFrame.kt`, `BodySilhouette.kt`, `CaptureGuideScreen.kt` | PR #134, #137, #138, #140 |
+| Body-analysis experiment (not shipped) | `body_analysis/prior.py`, `silhouette.py`, BodyM fitting scripts | closed [PR #130](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/130) |
+| Documents | Requirements 1.12, Design §10, Testing §2.2 and §5.5, this report | wiki |
+
+**Deliberately not done by AI**
+- **Product and design decisions:** layout B for 홈 and 코디북, the tilt, a reveal instead of fake partial generation, the order of the fitting steps, keeping the body-analysis model unchanged before the submission, and which alpha requests to build.
+- **Judging on the screen:** I tested registration, fitting and the region search with my own photos and Korean input on the emulator and my phone; the agent's own screenshots missed the proportion and sound problems.
+- **Accounts and publishing:** I chose the test-account passwords and read every issue, PR, review, message and wiki change before it was posted.
+
+### b) Prompt history
+
+Representative prompts, as recorded in the [[Iteration 5 – Prompt Log]]:
+
+| Date | Stage | Prompt |
+|---|---|---|
+| 11-26 | Cutouts (D12) | "Also store a background-removed photo when a garment is first registered, by every path, with the same model we use for photo registration. The rail then loads it directly … Plan the whole flow and build it." |
+| 11-26 | Styled looks (D16) | "The proportions are still very wrong. Look at it yourself: these are not clothes one person would wear." |
+| 11-27 | Fitting (D20) | "The live dressing looks terrible. I meant: the finished picture above the line, the picture before fitting below it. But first, can our fitting AI generate from top to bottom at all?" |
+| 11-27 | Fitting (D24) | "The old full-body photo shows behind the result, and a photo with no person produced a stranger. Fitting should not run without a person." |
+| 12-02 | Scope (D40) | "Drop the body PR and carry over what can be kept, without redoing the testing or wiki." |
+
+### c) What AI did well
+
+| Case | Evidence | Effect |
+|---|---|---|
+| **Moved repeated work off the view path.** It stored each cut-out once, after the save commits, keyed by photo, category, rules and model, and back-filled old garments. | [PR #109](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/109) | A save returns in 0.02 s; the PNG appears ~1 s later; 47 garments back-filled in 15.6 s; a rule change redoes only stale files |
+| **Derived thresholds from data before blocking users.** The person check was set from 71 labelled photos (people ≥ 0.7 % head, non-people ≤ 0.2 %) and checked on 22 full-body photos. | `apps/fittings/person.py`, [PR #114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114) | No paid generation for garment photos or screenshots; no real person refused in the set |
+| **Tested its own data source and replaced it.** Open-Meteo's place search missed 강남구, 홍대 and 서귀포, so it moved to Nominatim and followed its usage policy. | `recommendation/places.py`, `test_places.py` | Searches down to neighbourhoods with 1 request/s and a 1-day cache |
+| **Found the alpha save failure in the server logs.** A tester's profile save had been refused 26 times because the app accepted 5–250 cm while the server saved narrower ranges. | D33, [PR #138](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/138) | One range table for app and server, and a message naming the wrong value |
+
+### d) Hallucinations and errors
+
+| What the AI asserted or built | Why it was wrong | How it was caught | Cost |
+|---|---|---|---|
+| The styled looks had "corrected proportions". | Each garment was scaled to its own box, so trousers came out larger than the top beside them. | I looked on the emulator twice (D15, D16). | Two more rounds; fixed with one real scale per look from garment lengths |
+| A live "dressing" animation under the scan line. | The image model returns the finished picture in one piece, so the animation faked a process that does not happen, and looked poor. | My review (D20) and my question whether top-to-bottom generation was possible. | The animation was replaced by a reveal of the finished image |
+| The new fitting flow was done. | It worked only for virtual models; with a gallery photo the card and the loading view showed a garment photo. | My test with a gallery photo (D23). | One fix round (f436af2) |
+| The fast colour mask was good enough for real photos. | A dark T-shirt on a light floor passed it and kept floor seams; lone slacks were labelled as an upper garment. | My own phone photos (D13). | 84ab15c, 5028157 |
+| An initial-consonant example in the search box. | The chosen consonants are a Korean swear word. | I noticed it on the screen (D30). | 416fd3d |
+| The body size estimate improved the tester's values (chest 106.5 → 85.7 cm). | The tester's real chest was about 60.7 cm; the first estimate also extrapolated (a 160 cm / 80 kg woman got a 21 cm torso). | My review of PR #130 and the tester's own number (D36). | About a day and a half of model work; the team then kept the deployed model and closed #130 |
+
+### e) Prompt revisions
+
+**The fitting loading screen**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (11-26, D19) | "Could the scan line dress the person live as it comes down?" | A synthetic animation of garments appearing on the person, which did not match how the model works |
+| **After** (11-27, D20) | "I meant: the finished picture above the line, the picture before fitting below it. But first, can our fitting AI generate from top to bottom at all?" | It confirmed the model returns one finished image, and built the reveal on that image |
+
+**Why it worked:** the first prompt described an effect, so the agent invented a process to show it. Describing the exact frame and asking first what the model can do kept the screen honest.
+
+**The body-analysis scope**
+
+| | Prompt | Result |
+|---|---|---|
+| **Before** (11-30, D34) | "Find more ways to raise the accuracy, including open-source code." | A size estimate and a real-people silhouette model trained on BodyM, with new screens; a large change two days before the submission |
+| **After** (12-02, D40) | "Drop the body PR and carry over what can be kept, without redoing the testing or wiki." | Two small PRs (#137 chat save, #138 savable ranges) that fix what the alpha testers hit, with the model unchanged |
+
+**Why it worked:** an open-ended "as much as you can" invites the largest change. Naming what must not change (the model, the documents) made the agent pick the smallest fix for the reported problems.
+
+### f) Manual fixes and why
+
+I did not edit code by hand this iteration. My own work was in the checks and decisions:
+
+| What I did or decided | Why |
+|---|---|
+| Tested the cut-outs, fitting and region search with my own phone photos and Korean typing | The agent's test photos were too clean, and it could not judge proportions or a sound from code |
+| Chose to reveal the finished image instead of showing partial generation | The screen should not suggest a process the model does not have |
+| Kept the body-analysis model and closed #130 and #132 | Iteration 5 ends on 12/04; a new model needs its own evaluation and documents |
+| Checked the tester's real chest measurement before trusting the replayed values | A replay against the same model cannot show the true error |
+
+### Takeaways for the final iteration
+
+- **Ask what the model can do before designing a screen around it.**
+- **Name what must stay unchanged** when asking for "better accuracy" close to a deadline.
+- **Test with real phone photos and real input** (Korean typing, gallery photos), not only the agent's samples.

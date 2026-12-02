@@ -828,6 +828,28 @@ Issue #106, commit `d406d84`. Backend: Linux, Python 3.10.12 and Django 5.2.17 w
 | Android JVM unit tests | 394 passed, 0 failed; debug APK built |
 | Device checks | Not yet run: dialog after a home refresh (≈5 s) and a fitting result (≈2 s), no repeat when reopening a result, and closing only with the buttons. To be checked before the alpha session. |
 
+#### Iteration 5 feature validation (2026-11-23 – 12-03)
+
+Dongkun Moon's Iteration 5 PRs. Each PR ran the backend (pytest and Django tests with `config.test_settings`) and the Android JVM tests locally, and the device tests listed below on the emulator (Android 16, 1080×2400); CI ran on every push. Counts are the full suites at the time of each PR, so they grow from row to row. Design: §10 of the Design Documentation.
+
+| PR | New or changed tests | Backend | Android JVM | Device and manual checks |
+|---|---|---|---|---|
+| [PR #94](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/94) refresh rotation, one 코디북 entry, chat reasons, fitting progress | `test_search.py` (rotation keeps every score), `test_chat_reasons.py` (directions, colours, named, added and removed garments, forecast, honest warmth); Django: one entry per combination, hidden duplicates, `changes`, fitting stage/progress | pytest 327, Django 257 | 399 | Emulator, local backend: three refreshes led with three different outer layers; 밝게 and 따뜻하게 showed their reasons. Fitting progress not run on a device (paid generation); covered by unit and API tests. |
+| [PR #96](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/96) login-only | Import tests removed; the import routes return 404; MY tests check the entry is gone | pytest 322, Django 243 (401 on every remaining API) | 364 | `UxPhaseOneTest#profileHasNoGuestDataImport`, `AppNavigationTest` (6) passed |
+| [PR #98](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/98) chat validation, parallel downloads | Iteration 5 chat set (§3.11) | pytest 322, Django 254 | 396 | Both chat sets run: base 34/34, Iteration 5 23/24, 0 critical |
+| [PR #102](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/102) 홈 save state | 3 new `HomeViewModelTest` cases (removed → unsaved, saved elsewhere → saved, a failed check keeps the buttons) | — | 399 | Emulator: removed in 코디북, back on 홈 the card shows + 저장 |
+| [PR #107](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/107) wardrobe rail | 11 display-image tests; 27 rail, hanger and cutout tests; 5 device tests updated for the rail | pytest 327, Django 258 | 397 | `WardrobeRailTest` 6/6 and the wardrobe device tests passed; 47-garment account checked on the emulator |
+| [PR #109](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/109) stored cutouts | 14 Django tests: save hooks for both paths, stored PNG served without the model, re-render on a new photo or model, unclear photo still saves, delete and shared files, backfill, garment-only crops, colour shortcut only for AI flat-lays, enclosed gaps | pytest 327, Django 272; `makemigrations --check` clean | 400 | `make_cutouts` stored 47 PNGs in 15.6 s; a save returned in 0.02 s and its PNG appeared ~1 s later; real phone photos (T-shirt on a floor, ivory slacks) cut out cleanly after the fixes |
+| [PR #112](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/112) styled looks | `test_sizes` (measured length, then label, then kind); GrabCut cases; `OutfitHangersTest` (one scale, coat longer than a tee, top balanced against the bottom, jacket never narrower than the shirt, stable tilts, fit and centring) | pytest 327, Django 278 | 410 | `HomeScreenTest`, `OutfitActionLayoutTest` passed; 홈 and 코디북 checked with coats, puffers, shirts, knits, slacks and skirts |
+| [PR #114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114) fitting flow | Person and full-body checks before any job; `FittingTaskStoreTest` (card choice with several fittings, old tasks never shown, gallery preview lifetime); `fittingNotificationsPlayTheAppsSoftChime` | pytest 327, Django 283 | 417 | `PhotoFittingTest`, `FittingFlowTest`, `FittingWorkerTest`, `HomeScreenTest` passed; on the emulator: one fitting to the end, one followed by the card, saving while running, two at once, swiping a card away, gallery photos, retry with another photo, a T-shirt photo and a half-body photo refused. Not automated: the 3-fitting limit (WorkManager). |
+| [PR #125](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/125) hold to spread, region picker | `test_places.py` (ranking, city retry, one-day cache, login, long queries, provider failures); spread layout; `RegionPickerTest` (initial consonants, projection, sky icons, tip rule, every city hall inside the coastline and sea points outside, keys by coordinates) | pytest 331, Django 330 | 466 | Hold on 홈 and the 코디북 grid; the tip; 부산 from the map; 홍대 in Korean and ㄱㄹ; a searched place kept after restart |
+| [PR #134](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/134) *(in review)* connection states | 3 `ConnectionProblemTest`, 2 `ConnectionStateTest` | — | all passed | Wi-Fi and data off → offline state on 홈, 옷장, 코디북; server stopped → retried by itself and showed server-down; server back → 다시 시도 loaded |
+| [PR #137](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/137) *(in review)* save by asking | `test_chat_save.py` (19 phrases); `apps.outfits.test_chat` 29 (no model call for a pure save, only the edit text reaches the model, a failed edit does not save, 저장 취소 is not a save); `ChatViewModelTest` 35 | Django chat tests 29 | all passed | `ChatScreenTest` (10), `OutfitActionLayoutTest` (5) passed |
+| [PR #138](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/138) *(in review)* savable ranges | `tests/test_body_ranges.py` (8); `SavableRangeTest` (3) | pytest 339, Django 330 | `BodyProfile*` passed | — |
+| [PR #140](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/140) *(in review)* frame type, silhouette, deletion notice | `BodyFrameTest` (7), `BodySilhouetteTest` (7) | — | 480 | Emulator: the card with the silhouette in MY → 내 체형 정보; the deletion card with steps on the capture guide and without on the photo input screen. The analysing and result screens were not run end to end with new photos. |
+
+**Known failures outside these PRs.** These device tests also fail on clean `develop` and are not counted as regressions: four delete-confirmation tests in `WardrobeScreenTest` and `WardrobeDeletePreviewTest` (they expect older dialog text), `AuthenticationFlowTest` (2), `UxHierarchyTest.photoPreviewStaysInlineAndKeepsTheMessageFocused`, `UxPhaseOneTest.bodyInputKeeps…` and `WornRegistrationTest` (3). On PR #138, `PhotoFittingTest` and `HomeRegionSelectionTest` timed out once each in CI while waiting for the keyboard and window focus; neither touches the change, and the waits are being made tolerant of slow CI emulators.
+
 ### 2.3 Load testing (recommendation API)
 
 Traffic test of the home outfit recommendation button (`POST /api/outfits/recommend/`) on the course server. Scripts and run order: `backend/loadtest/` ([PR #78](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/78)).
@@ -1442,6 +1464,35 @@ The four items above are measured automatically. Issue #106 adds the users' own 
 - **Export:** `python manage.py export_metrics --since <start> --until <end>` in the backend Pod → `user_id, task, wait_score, quality_score, convenience_score, rated_at` (KST).
 - **Report:** per feature and score, the number of ratings and testers, mean, median and distribution; the number of "don't show again" choices from `no_seen`. Compare wait scores with the measured times of the same feature (§5.2 items 2 and 3) and read low quality or convenience scores together with the interview notes.
 - **Limits:** skipped prompts are not stored, so a response rate cannot be computed; testers who answer may differ from those who skip; the 12-hour limit gives at most a few ratings per tester per feature in a five-day beta. Ratings complement, and do not replace, the §5.2 targets.
+
+### 5.5 Alpha results (2026-11-30) and follow-up
+
+Source: the team's Alpha Testing Sheet (4 testers outside the team, observed in class). Each tester ran the sheet's five scenarios (S1 register clothes from photos, S2 body analysis, S3 recommendation, S4 chat edit with a lock, S5 virtual fitting), filled in the SUS questionnaire and answered five additional questions.
+
+| Measure | Result |
+|---|---|
+| Scenarios completed | **20 / 20**: 14 unaided, 6 with difficulty (S1 ×2, S2 ×2, S3 ×1, S4 ×1), 0 failed |
+| SUS | **78.8** mean (90, 90, 65, 70); above the commonly used 68 average |
+| "Helps me choose what to wear" (1–5) | **4.5** (4, 5, 5, 4) |
+| Virtual fitting reflects the clothes and the person (1–5) | **4.25** (5, 4, 4, 4); the progress display made the wait acceptable |
+| Recommendation fits weather, body and taste (1–5) | **3.5** (3, 4, 4, 3); weather was matched, body and variety less so |
+| Garment attributes corrected by hand | none (4 / 4) |
+
+**Strengths:** the virtual-fitting quality (three testers), outfits from one's own clothes that match the weather (two), the 옷장 screen and the lock for keeping a garment (one each).
+
+**Weaknesses:** registering clothes one photo at a time; body measurements that varied with clothing and pose (one tester saw an error of about 40 cm and typed values by hand); recommendations and the fitting model that reflected the body only partly.
+
+| Alpha feedback | Response | Status (2026-12-03) |
+|---|---|---|
+| Register several garments at once | Up to 5 photos at once with per-photo progress and retry (teammate's PR #136) | In review |
+| Longer body insights (≥ 100 characters) | PR #136 | In review |
+| Chat answered that saving to 코디북 is not supported | Saving by asking ([PR #137](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/137)) | In review |
+| Large body-measurement errors; a profile save refused 26 times | Savable ranges that refuse only impossible values and name the wrong value ([PR #138](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/138)). A size estimate and a real-people silhouette model were evaluated (closed PR #130) but the body model was kept unchanged so close to the submission. | Partly addressed, in review |
+| Tell me straight / wave / natural | 골격 타입 card with the silhouette shape ([PR #140](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/140)) | In review |
+| Make it clear that body photos are deleted | Prominent deletion card ([PR #140](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/140)); photos were already processed in memory only | In review |
+| The virtual model for 168 cm / 44 kg was a 170 cm / 55 kg model | Not changed: the 24 bundled models are fixed for this release | Deferred |
+
+The beta (December 7–11, three participants on their own devices) uses the build that includes the merged items above.
 
 ## 6. Heuristic Evaluation
 

@@ -27,6 +27,7 @@
 ---
 | 1.10 | 2026-11-26 | Team 14 | Updated current account scope, save/rotation behavior and implemented UI requirements. |
 | 1.11 | 2026-11-26 | Ki Hwan Kim | Iteration 5: added §4.7 in-app satisfaction ratings (US-R1) and §5.7 NFR-R1–NFR-R4 (issue #106). |
+| 1.12 | 2026-12-03 | Dongkun Moon | Iteration 5: added W5-3/W5-4 (hanging rail, stored background-free photos), O1-13 to O1-16 (refresh rotation, styled looks, hold to spread, region map and place search), O2-8/O2-9 (reasons for each change, saving by asking), O7-4/O7-5 (one entry per combination, 홈 save state), F1-5, F2-5/F2-6 and F3-5/F3-6 (person check, loading and progress card, shared results, trying again), B2-8, B3-5/B3-6 and B5-4 (savable ranges, frame type and silhouette, the deletion notice from the 11/30 alpha) and US-U5 (offline and server-down screens); NFR-B8, NFR-W8, NFR-O15, NFR-F8 and NFR-U5; screen rows in §6.1–§6.5. Items from open PRs are marked *in review*. |
 
 ## 1. Project Abstract
 
@@ -104,6 +105,7 @@ Body analysis is optional. A front photo, side photo and height let StyleMate es
 | B2-5 | **Given** I did not enter my weight, **when** the results open, **then** a note says circumferences become more accurate with it. |
 | B2-6 | **Given** the separate body re-analysis results screen, **when** I choose a preferred fit (slim / regular / loose) and styles, **then** I can select at most 3 styles; a 4th cannot be selected. Onboarding collects fit/mood choices separately in Steps 2–3 (§4.4). |
 | B2-7 | **Given** I am done reviewing, **when** I confirm the measurements, **then** the profile is saved. 확인하고 계속하기 during onboarding moves to wardrobe setup (Step 6); 저장하기 during re-analysis returns to the main app. |
+| B2-8 | **Given** I edit a measurement, **when** the editor opens, **then** it shows the range the server saves (for example 15~120 cm for the thigh) and accepts only values inside it; saving names any value that is out of range instead of failing silently. The ranges refuse only impossible values (a typo, a stray minus) and fit very thin, large, short and tall bodies. *In review: [PR #138](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/138), after an alpha tester's save was refused 26 times on 11/30.* |
 
 #### US-B3 · Understand my body shape
 
@@ -115,6 +117,8 @@ Body analysis is optional. A front photo, side photo and height let StyleMate es
 | B3-2 | **Given** a ratio close to a rule's threshold, **when** insights are built, **then** no insight is shown for that rule, rather than a possibly wrong one. |
 | B3-3 | **Given** loose clothing was detected in a region an insight depends on, **when** insights are built, **then** that insight is hidden with a note to retake in tight clothing, unless I entered those values myself. |
 | B3-4 | **Given** any insight, **when** it is displayed, **then** it uses neutral styling language only, with no weight, health or "obesity" terms. |
+| B3-5 | **Given** chest, waist, hip, shoulder width and wrist that are not distorted by loose clothing, **when** the results or the body-details screen opens, **then** a 골격 타입 card shows the leading frame type (스트레이트, 웨이브, 내추럴) with the share of each, three traits and four styling tips, names two types when they are close ("웨이브 · 스트레이트"), and says it is a tendency from measurements, not a stylist's diagnosis. *In review: [PR #140](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/140).* |
+| B3-6 | **Given** the same card, **when** it is shown, **then** it also names the front silhouette (모래시계형 X, 삼각형 A, 역삼각형 V, 직사각형 H, 원형 O) with one tip, next to an outline drawn from my own shoulder, chest, waist and hip widths. Ratios are compared with people of the same gender, so an average man is not called an inverted triangle. *In review: [PR #140](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/140).* |
 
 #### US-B4 · See and redo my body profile
 
@@ -135,6 +139,7 @@ Body analysis is optional. A front photo, side photo and height let StyleMate es
 | B5-1 | **Given** the capture guide or input screen, **when** I read the privacy note, **then** it says photos are used only for measurement, deleted right after analysis, and only numbers are kept. |
 | B5-2 | **Given** an analysis request, **when** the server processes it, successfully or not, **then** the photos are handled in memory only and never written to disk, storage or logs. |
 | B5-3 | **Given** an analysis, **when** it runs, **then** the photos are not sent to any third-party AI service. |
+| B5-4 | **Given** the capture guide or the photo input screen, **when** I choose body photos, **then** the deletion notice is a high-contrast card, "사진은 분석 즉시 삭제돼요", right below the photo slots; the guide also shows the steps 전송 → 치수 분석 → 즉시 삭제. The analysing and result screens each confirm the deletion in one line. *In review: [PR #140](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/140).* |
 
 ### 4.2 Wardrobe
 
@@ -200,6 +205,8 @@ shorts, skirts and shoes keep the single-photo flow.
 |---|---|
 | W5-1 | **Given** saved items, **when** I open the wardrobe, **then** I see the total item count and photo cards, with category filters for 전체, 상의, 하의 and 아우터. The 신발 filter is available when existing shoe records are present; those records remain accessible. |
 | W5-2 | **Given** the wardrobe screen, **when** content is loading, empty or unavailable, **then** those states are distinguishable. An empty wardrobe and an empty selected category have different guidance, registration remains available, and a failed refresh retains previously loaded garments with retry guidance. Unsaved analysis drafts do not appear in the list. |
+| W5-3 | **Given** saved garments, **when** I open 옷장, **then** they hang on a rail without their photo background, each on a hanger that suits it (wooden for tops, thick for outerwear, clips for bottoms). Dragging follows my finger and snaps to a garment; tapping a side garment centres it and tapping the centre one opens its details. Search, filters and sorting work on the rail, and 전체 보기 keeps the two-column grid ([PR #107](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/107)). |
+| W5-4 | **Given** I save a garment by any registration path, **when** the save completes, **then** it returns at once and a transparent copy of the final photo is made in the background, so the rail loads stored images; the original photo is kept unchanged for details, outfits and fitting. Deleting the garment deletes both ([PR #109](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/109)). |
 
 
 #### US-W6 · Confirm how a garment sits on my body
@@ -257,13 +264,13 @@ conversation while preserving garments they lock by tapping them.
 
 | Story | Implementation status | Notes |
 |---|---|---|
-| US-O1 · Outfit from my own wardrobe | **implemented** | 홈 (home) returns three outfits built only from saved garments, for the current weather and the body profile, shown side by side and swiped, each with its 어울림 star rating (PR #72). The weather region can be picked, today's outfit-related calendar events are shown once the phone calendar is connected, and outfits are recommended without a body profile too (PR #72). O1-3 (an outfit around a chosen garment) is implemented in the API (`anchor_id`) but is not yet reachable from a screen. |
-| US-O2 · Refine an outfit through conversation | **implemented** | 대화로 수정하기 opens from the current home outfit. Text or direction buttons revise it through `POST /api/outfits/chat/`; explicit save uses `source=chat`. A day and a place in the request use that day's forecast there (PR #74); the newest request can be cancelled after a confirmation, and 코디북에 저장 is a toggle (PR #72). |
+| US-O1 · Outfit from my own wardrobe | **implemented** | 홈 (home) returns three outfits built only from saved garments, for the current weather and the body profile, shown side by side and swiped, each with its 어울림 star rating (PR #72). The weather region can be picked, today's outfit-related calendar events are shown once the phone calendar is connected, and outfits are recommended without a body profile too (PR #72). O1-3 (an outfit around a chosen garment) is implemented in the API (`anchor_id`) but is not yet reachable from a screen. Iteration 5: a different leading outfit on each refresh ([PR #94](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/94)), styled looks with hold to spread ([PR #112](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/112), [PR #125](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/125)) and the region map with place search ([PR #125](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/125)). |
+| US-O2 · Refine an outfit through conversation | **implemented** | 대화로 수정하기 opens from the current home outfit. Text or direction buttons revise it through `POST /api/outfits/chat/`; explicit save uses `source=chat`. A day and a place in the request use that day's forecast there (PR #74); the newest request can be cancelled after a confirmation, and 코디북에 저장 is a toggle (PR #72). Iteration 5: reasons for each changed garment ([PR #94](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/94)); saving by asking is in review ([PR #137](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/137)). |
 | US-O3 · Keep selected garments fixed | **implemented** | Tapping an outfit item toggles a persistent lock. A text request to keep an item applies only to the current edit and does not create a lock; the chat API supports multiple `locked_ids`. |
 | US-O4 · Manage my style preferences | **implemented** | MY edits fit, moods and recorded colours. Recommendation requests use the primary fit and selected styles; saved colours remain profile data, not a separate scoring input. A body profile enables body-based scoring; no body-aware on/off switch exists. |
 | US-O5 · Product recommendations for wardrobe gaps | **Matching-item/search-link flow implemented in PR #36; wardrobe gap analysis in PR #76** | Selecting a saved garment produces matching attributes, up to three matching owned garments, and a Musinsa search shortcut. 옷장 분석 recommends up to three garment types the whole wardrobe lacks. |
 | US-O6 · Tell StyleMate what I think of an outfit | **Home feedback implemented; chat feedback added in PR #37** | Home and chat results support like/dislike feedback. Chat ratings are stored separately by account and garment combination. The server recalculates taste from recorded feedback and returns the updated weights for storage on the device. |
-| US-O7 · Keep an outfit in my 코디북 | **implemented** | Saving, browsing and removing saved outfits in the 코디북 tab. PR #82 adds slide/list views, preserved browsing state, fitting-status actions and removal confirmation. |
+| US-O7 · Keep an outfit in my 코디북 | **implemented** | Saving, browsing and removing saved outfits in the 코디북 tab. PR #82 adds slide/list views, preserved browsing state, fitting-status actions and removal confirmation. Iteration 5: one entry per garment combination ([PR #94](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/94)) and the 홈 save state re-checked on return ([PR #102](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/102)). |
 
 Shoes are registered in the wardrobe but are not part of a recommended outfit in this iteration: the
 training data contains no footwear (Design Documentation §5.2).
@@ -286,6 +293,10 @@ training data contains no footwear (Design Documentation §5.2).
 | O1-10 | **Given** I connected the phone calendar in MY → 캘린더 연동, **when** I open 홈, **then** only today's events that name an occasion (출근, 데이트, 운동, 여행, 모임) are shown; event titles stay on the device and only the occasion word is sent. If the permission is denied, the switch links to the app settings. |
 | O1-11 | **Given** I skipped body analysis in onboarding, **when** I open 홈 or the chat, **then** I still receive outfits based on my preferred fit and styles, nothing is filtered out by guessed measurements, the shown score does not count the missing body score, and a short row offers body analysis. |
 | O1-12 | **Given** a request fails, **when** the error is shown, **then** it says what happened (no connection, slow response, busy or unavailable server, server error, unreadable response) and what to do next; a failed refresh keeps the outfits on screen and shows the reason. |
+| O1-13 | **Given** I tap 새로 추천, **when** a new set arrives, **then** its first outfit differs from the previous first outfit whenever my wardrobe allows it; every outfit's shown score is unchanged by this ordering ([PR #94](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/94)). |
+| O1-14 | **Given** an outfit on 홈 or in 코디북, **when** it is shown, **then** its garments appear as one styled look without photo backgrounds: outerwear behind on the left, the top over it and the bottom under the top's hem, each at its real length and slightly tilted, so it reads as one person's outfit ([PR #112](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/112)). |
+| O1-15 | **Given** a styled look, **when** I hold it, **then** its garments spread apart so layered details can be seen, and they return when I let go; a tap or a swipe works as before. After 5 s on one outfit a small tip ("꾹 눌러 옷을 펼쳐 보세요") appears briefly, at most four times per screen and session and once per outfit ([PR #125](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/125)). |
+| O1-16 | **Given** I open the weather region, **when** the sheet appears, **then** it shows a map of South Korea with each listed region's live temperature; typing filters the list by name or initial consonants, and 찾기 searches places nationwide down to neighbourhoods. A searched place can be kept as my region and stays after a restart ([PR #125](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/125)). |
 
 #### US-O2 · Refine an outfit through conversation
 
@@ -300,6 +311,8 @@ training data contains no footwear (Design Documentation §5.2).
 | O2-5 | **Given** I name a day and a place, such as "내일 부산 여행 가는데 뭐 입지?", **when** the outfit is revised, **then** that day's forecast for that place (minimum and maximum temperature, and the chance of rain when rain is expected) is used and stated, with a note about an outer layer when the day's range is 10 °C or more. |
 | O2-6 | **Given** the newest result is not what I wanted, **when** I tap 요청 취소 next to the rating and confirm, **then** the outfit and locks from before that request come back, the request leaves the conversation and its text returns to the input. |
 | O2-7 | **Given** a revised outfit, **when** I tap 코디북에 저장, **then** it is saved and the button shows 코디북에 저장됨; tapping it again removes the save. |
+| O2-8 | **Given** a chat request changed the outfit, **when** the reply is shown, **then** 바뀐 이유 gives one line per changed garment tied to my request (for example "요청하신 더 밝은 색으로 바꿨어요 (블루 → 핑크)"); a garment is only called warmer if it got warmer ([PR #94](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/94)). |
+| O2-9 | **Given** an outfit in the chat, **when** I ask "코디북에 저장해줘" (or "이거 담아줘", "찜해줘"), **then** that outfit is saved to 코디북 through the same path as the star; "밝게 바꾸고 저장해줘" saves the edited outfit, a failed edit saves nothing, and taking a save back stays with the star. *In review: [PR #137](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/137).* |
 
 #### US-O3 · Keep selected garments fixed
 
@@ -397,6 +410,8 @@ recommendation.*
 | O7-1 | **Given** a recommended outfit, **when** I save it through the save control, **then** it appears in 코디북 with its garment photos and name, and remains saved after the app restarts. |
 | O7-2 | **Given** a saved outfit, **when** I remove its saved state, **then** it leaves 코디북 without deleting wardrobe garments. Removal from the 코디북 tab requires confirmation; cancelling that confirmation keeps it saved. |
 | O7-3 | **Given** the 코디북 is empty or cannot be loaded, **when** I open the tab, **then** it shows guidance to save an outfit from the home tab, or an error with 다시 불러오기 respectively. |
+| O7-4 | **Given** the same garments are already saved, **when** I save them again from 홈 or chat, **then** the existing entry moves to the top instead of a copy being added; older duplicates are hidden, not deleted ([PR #94](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/94)). |
+| O7-5 | **Given** I removed an outfit in 코디북, **when** I return to 홈, **then** its card shows it as not saved, so one tap saves it again ([PR #102](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/102)). |
 
 
 ---
@@ -503,6 +518,7 @@ Delivered through [issue #33](https://github.com/snuhcs-course/swpp-2026-project
 | F1-2 | **Given** I select a photo source, **when** I continue, **then** the screen explains photo transmission to OpenRouter/Google before any upload. Cancelling the picker creates no job. |
 | F1-3 | **Given** a body profile with gender, height and weight, **when** I choose a virtual model, **then** the app selects from 24 bundled photos: male heights 160/170/180/190 cm and female heights 150/160/170/180 cm, with slim, regular and fuller builds at each height. Missing inputs open the basic body form. |
 | F1-4 | **Given** valid person and original garment photos, **when** generation starts, **then** top-only, bottom-only and combined outfits are supported. Outerwear is included with a top and bottom. The API accepts open/closed-front instructions; the current app defaults to open. |
+| F1-5 | **Given** I pick a gallery photo, **when** it shows no person (a garment photo, a screenshot), **then** no paid generation starts and I am asked for a photo with a person; when the outfit has bottoms and the photo does not show the legs, I am asked for a full-body photo ([PR #114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114)). |
 
 #### US-F2 · Continue using the app while fitting is generated
 
@@ -514,6 +530,8 @@ Delivered through [issue #33](https://github.com/snuhcs-course/swpp-2026-project
 | F2-2 | **Given** I have not saved an alert preference, **when** I open fitting, **then** completion alerts default to ON. A saved OFF choice persists across outfits and app restarts for the same account. |
 | F2-3 | **Given** Android 13 or later needs notification permission, **when** I explicitly enable alerts in the fitting setup before generation, **then** the app requests system permission. Denial saves OFF. Opening a completed result does not request permission or show an alert-setting control. |
 | F2-4 | **Given** an accepted job and a temporary connection failure, **when** the worker resumes, **then** it polls the saved job instead of paying for another generation. An expired or lost job shows a recoverable error. |
+| F2-5 | **Given** a fitting started, **when** it runs, **then** the screen stays on a loading view with a scan line over the photo being dressed, a progress bar and the time left, and the result is revealed by the line from top to bottom. If I leave, a small card over the tabs follows every running or unopened fitting; a finished card can be swiped away. At most 3 fittings run at once per account ([PR #114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114)). |
+| F2-6 | **Given** an outfit on 홈 or in 코디북, **when** its fitting is running or done, **then** its fitting button shows 피팅 생성 중 or 피팅 결과 보기 on both screens ([PR #114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114)). |
 
 #### US-F3 · Reopen and save a completed preview
 
@@ -525,6 +543,8 @@ Delivered through [issue #33](https://github.com/snuhcs-course/swpp-2026-project
 | F3-2 | **Given** a completed result, **when** I select Save, **then** the image is published to my gallery; Confirm closes the modal while retaining the private cached result. |
 | F3-3 | **Given** logout or an account change, **when** another account opens fitting, **then** the previous account's job, result and notification cannot reveal its image. |
 | F3-4 | **Given** an invalid photo, incomplete outerwear outfit, server limit or provider failure, **when** fitting cannot finish, **then** the app shows actionable guidance and keeps the existing outfit actions available. |
+| F3-5 | **Given** a fitting result for some garments and a photo source, **when** the same garments come back under another outfit (a new 홈 set, another 코디북 entry), **then** the result is found again; other garments, a replaced photo or another person never reuse it ([PR #114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114)). |
+| F3-6 | **Given** a result, **when** I choose 다른 사진이나 모델로 입혀보기, **then** I can pick another gallery photo or virtual model, and 이전 결과 보기 returns to the kept result ([PR #114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114)). |
 
 ### 4.6 Core-flow usability
 
@@ -571,6 +591,18 @@ The following requirements describe the usability improvements merged into `deve
 | U4-2 | **Given** a selected outfit and view mode, **when** I change views or leave and return to the tab within the same account, **then** the selection and browsing state are preserved. |
 | U4-3 | **Given** a fitting job or cached result for an outfit on this device, **when** I browse it, **then** its fitting action reflects the existing state. Switching views does not start another generation. |
 
+#### US-U5 · Know when the connection is the problem
+
+*As a user, I want to see whether my phone is offline or the server is down, so that I know whether to wait or check my connection.*
+
+*In review: [PR #134](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/134) (issue #133).*
+
+| # | Acceptance criterion |
+|---|---|
+| U5-1 | **Given** no internet connection, **when** 홈, 옷장 or 코디북 cannot load, **then** one clear state says "인터넷에 연결되어 있지 않아요" with a 다시 시도 button, instead of a failed message on every garment. |
+| U5-2 | **Given** the phone is online but the server cannot be reached, **when** a screen fails, **then** it says "서버와 잠시 연결이 끊겼어요"; request-specific errors keep their own message. |
+| U5-3 | **Given** a screen in that state, **when** the connection returns, **then** it retries by itself once; content already on screen stays, with a slim notice above it. |
+
 ### 4.7 In-app satisfaction ratings
 
 Issue [#106](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/106). Users rate three core features right after using them, so that the beta evaluation has the users' own judgement next to the measured usage data (Testing Documentation §5.4).
@@ -602,6 +634,7 @@ Issue [#106](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/1
 | NFR-B5 | **Privacy** | Photos never persisted and never sent to third parties; HTTPS in production. | Photos are processed in memory only; the app strips photo metadata (EXIF) before upload. |
 | NFR-B6 | **Cost** | No per-analysis cost; runs on the team's CPU-only server (the SNU course server since PR #27; an Azure for Students VM with 2 vCPU and 8 GiB before that). | Open-source models only; about 340 MiB memory per server process. |
 | NFR-B7 | **Inclusive language** | Insights never use weight, health or "obesity" wording. | Checked by unit tests. |
+| NFR-B8 | **Savable measurements** | Every value the edit dialog accepts is also accepted by the server; ranges refuse only impossible values. | *In review* ([PR #138](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/138)): server and app share one range table, checked by `tests/test_body_ranges.py` (four extreme but real bodies accepted; -5, 999, 0, 300 refused) and `SavableRangeTest`. |
 
 ### 5.2 Wardrobe
 
@@ -621,6 +654,7 @@ PR #49 introduced the OpenRouter understanding path described in NFR-W5. The fol
 |---|---|---|---|
 | NFR-W6 | **Bounded analysis concurrency** | Bound simultaneous external analyses and reject excess requests without accumulating a queue; keep CPU landmark inference under a separate limit. | Implemented: ordinary and worn-photo analyses share a per-process limit of two by default, configurable from one to four. Excess requests return AI_BUSY. CPU landmark inference retains its separate one-request limit. |
 | NFR-W7 | **Controlled paid requests** | A failed analysis must not trigger an automatic paid retry or a fallback call to another provider. | Implemented: OpenRouter failures are returned without automatic retries or provider fallback. Credit shortages, rate limits and configuration failures produce distinct error codes, with safe Android guidance (§6.2); provider details and credentials are not exposed to the user. |
+| NFR-W8 | **Background-free photos off the save path** | Saving a garment must not wait for background removal, and a failed removal must not fail the save. | Implemented ([PR #109](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/109)): the save returns in about 0.02 s and the PNG appears about 1 s later on a single background worker; an unclear photo still saves. 47 garments were back-filled with `make_cutouts` in 15.6 s locally. |
 
 ### 5.3 Outfit recommendation and conversational styling
 
@@ -640,6 +674,7 @@ PR #49 introduced the OpenRouter understanding path described in NFR-W5. The fol
 | NFR-O12 | **Chat recommendation satisfaction** | At least 20 valid participant–garment-combination ratings, with likes / (likes + dislikes) ≥50%. Fewer than 20 valid ratings produce INCOMPLETE. | PR #37 implements period and participant filtering, separate in-chat rating records and the chat_satisfaction aggregation command. |
 | NFR-O13 | **Recommendation rule compliance** | On 30+ fixed wardrobes, ≥ 95 % of outfits use only owned garments, fit the weather band, keep locked garments, exclude garments that are too small and do not repeat an outfit already shown. | Met: 342 / 360 = 95.0 % on 40 fixed wardrobes ([PR #80](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/80), Testing Documentation §3.9). 17 of the 18 failures come from leaving out light outerwear under 9 °C. |
 | NFR-O14 | **Avoiding clearly bad outfits** | The engine scores a real outfit above the same outfit with one rule broken in ≥ 90 % of fixed pairs. | Met: 95 / 100 (all 75 weather breaks, 20 / 25 style breaks), Testing Documentation §3.9. |
+| NFR-O15 | **Fair use of the place search** | Place search follows the OpenStreetMap Nominatim usage policy. | Implemented ([PR #125](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/125)): searches only on 찾기 (no autocomplete), at most one request a second from the server, results cached for a day, the app named in the User-Agent and © OpenStreetMap contributors shown. |
 
 ---
 
@@ -667,6 +702,7 @@ PR #49 introduced the OpenRouter understanding path described in NFR-W5. The fol
 | NFR-F5 | Ownership and credentials | Require a signed-in account plus a job token for job access. Keep results private per account and keep the OpenRouter key on the backend. |
 | NFR-F6 | Cost and recovery | Use one provider request for the person and all garments. Do not automatically repeat a paid submission after provider failure or an ambiguous first response; resume an acknowledged job by polling. |
 | NFR-F7 | Deployment | Run one backend process and one instance because the queue is in memory. A server restart loses pending jobs and unreceived results; an updated APK uses the deployed API endpoint. |
+| NFR-F8 | No paid generation for unusable photos | Before a paid request, the server checks the photo with the wardrobe's SegFormer clothes model: a head of at least 0.4 % and head plus limbs of at least 1 % of the picture, and legs or shoes when bottoms are fitted (422 `PERSON_REQUIRED` / `FULL_BODY_REQUIRED`). On 71 photos, 31 of people had at least 0.7 % head and 40 garment photos or screenshots at most 0.2 %. If the model is unavailable the check does not block fitting ([PR #114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114)). |
 
 ### 5.6 Shared usability
 
@@ -676,6 +712,7 @@ PR #49 introduced the OpenRouter understanding path described in NFR-W5. The fol
 | NFR-U2 | **Accessible controls** | Primary and icon actions provide touch targets of at least 48 dp. Essential content and actions remain reachable on narrow or short screens and with enlarged text. Selected, saved and locked states have accessible descriptions. |
 | NFR-U3 | **Account-scoped interaction state** | Edit drafts and browsing state belong to the signed-in account. Logout, expiry and account changes discard the previous account's service screen state and ViewModels. |
 | NFR-U4 | **Correct action targets** | Home actions apply to the settled selected outfit and are blocked during an unsettled swipe. Recommendation ratings are read-only and separate from feedback and save controls. |
+| NFR-U5 | **Connection failures are named** | An offline phone and an unreachable server are told apart on 홈, 옷장 and 코디북, each with one retry and an automatic retry when the connection returns. *In review* ([PR #134](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/134)). |
 
 ### 5.7 Satisfaction ratings
 
@@ -701,6 +738,7 @@ This wireframe illustrates the earlier body-analysis subflow. The current photo-
 | **3 Analyzing** | Progress indicator while the server analyses the photos. | — | Rejected photo → back to input with a specific hint (2b). No connection or server error → back to input with a retry message. | — |
 | **4 Results (AI가 추정한 체형)** | Body figure with 5 pinned values, tappable body parts, warnings, insight cards and full measurements. Re-analysis also shows the existing fit/style controls. | Tap a body part; 수정 (5–250 cm); 전체 치수 보기. Outside onboarding: one of 3 fits and at most 3 styles. | An edit outside 5–250 cm cannot be saved. Onboarding uses the separate fit/mood steps. | Body part → detail card (4a). 수정 → edit dialog. 다시 찍기 or ← → photo input. 확인하고 계속하기 → onboarding Step 6; 저장하기 after re-analysis → main app. |
 | **5 MY / body details** | MY summarizes the profile; the body-information entry opens saved measurements, a reference figure, insights, basic information and the estimate disclaimer. | Open body details; 체형 다시 분석하기; 체형 프로필 삭제. | The reference figure is not a reconstruction of the user. Delete asks for confirmation and retains style preferences. | Body entry → details. Re-analysis → flow with values pre-filled. Delete → confirm → body profile removed. |
+| **Iteration 5 additions** | Results and body details add the 골격 타입 card with the silhouette (B3-5, B3-6); the photo input shows the deletion card below the photo slots (B5-4). | The edit dialog shows the savable range (B2-8). | Out-of-range values are named and not saved. | — *(in review: [PR #138](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/138), [PR #140](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/140))* |
 
 ### 6.2 Wardrobe
 
@@ -722,6 +760,7 @@ The wireframe shows the earlier capture, analysis and saving flow. PR #82 uses s
 | **3 Measurement review** | Shows points and calculated lengths on the frozen image. | Measurement selection, manual endpoints, 재촬영, 확인. | 확인 is disabled without a completed measurement, during detection, or with an unfinished point pair. | 확인 → photo confirmation. 재촬영 → live camera. |
 | **4 Photo confirmation** | Shows the photo and measurement summary. | 다시 촬영 and 분석하기. | While analyzing, duplicate analysis is disabled. Failure keeps the photo and shows a retry or retake message. | 분석하기 → progress, then editor on success. |
 | **5 Garment editor** | Edits basic information, optional details, measurements, labels and notes separately from the read-only details screen. | Edit fields; use selection sheets; save or return. | Invalid values prevent saving. Tab changes retain the account draft; leaving with changes asks whether to discard. Saving blocks duplicate submissions; a failed save keeps the input. Estimates remain identified separately from measured values. | 옷장에 추가 or 저장하기 → save and update the wardrobe on success. Back → continue editing or discard when changed. |
+| **옷장 rail (Iteration 5)** | Hanging rail of background-free garments; the centre garment faces front and neighbours turn away. 전체 보기 opens the grid. | Drag, tap a side garment, tap the centre garment, search, filter, sort. | Offline or server down: one connection state with 다시 시도 (U5, in review). | Tap centre → garment details ([PR #107](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/107), [PR #109](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/109)). |
 
 #### Analysis failure guidance (PR #49)
 
@@ -853,5 +892,7 @@ The fitting modal uses the shared white background, black emphasis and neutral g
 | Background generation | Transfer, waiting, generating and done stages; estimated progress/time remaining; confirmation/back to continue using the app. | Existing pending work is reused. Progress remains an estimate below completion until the actual result exists. |
 | Completed result | Large preview; gallery-save and confirmation controls; close/back. | Save writes to the gallery. Confirm closes the modal. Reopening the outfit or tapping its notification shows the cached result. No notification setting or permission prompt is shown here. |
 | Failure | Concise error and the existing selection controls where retry is possible. | Explain invalid inputs, queue limits, authentication, provider availability, credits or expired jobs without exposing provider credentials. |
+| Scan loading and reveal (Iteration 5) | The photo being dressed with a moving scan line, progress bar and time left; the result is revealed from the top. | The same panel becomes the result view with 저장, 확인 and 다른 사진이나 모델로 입혀보기 ([PR #114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114)). |
+| Progress card (Iteration 5) | A card over the tabs with the model's face and a progress ring, or the result picture when done; counts several fittings. | Tap opens the fitting; a finished card closes with X or a swipe down ([PR #114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114)). |
 
 Results are generated outfit previews. Representative model photos approximate proportions; they do not reconstruct a user's body or establish garment measurements.

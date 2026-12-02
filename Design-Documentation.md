@@ -28,6 +28,7 @@
 ---
 | 1.10 | 2026-11-26 | Team 14 | Updated current API/model contracts, removed legacy import and documented required pattern examples. |
 | 1.11 | 2026-11-26 | Ki Hwan Kim | Iteration 5: added §9 in-app satisfaction ratings (issue #106) and its component row in §1.1; linked the monitoring, alerting and backup setup (issue #103) from the deployment table. |
+| 1.12 | 2026-12-03 | Dongkun Moon | Iteration 5: added §10 — stored background-free garment photos (worker, key, serving, backfill and cut-out rules), the wardrobe rail and styled looks, the virtual-fitting progress, reveal, progress card, shared results and person check, the weather region map and place search, refresh rotation, one 코디북 entry per combination, chat reasons, and the in-review connection states, chat save, savable ranges, frame type and silhouette (PR #94–#140). |
 
 ## 1. System Architecture
 
@@ -50,6 +51,7 @@ StyleMate is a **client–server** system: one Android app and one Django backen
 | Matching-item recommendation and external shopping search | implemented in PR #36 | The existing masked model predicts matching attributes, ranks up to three owned garments, and generates a Musinsa search shortcut. Details in §5.9. |
 | Virtual fitting (Android + apps/fittings) | implemented (PR #66) | Nano Banana 2.1 through OpenRouter; person plus original garments, background work, private result cache and completion alerts. Details in §1.8 and §7. |
 | In-app satisfaction ratings (Android + `apps/usage`) | implemented (issue #106) | After a recommendation refresh, garment registration or fitting result, a star dialog asks for wait, quality and convenience. The server decides whether to ask and stores answers in `metrics` / `no_seen`. Details in §9. |
+| Garment display, fitting flow and place search (Iteration 5) | implemented (PR #94–#125); connection states, chat save, savable ranges and frame type in review (PR #134, #137, #138, #140) | Stored background-free garment PNGs (`apps/wardrobe/cutouts.py`, one background worker) feed the 옷장 rail and the styled looks on 홈 and 코디북. Fitting adds progress, a scan reveal, a progress card, results shared by garments and a person check before paid calls. Place search proxies OpenStreetMap Nominatim. Details in §10. |
 
 **Login/onboarding integration:** app-specific ID/password authentication, the eight-step onboarding and style-profile editing are implemented. A valid session is required for service screens. MySQL stores User, AuthToken, AuthRateLimit and account-owned garments and outfits; the device holds per-account caches, onboarding drafts and recommendation taste weights. See §1.6 and §4.
 
@@ -1635,3 +1637,145 @@ A re-sent event is not stored twice: a row with the same `(user, task, rated_at)
 | Store only submitted ratings | A skip means "ask me later"; "Don't show again" is the explicit opt-out. |
 | `rated_at` from the device | Makes a re-sent event idempotent without an extra column; future times are rejected as for other events. |
 | Centered dialog instead of a bottom sheet | A sheet can be dragged down to close; the dialog closes only with its buttons. |
+
+## 10. Design Details (Iteration 5: garment display, fitting flow and robustness)
+
+Issues #93, #95, #97, #101, #105, #108, #110, #113, #124, #129, #131, #133 and #139. Merged into `develop`: [PR #94](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/94), [#96](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/96), [#98](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/98), [#102](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/102), [#107](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/107), [#109](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/109), [#112](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/112), [#114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114) and [#125](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/125). In review: [PR #134](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/134), [#137](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/137), [#138](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/138) and [#140](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/140); their parts are marked *in review*. Requirements: W5-3/W5-4, O1-13–O1-16, O2-8/O2-9, O7-4/O7-5, F1-5, F2-5/F2-6, F3-5/F3-6, B2-8, B3-5/B3-6, B5-4 and US-U5.
+
+### 10.1 Overview
+
+```mermaid
+flowchart LR
+  subgraph App[Android app]
+    Rail[옷장 rail<br/>WardrobeCarousel]
+    Look[Styled look<br/>OutfitDressed]
+    Fit[Fitting screen and<br/>FittingProgressCard]
+    Region[RegionPicker]
+  end
+  subgraph Server[Django backend]
+    Save[PUT /items/id/<br/>POST /worn-photos/id/save/]
+    Worker[(cutout worker<br/>1 thread)]
+    Cut[GET /items/id/display-cutout/]
+    Jobs[POST /fittings/jobs/<br/>person check]
+    Places[GET /weather/places/]
+  end
+  Save -- on commit --> Worker -- cutouts/*.png --> Cut
+  Rail -- cutout_url --> Cut
+  Look -- cutout_url + length_cm --> Cut
+  Fit --> Jobs
+  Region --> Places -- 1 req/s, 1-day cache --> OSM[(OpenStreetMap<br/>Nominatim)]
+```
+
+| Endpoint or field | Change | PR |
+|---|---|---|
+| `GET /api/wardrobe/items/` | Items add `cutout_url` (saved tops, bottoms, outerwear) and `cutout_ready`. `image_url` stays the original. | #109 |
+| `GET /api/wardrobe/items/<id>/display-cutout/` | Owner-only transparent PNG; served from storage, made on the request when missing or stale. | #107, #109 |
+| Outfit items (`/api/outfits/…`) | Add `length_cm`, the garment's real total length. | #112 |
+| `POST /api/outfits/recommend/` | Takes the shown outfits in order and lowers the rank of their garments (§10.6). | #94 |
+| `POST /api/outfits/chat/` | Adds `changes` (one reason per changed slot); *in review:* `status: save` and `save_action: save` (#137). | #94, #137 |
+| `GET /api/fittings/jobs/<id>/` | Adds `stage`, `expected_seconds` and `progress`. | #94 |
+| `POST /api/fittings/jobs/` | 422 `PERSON_REQUIRED` / `FULL_BODY_REQUIRED` before any paid call. | #114 |
+| `GET /api/weather/places/?q=` | New, login required: places down to neighbourhoods. | #125 |
+| `/api/users/me/import/…` | Removed (the guest-snapshot import); the routes return 404. | #96 |
+
+### 10.2 Stored background-free garment photos
+
+**Why stored, not computed per view.** PR #107 first cut each photo out on every view and kept the result in memory, so the first open of 옷장 was slow and the work was repeated after every restart. PR #109 makes the PNG once, right after the save, with the same SegFormer path.
+
+| Part | Design |
+|---|---|
+| Model | `Garment.cutout` (`cutouts/<pk>-<key>.png`) and `cutout_key`, a hash of the source photo, category, `DISPLAY_VERSION` and model revision. Migration `0009_garment_cutout`; `image` is never changed. |
+| `cutouts.ensure_cutout(garment)` | Returns the stored PNG when the key is current; otherwise renders, stores, updates only `cutout`/`cutout_key` (not `updated_at`) and removes the replaced file. One job per garment. |
+| `cutouts.schedule_cutout(garment)` | `transaction.on_commit` → a single-thread executor. Saving does not wait; an unclear photo or a missing model leaves the field empty and the save still succeeds. |
+| Hooks | Every path that makes a garment *saved*: `PUT /items/<id>/` (camera, shoes and gallery, single worn photo) and `POST /worn-photos/<id>/save/` (AI flat-lay or crop). Drafts get none because their photo can still change. |
+| Serving | `display-cutout` checks the owner, then `ensure_cutout`; missing or stale files (older garments, a failed job) are filled on the first view. |
+| Backfill | `python manage.py make_cutouts [--user] [--limit] [--dry-run]`, idempotent; 47 garments in 15.6 s locally. |
+| Cleanup | Deleting a garment deletes its PNG unless another garment refers to the same file. |
+
+**Cut-out rules, from testing with real phone photos:**
+
+- The fast colour mask runs only for AI flat-lays (always on clean white). A dark T-shirt on a light wooden floor passed it and kept floor seams, so real photos always use SegFormer (about 1.7 s, in the background).
+- For flat photos, gaps fully enclosed by the garment are filled (SegFormer read a light print as background). Worn crops keep their gaps, since the space between arm and body is real background.
+- A crop with no body parts keeps any clothing label: SegFormer labelled lone ivory slacks as an upper garment.
+- On a plain backdrop the mask is refined with GrabCut seeded by SegFormer, which removes an ivory halo around light garments (#112).
+- `DISPLAY_VERSION` is part of the key, so a rule change redoes old cutouts on their next view or by `make_cutouts`.
+
+### 10.3 Wardrobe rail and styled looks
+
+**Rail (`WardrobeCarousel.kt`, `GarmentHangingGeometry.kt`).** One continuous position drives every garment: the centre garment faces front and neighbours turn up to 52° and overlap more towards the edges. Only the 9 nearest garments are composed. Release snaps with a spring that uses the fling speed. Shoulder, neckline and waist points come from the PNG's alpha outline, and the hanger follows the category (wooden for tops, thick for outerwear, a bar with clips for bottoms). Images load through a 32 MB cache, centre garment first.
+
+**Styled look (`OutfitDressed` in `OutfitHangers.kt`).** 홈 and every 코디북 view lay an outfit out as one look: outerwear behind on the left, the top over it on the right, the bottom under the top's hem.
+
+| Decision | Reason |
+|---|---|
+| One real scale per look; each garment at `length_cm` | A coat must read longer than a tee and trousers full length. `sizes.length_cm` uses a measured `total_length` (20–160 cm), then the length label, then a typical length for the kind; rough estimates from body photos are not used because they are often far off. |
+| Top kept between 1.15× and 1.6× the bottom's width; outerwear never narrower than the top | Spread sleeves make a top's photo much wider than the body. |
+| Tilts of about 6°, 3° and a little back, plus a fixed ±1° per garment | Looks do not all lean alike, and one garment always looks the same. |
+| Hold to spread (`spreadLayout`) | Layered details are hidden in the look. Holding past the long-press time animates to the earlier board layout; positions are read during layout, so the animation does not recompose the look. Taps and swipes end before the long-press time and behave as before. |
+| Tip (`SpreadTip.kt`) | After 5 s on one outfit, for about 3 s; at most 4 times per screen per session, once per outfit, never after the gesture has been used three times (a device preference). |
+
+### 10.4 Virtual fitting flow
+
+**Progress (PR #94, #98).** The background worker writes progress to the task store; the status adds `stage` (waiting, generating, done), `expected_seconds` (median of the last 20 generations, 40 s before any) and `progress`, held below 0.95 until the image exists. Older servers are estimated from elapsed time. The garment photos are downloaded in parallel in `FittingWork.kt` (three photos: 49 ms → 14 ms locally; three gateway round trips become one on the school server).
+
+**Loading, reveal and the card (PR #114).**
+
+```text
+request ──▶ FittingScanLoading (photo + scan line + progress) ──▶ result arrives
+                 │ leave the screen                                   │
+                 ▼                                                    ▼
+      FittingProgressCard over every tab              line returns to the top and sweeps down:
+      (running → ring; done → result; ≤10 min)        result above, photo before below → result view
+```
+
+- The model (`google/gemini-nano-banana-2.1`) returns the picture in one piece, so the screen does not pretend to show partial results; the reveal uses the finished image.
+- The scan line's position is read only while drawing, so each frame redraws the line, not the screen.
+- The photo before, the result and the line share one 2:3 frame, so a gallery photo of another shape never shows around the result.
+- Several fittings: the card shows an unopened result first, otherwise the earliest running one, with a count. At most 3 run per account.
+- A gallery photo is uploaded and deleted as before; a 720 px copy stays in private storage only until that fitting has been seen (or 10 minutes after it finished), so the loading view and the card show the person after the screen is reopened.
+- The notification channel moved to `fitting-results-v2` with a soft chime generated for the app, because a channel's sound cannot change after creation; a user who had turned the old channel off keeps it off.
+
+**Results shared by garments (`FittingRepository`).** 홈 creates a new outfit id each time it recommends the same garments again, so results keyed by outfit id were lost. Results, the latest source and the background task are now keyed by the garments (slot, id, photo) plus the source; changed garments, a replaced photo or another person never reuse a result. Results saved under the old key are still found for their outfit (`legacyKey`).
+
+**Person check (`apps/fittings/person.py`).** Given a garment photo, the image model dressed a stranger it invented. Before a paid call the server runs the wardrobe's SegFormer clothes model:
+
+| Rule | Threshold | Error |
+|---|---|---|
+| A head is visible | hair + face ≥ 0.4 % of the picture | `PERSON_REQUIRED` |
+| A body is visible | head + arms + legs ≥ 1 % | `PERSON_REQUIRED` |
+| Bottoms need legs | legs or shoes ≥ 0.3 %, or bottoms longer than the top | `FULL_BODY_REQUIRED` |
+
+Thresholds come from 71 photos: 31 of people had at least 0.7 % head; 40 garment photos, flat-lays and screenshots at most 0.2 %. All 22 full-body photos pass. If the model cannot run, the check does not block fitting.
+
+### 10.5 Weather region picker and place search
+
+| Part | Design |
+|---|---|
+| Map | South Korea's coastline (mainland, Jeju, Ulleung and other islands) from Natural Earth 1:50m (public domain), simplified to a 3.5 KB asset `assets/map/korea_outline.json`. Regions and the chosen place are drawn at their real coordinates; labels are placed greedily so none overlap, and the chosen place is always named. |
+| Weather | All listed regions load at once, at most 4 requests at a time; the server caches each for 10 minutes. |
+| Local filter | Instant, by name or initial consonants (ㄱㄹ → 강릉). |
+| Place search (`recommendation/places.py`) | OpenStreetMap Nominatim. Open-Meteo's GeoNames search was tried first but missed 강남구, 홍대 and 서귀포 and ranked villages before 잠실 and 성수. Areas and districts rank before stations and buildings; a bare name without such a result is retried as a city or district (서귀포 → 서귀포시). Usage policy: search on submit only, ≤ 1 request/s, 1-day cache, app User-Agent, attribution in the sheet. |
+| Saved place | `HomeRegion` keeps a searched place with its coordinates and area; older saves with only a name still load. |
+
+### 10.6 Recommendation and chat changes
+
+- **Refresh rotation (PR #94).** Only exact combinations already shown were avoided, so one strong garment (the only coat for 6 °C) led every set. The app now sends the shown outfits in order; their garments get a small rank cost (0.04 each, 0.12 for the previous first card's garments), and if the first card still shares garments with the previous one, the best outfit sharing none moves to the front. Shown scores are unchanged.
+- **One 코디북 entry per combination (PR #94, #102).** Saving garments that are already saved moves that entry to the top; older duplicates are hidden, not deleted. `HomeViewModel.syncSaved()` re-reads the saved list by combination key each time 홈 is shown, skipped while a save is running.
+- **Reasons for changes (`recommendation/chat_reasons.py`, PR #94).** One line per changed slot from the request: a direction with the attribute that moved, a requested or avoided colour, a named garment, added or removed outerwear, a forecast's day and place, or "to go with" the other slots. Warmth is honest: a garment is called warmer only if it got warmer.
+- **Chat validation (PR #98).** Two prompt rules fixed the base-set failures ("차분하게" means darker; a colour for a slot is an edit). Results: Testing §3.11.
+- *In review* — **Saving by asking (`recommendation/chat_save.py`, PR #137).** Save phrases are matched by rules, so a save is never a model guess and a pure save needs no model call; the rest of the sentence goes to the intent parser. The app saves through the same path as the top-bar star, so the star shows the result and nothing is saved twice.
+
+### 10.7 Connection states (*in review*, PR #134)
+
+`ui/components/ConnectionState.kt`: `rememberOnline()` follows the default network; `isConnectionProblem(message, online)` treats any failure while offline, or the shared unreachable-server messages, as a connection problem, while request-specific errors keep their message. `RetryWhenOnline` retries once when the connection returns. Screens with nothing loaded show `ConnectionErrorState`; screens with older content show a slim `ConnectionBanner`.
+
+### 10.8 Body profile additions (*in review*, PR #138 and #140)
+
+The body-analysis model is unchanged; an experiment with a size estimate and a real-people silhouette model (PR #130) was evaluated and closed before the submission (see the AI Collaboration Report).
+
+| Part | Design |
+|---|---|
+| Savable ranges (#138) | One range table (`profile.py RANGES`, mirrored by `MeasurementType.savableRange`) that refuses only impossible values, e.g. chest 40–200 cm, thigh 15–120 cm; the dialog shows and enforces it, and saving names an out-of-range value. |
+| Frame type (`BodyFrame.kt`, #140) | Seven ratios (chest/hip, waist/hip, shoulder/height, wrist/height, wrist/bicep, thigh/hip, inseam/height) as z-scores against same-gender means, weighted per type, softmax with temperature 2.0; two types are named when the lead is under 0.12. Hidden when a needed measurement is missing or distorted by loose clothing. Method: `docs/body-analysis/09-body-frame.md`. |
+| Silhouette (`BodySilhouette.kt`, #140) | 원형 when the waist is ≥ 92 % of the larger of chest and hip; otherwise an upper-vs-lower score (0.7 × chest/hip z + 0.3 × shoulder z) beyond ±0.8 gives 역삼각형 or 삼각형, and a waist/hip z below −0.4 separates 모래시계형 from 직사각형. The figure is a Catmull-Rom curve through the user's own widths. |
+| Deletion notice (#140) | `PrivacyNote(showSteps)`: the capture guide shows the three steps, the photo input screen only the card. Photos are still processed in memory only (`body_analysis/pipeline.py`). |
