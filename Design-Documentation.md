@@ -4,30 +4,30 @@
 
 | Version | Date | Author | Changes |
 |---|---|---|---|
-| 0.1 | 2026-10-06 | Dongkun Moon | Created the page: overall system architecture, and the body analysis design (P9, P10): architecture, external libraries, decisions, API, data structures and algorithms. |
-| 0.1 | 2026-10-06 | KiHwan Kim | Added contents about the GitOps deployment infrastructure: GitHub Actions, GHCR, Argo CD, k3s, and namespace configuration (P6, P7, P15). |
-| 0.2 | 2026-10-07 | Hyeon U Jeong | Added the wardrobe architecture, API contract, data model and measurement pipeline; moved Design Patterns to section 4. |
-| 0.3 | 2026-10-16 | Hyeon U Jeong | Added login/onboarding architecture, authentication/session APIs, User/token/limit models, account ownership, local storage and manual imports; aligned existing storage/API descriptions with PR #26 and moved Design Patterns to section 5. |
-| 0.4 | 2026-10-19 | Dongkun Moon | Iteration 2: marked outfit recommendation and the 코디북 as implemented (PR #25), keeping conversational editing and product recommendation as the outstanding items; added the recommendation architecture (§1.7) and a Design Details section for it (§5: APIs, Outfit/OutfitItem model, garment labelling, scoring pipeline, the K-Fashion models with their FITB measurements and the P21 retraining comparison); replaced the Azure VM deployment description with the SNU course CPU server and the added `infra/apps` manifests (PR #27); corrected the Gemini model version; moved Design Patterns to section 6. |
-| 0.5 | 2026-10-20 | Dongkun Moon | Iteration 2: brought the login/onboarding design in line with the login-required app of PR #27. Removed `POST /api/wardrobe/analyze-preview/` from the §3.1 API table and recorded that every wardrobe route now needs an owner token; rewrote the guest descriptions in §1.1, §1.6 (text, diagram and architectural decisions), §2.2, §3.4, §4.2, §4.5 and §4.7; retitled §4.6 as the import of the legacy device snapshot, which is the only guest data the app still reads. Named the branch wherever `origin/main` and `origin/develop` differ. |
-| 0.6 | 2026-10-21 | Ki Hwan Kim | Remove old API Information. |
-| 0.7 | 2026-10-22 | Dongkun Moon | Removed member names from the section headings. Redrew the five body analysis and outfit recommendation diagrams (overall architecture, body analysis architecture and class diagram, outfit recommendation architecture and data model) with hand-placed layouts and right-angle connectors, as light PNG images with SVG sources. The overall and body analysis architectures now also show the account API (`apps/users`) and where the body profile is saved; the chat feature is marked as in progress (PR #28). |
-| 0.8 | 2026-10-22 | Juhyeon Choi | Marked conversational editing as implemented; added the chat API and §5.7 design covering garment locks, text interpretation, outfit previews, saving and error handling. |
-| 0.9 | 2026-11-01 | Ki Hwan Kim | Added the matching-item/search-link architecture and API (PR #36), chat feedback persistence and satisfaction aggregation (PR #37), and evaluation/test tooling for chat interpretation and ViewModels (PR #39, #41). |
-| 1.0 | 2026-11-05 | Dongkun Moon | Iteration 3: described the random pick order that makes each 홈 refresh return different outfits (PR #58) in §5 step 5, and why the exploration pool alone did not vary results for small wardrobes. |
-| 1.1 | 2026-11-05 | Ki Hwan Kim | Fixed a typo in §1.7, formatted the chat-feedback API paths, and listed the error responses of the matching (PR #36) and chat-feedback (PR #37) APIs. |
-| 1.2 | 2026-11-05 | Dongkun Moon | Added the 어울림 점수 formula and its components to §5.4, the finding that the colour (H) and taste (T) components barely vary, and the planned Iteration 4 transform that spreads them. |
-| 1.3 | 2026-11-05 | Juhyeon Choi | Added §3.5 for the PR #49 OpenRouter vision integration: shared request/response handling, configuration, separate inference limits, provider errors and skirt-over-trousers candidate validation. |
-| 1.4 | 2026-11-05 | Hyeon U Jeong | Added virtual-fitting architecture, the investigation of 2D/API and 3D candidates, Nano Banana selection, API/job lifecycle, privacy and deployment limits (issue #33, PR #66). |
-| 1.5 | 2026-11-05 | Dongkun Moon | Filled §6 Design Patterns with the patterns used in the code (Strategy, Repository, MVVM, constructor injection, Decorator, lazy singleton, bounded job queue). |
-| 1.6 | 2026-11-12 | Dongkun Moon | Iteration 4: §5.4 now describes how the shown 어울림 점수 is calibrated (quantile knots from 3,000 recommended outfits, flat taste left out, shown as half-step stars, a typical pick at 4.5; PR #72) and records that the planned g(x) transform for H and T was not adopted. |
-| 1.7 | 2026-11-12 | Ki Hwan Kim | Iteration 4: added §5.11 wardrobe gap analysis (PR #76). |
-| 1.8 | 2026-11-12 | Dongkun Moon | Iteration 4: added §5.12 (days and places in chat, the phone calendar, the home weather region, recommending without a body profile, error messages, latency) for PR #72 and PR #74; updated the §1.7 libraries and decisions (three outfits swiped side by side, calendar on the device), the §5.1 API (`body` optional, weather cache, day and place in chat) and the §5.6 weather row. |
-| 1.9 | 2026-11-19 | Juhyeon Choi | Iteration 4: documented the shared Android UI and interaction design in PR #82 (§8), including reusable presentation components, account-scoped tab and edit state, separate garment screens, home/Codi Book selection, keyboard-aware chat and recoverable input flows. Updated standalone garment-photo validation (§3.5), MY and onboarding orchestration (§4.7), chat clarification and explicit outerwear additions (§5.7), matching/gap-analysis entry points (§5.9, §5.11), calendar controls (§5.12) and fitting notification timing (§7.6). |
-| 1.10 | 2026-11-26 | Team 14 | Updated current API/model contracts, removed legacy import and documented required pattern examples. |
-| 1.11 | 2026-11-26 | Ki Hwan Kim | Iteration 5: added §9 in-app satisfaction ratings (issue #106) and its component row in §1.1; linked the monitoring, alerting and backup setup (issue #103) from the deployment table. |
-| 1.12 | 2026-12-03 | Dongkun Moon | Iteration 5: added §10 — stored background-free garment photos (worker, key, serving, backfill and cut-out rules), the wardrobe rail and styled looks, the virtual-fitting progress, reveal, progress card, shared results and person check, the weather region map and place search, refresh rotation, one 코디북 entry per combination, chat reasons, and the in-review connection states, chat save, savable ranges, frame type and silhouette (PR #94–#140). |
-| 1.13 | 2026-12-03 | Hyeon U Jeong | Documented the 49-photo virtual-fitting catalog, gender-specific build categories, normalized-weight selection, APK footprint and stable asset/cache identities (PR #143). |
+| 0.1 | 2026-10-06 | Dongkun Moon; Ki Hwan Kim | Created system/body-analysis design and the GitOps deployment architecture. |
+| 0.2 | 2026-10-07 | Hyeon U Jeong | Added wardrobe architecture, APIs, models and measurement pipeline. |
+| 0.3 | 2026-10-16 | Hyeon U Jeong | Added authentication, onboarding, account ownership and persistence design. |
+| 0.4 | 2026-10-19 | Dongkun Moon | Added recommendation models, scoring, APIs and course-server deployment. |
+| 0.5 | 2026-10-20 | Dongkun Moon | Aligned account access, caching and protected APIs with mandatory login. |
+| 0.6 | 2026-10-21 | Ki Hwan Kim | Removed obsolete API information. |
+| 0.7 | 2026-10-22 | Dongkun Moon | Updated architecture, class and recommendation data diagrams. |
+| 0.8 | 2026-10-22 | Juhyeon Choi | Added implemented chat editing, locks, previews and recovery. |
+| 0.9 | 2026-11-01 | Ki Hwan Kim | Added matching, chat feedback and evaluation configuration. |
+| 1.0 | 2026-11-05 | Dongkun Moon | Documented recommendation exploration and refresh diversity. |
+| 1.1 | 2026-11-05 | Ki Hwan Kim | Corrected feedback paths and error contracts. |
+| 1.2 | 2026-11-05 | Dongkun Moon | Documented score components and the planned calibration. |
+| 1.3 | 2026-11-05 | Juhyeon Choi | Added OpenRouter vision, concurrency limits and layered-garment handling. |
+| 1.4 | 2026-11-05 | Hyeon U Jeong | Added virtual-fitting architecture, job lifecycle and model selection. |
+| 1.5 | 2026-11-05 | Dongkun Moon | Documented patterns used by the implementation. |
+| 1.6 | 2026-11-12 | Dongkun Moon | Documented calibrated display scores and unchanged ranking behavior. |
+| 1.7 | 2026-11-12 | Ki Hwan Kim | Added wardrobe-gap analysis. |
+| 1.8 | 2026-11-12 | Dongkun Moon | Added trip forecasts, calendar context, regions, optional body data and recovery. |
+| 1.9 | 2026-11-19 | Juhyeon Choi | Updated shared UI components, account drafts, garment screens and navigation. |
+| 1.10 | 2026-11-26 | Team 14 | Updated API/model contracts, removed legacy import and added pattern examples. |
+| 1.11 | 2026-11-26 | Ki Hwan Kim | Added satisfaction ratings and linked monitoring, alerting and backups. |
+| 1.12 | 2026-12-03 | Dongkun Moon | Added garment cutouts, styled looks, fitting progress, places and alpha-feedback design. |
+| 1.13 | 2026-12-03 | Hyeon U Jeong | Documented the 49-photo reference catalog and stable model/cache identities. |
+| 1.14 | 2026-12-03 | Team 14 | Aligned all current specifications with develop and repaired revision-history presentation. |
 
 ## 1. System Architecture
 
@@ -50,7 +50,7 @@ StyleMate is a **client–server** system: one Android app and one Django backen
 | Matching-item recommendation and external shopping search | implemented in PR #36 | The existing masked model predicts matching attributes, ranks up to three owned garments, and generates a Musinsa search shortcut. Details in §5.9. |
 | Virtual fitting (Android + apps/fittings) | implemented (PR #66) | Nano Banana 2.1 through OpenRouter; person plus original garments, background work, private result cache and completion alerts. Details in §1.8 and §7. |
 | In-app satisfaction ratings (Android + `apps/usage`) | implemented (issue #106) | After a recommendation refresh, garment registration or fitting result, a star dialog asks for wait, quality and convenience. The server decides whether to ask and stores answers in `metrics` / `no_seen`. Details in §9. |
-| Garment display, fitting flow and place search (Iteration 5) | implemented (PR #94–#125); connection states, chat save, savable ranges and frame type in review (PR #134, #137, #138, #140) | Stored background-free garment PNGs (`apps/wardrobe/cutouts.py`, one background worker) feed the 옷장 rail and the styled looks on 홈 and 코디북. Fitting adds progress, a scan reveal, a progress card, results shared by garments and a person check before paid calls. Place search proxies OpenStreetMap Nominatim. Details in §10. |
+| Garment display, fitting flow and place search | implemented | Stored cutouts feed the wardrobe rail and styled looks. Multi-photo registration, wardrobe pins, chat save, fitting progress/person checks, searchable regions, validated connection recovery and body-frame insights are implemented. Details in §§3, 7 and 10. |
 
 **Login/onboarding integration:** app-specific ID/password authentication, the eight-step onboarding and style-profile editing are implemented. A valid session is required for service screens. MySQL stores User, AuthToken, AuthRateLimit and account-owned garments and outfits; the device holds per-account caches, onboarding drafts and recommendation taste weights. See §1.6 and §4.
 
@@ -264,7 +264,7 @@ The chat API returns revised outfit previews. Explicit saving persists a preview
 | **`recommendation` is a pure Python package with no Django imports** | Like `body_analysis`, the same code runs in the API, in the local demo pages (`python -m recommendation.demo`) and in `pytest`. Django only validates requests and persists rows. |
 | **Our own small models on the server, not an LLM, choose the outfit** | The recommendation must be grounded in garments the user owns and repeatable. Aggregated statistics plus a 1.8 MB ONNX model run on the course CPU server. Free-text chat uses Gemini or OpenRouter to structure requests, while direction buttons call no language model; outfit selection still uses the recommendation engine. |
 | **Recommended outfits are persisted rows, not transient JSON** | Like/dislike and "save to 코디북" need a stable id, and a saved outfit must survive the session. `source` distinguishes `recommended`, `user` and `chat` outfits in one table. |
-| **Three outfits per request, diversified with MMR, swiped side by side** | The TA's 10/07 feedback asked for variety rather than a single "best" answer. Since Iteration 4 (PR #72) the three outfits are cards in one horizontal pager, each with its own star rating, so they can be compared at a glance; 새로 추천 replaces the whole set. This replaced a 1/3 counter that HE evaluators found confusing. |
+| **Three outfits per request, diversified with MMR** | Home presents styled looks in a horizontal pager. Selection controls the details and actions; refresh replaces the set, and Home hides compatibility stars. Garment pins constrain the request through `anchor_id`. |
 | **The calendar is read on the phone, not through an account** | The 11/09 meeting allowed calendar context only without social login or account changes. Android's calendar provider already holds the Google and Samsung calendars, so one runtime permission is enough; event titles never leave the device, only the occasion word (§5.12). |
 | **REST, not WebSocket** | One request produces one set of outfits (≈ tens of milliseconds of engine time); there is no streaming or server push. Each chat edit also uses a REST request. |
 | **Labels are computed on the server but confirmed by the user** | The measurements come from the phone's AR session and the body profile from a photo estimate, so both can be wrong. The user sees each label with its basis and corrects it before the garment is saved (§5.3). |
@@ -402,9 +402,11 @@ Every route requires a valid Bearer token. `analyze/`, item reads/updates and st
 
 `requestAnalysis` in the app now always calls `analyze/`. The wardrobe is read and written only through the account API, and `LocalUserStore` holds a cache of it (§4.5).
 
+Garment responses include `cutout_url` and `cutout_ready` for stored transparent display images while preserving the original `image_url`. Outfit members include `length_cm` for proportionate styled layouts. Cutout storage/serving is described in §10.2.
+
 #### Confirmed garment deletion
 
-A wardrobe card opens read-only details. Delete is in the details more menu; its confirmation identifies the garment by photo and name and warns that linked outfits are removed. Cancelling sends no request. The ViewModel exposes pending/error/success state, blocks overlapping refresh/save/delete requests, and removes the card only after server acknowledgement.
+A wardrobe card opens read-only details. Delete is available in the detail header and the more menu; its confirmation identifies the garment by photo and name and warns that linked outfits are removed. Cancelling sends no request. The ViewModel exposes pending/error/success state, blocks overlapping refresh/save/delete requests, and removes the card only after server acknowledgement.
 
 `DELETE items/{id}/` authenticates the owner and takes the same user-row lock used by outfit creation. A database transaction deletes all owner outfits referencing the garment and then the garment, including its dependent rows. Failure rolls the transaction back. Unknown or foreign IDs return `404 GARMENT_NOT_FOUND`; missing credentials follow the existing `401` flow. Existing GET/PUT contracts are unchanged, and no schema migration or seed-data reset is required.
 
@@ -994,12 +996,13 @@ the Testing Documentation page. The Korean working notes are in `docs/recommenda
 | `POST /api/wardrobe/labels/` | Owner Bearer token; JSON ≤16 KiB: `attributes`, `dimensions`, optional `body`, optional AI `details`, optional `garment_type` | Suggested recommendation labels with the basis for each; nothing is stored. `null` for shoes |
 | `PUT /api/wardrobe/items/{id}/` | The existing editor payload plus an optional `labels` object | Saves the labels the user confirmed (`confirmed: true`). Omitting the key keeps the stored labels; changing the category to shoes clears them |
 | `POST /api/outfits/recommend/` | Owner Bearer token; JSON ≤64 KiB: `body` (optional since PR #72: missing, or only `preferred_fit` and `preferred_styles`, means no body profile, §5.12), `weather` or `temp` (required), optional `pref_fit`, `styles`, `preference`, `seen_keys`, `anchor_id`, `count` (1–5, default 3), `occasion` | `count` outfits built only from the owner's saved garments, each with a 0–100 score, its five score components, Korean reasons, the weather band and the request context. The outfits are stored with `source=recommended` |
-| `POST /api/outfits/chat/` | Owner Bearer token; current `garment_ids`, `body` (optional, as above), `weather` or `temp`, user-tapped `locked_ids`, and at least one of `directions` or `text`; optional `history`, `preference`, `seen_keys`, `pref_fit`, `styles` | A revised outfit preview or a clarification, unlock confirmation, or unchanged response. The preview is not stored; see §5.7. A day and place in `text` switch the weather to that day's forecast there (§5.12) |
+| `POST /api/outfits/chat/` | Owner token; current garment IDs, optional body, weather/temp, tapped locks and text/directions; optional history, preferences and seen keys | Preview/status, per-slot `changes`, or `status: save`; an edit-and-save returns `save_action: save` only after a successful edit. The app persists saves through the normal outfit API. |
 | `GET /api/outfits/` | Owner Bearer token; optional `after` cursor | The owner's saved outfits (코디북), most recently updated first, 20 per page with a `next` cursor |
 | `POST /api/outfits/` | `{garment_ids, source: "user"｜"chat", name?, context?}`; chat saves include `context.chat_save_id` | Saves an outfit assembled in the app or in chat. Exactly one saved top and one saved bottom are required, outerwear is optional. Repeating a chat save with the same ID returns the existing outfit |
 | `GET｜PUT /api/outfits/{id}/` | `PUT {saved?, name?}` | One outfit; `PUT` toggles 코디북 membership and renames it |
 | `POST /api/outfits/{id}/feedback/` | `{feedback: "liked"｜"disliked"｜null, preference}` | The updated outfit and the recomputed taste document, which the app stores back on the device |
 | `GET /api/weather/?lat=&lon=` | Optional coordinates (Seoul by default; the app sends the region picked on 홈) | Current Open-Meteo weather and its season band. Fresh for 10 minutes, then served for up to an hour while one background refresh runs (§5.12); `502 WEATHER_UNAVAILABLE` on failure |
+| `GET /api/weather/places/?q=` | Owner token; submitted place query | Ranked place names, areas and coordinates from Nominatim, with rate limiting and a one-day cache; local preset filtering needs no search call. |
 | `POST /api/outfits/match-external/` | Owner Bearer token and a saved garment's `garment_id` | Matching attributes, headline, reason, Musinsa search URL and up to three matching owned garments |
 | `POST /api/outfits/chat/feedback/` | Owner Bearer token; `garment_ids`, `feedback` (`liked`, `disliked` or null), and `preference` | Persisted chat feedback, the outfit record and updated taste weights |
 | `POST /api/outfits/chat/feedback/state/` | Owner Bearer token and `garment_ids` | Returns the garment-combination key and its saved in-chat rating. An unrated combination returns feedback=null. |
@@ -1212,7 +1215,7 @@ process termination does not restore it. The preview request keeps the revised o
 | Request | `ChatRepository` sends the current garment IDs, body profile, weather, directions, optional text, current locks and at most six user/assistant history messages to `POST /api/outfits/chat/`. The history selection preserves unresolved clarification context. Only saved garments owned by the signed-in account can participate. |
 | Interpret | Grouped conditions become constraints without a language-model call. Free text is converted to a bounded JSON intent by Gemini or OpenRouter, selected on the server. The schema covers changed and kept slots, styling directions, colours, named wardrobe garments, outerwear removal, undo and clarification. The prompt resolves short clarification answers against the unresolved request and supplied wardrobe, including saved sleeve labels. The model does not choose the final outfit. |
 | Enforce constraints | The server validates the intent and applies `locked_ids` from the UI as fixed garments. A keep request in text applies to this edit only; neither the model nor the response can add a persistent lock. A request to change a locked slot returns `status=unlock` and the affected IDs. The app removes those locks and retries only after the user confirms. An explicit slot change also keeps unrequested slots for that edit. |
-| Choose and preview | The existing recommendation engine searches the owner's eligible wardrobe with the fixed garments and requested directions. The response has `status`, `message`, `outfit`, `changed_ids`, `locked_ids`, `unlock_ids`, `notes`, `parsed_by`, and (for an update) per-slot `changes`. An `updated` outfit has `source=chat`, `saved=false`, and `score=null`; it becomes the basis of the next turn without creating a database row. |
+| Choose and preview | The existing recommendation engine searches the owner's eligible wardrobe with the fixed garments and requested directions. The response has `status`, `message`, `outfit`, `changed_ids`, `locked_ids`, `unlock_ids`, `notes`, `parsed_by`, per-slot `changes` for an update, and optional `save_action`. An `updated` outfit has `source=chat`, `saved=false`, and `score=null`; it becomes the basis of the next turn without creating a database row. |
 | Save | The user explicitly saves a preview through `POST /api/outfits/` with `source=chat` and a client-generated `context.chat_save_id`. Reusing that ID after a lost response returns the existing saved outfit instead of creating a duplicate. |
 
 The new `ChatViewModel.conversationHistory` normally selects the last three completed turns. If more than three consecutive turns remain in `clarify`, it retains the first unresolved turn and the last two clarification turns, still within six messages. The revised intent prompt combines short answers such as “anything” with the unresolved request; a new edit after completion does not inherit that request's keep/change constraints.
@@ -1321,10 +1324,7 @@ permission was denied, the card links to the app settings. `DeviceCalendar` read
 the occasion word goes with the recommendation request and into the outfit context. Home scoring does
 not use the occasion yet.
 
-**Home weather region (PR #72).** The region in the weather line opens a list of 15 cities
-(`HomeRegion`, city-hall coordinates). The choice is kept per account on the device, and only its
-coordinates go to `GET /api/weather/`. Changing it clears the old weather before loading the new one, so
-another city's temperature never shows under the new name; chat reuses the same weather.
+**Home weather region.** `RegionPicker` offers a searchable list of preset cities, selected-place name/area and nationwide submitted place search. Names and initial consonants filter presets immediately. The account-local `HomeRegion` stores name, area and coordinates; Home sends coordinates to the weather API and chat uses the same selected region. Changing the region clears the old weather before loading.
 
 **Recommending without a body profile (PR #72).** When body analysis was skipped, the app sends only
 the preferred fit and styles as `body`. The server turns a missing body, or one without height and
@@ -1465,9 +1465,9 @@ Progress is estimated from server state: waiting, generating and done. Expected 
 
 ### 7.6 Device storage and notifications
 
-The result key hashes the generation revision, account, outfit ID, garment slots/IDs/image URLs and photo source. Virtual model sources also identify the model revision. Results remain in the account's private device storage; Save publishes a copy to the gallery.
+The result key hashes generation revision, account, garment slots/IDs/image URLs and person-photo source; virtual sources include the model identity/revision. Recommending the same garments under another outfit ID reuses their result. Changed garments, photos or people have separate results; older per-outfit keys remain readable. Gallery Save publishes a copy of the private result.
 
-The 49 bundled model assets approximate gender, height and body-build combinations (PR #143). They are representative images, not measured reconstructions. A shared account preference defaults alerts to ON and retains explicit OFF. In PR #82, only explicitly enabling the pre-generation notification control can request Android 13+ permission; denial persists OFF. A completed result has image actions without an alert-setting control or another permission request. Notification payloads identify the account and result; another account cannot display that image.
+The 49 bundled model assets approximate gender, height and build combinations. The account-wide alert preference defaults ON and retains explicit OFF. Android 13+ requests permission when the fitting screen opens with alerts enabled or when the bell is enabled; denial persists OFF. Completion uses the `fitting-results-v2` channel with the app chime and preserves an older channel's explicit opt-out. Result actions do not ask again. Notification links remain account-scoped.
 
 #### Representative reference catalog (PR #143)
 
@@ -1577,7 +1577,7 @@ Photo registration uses one non-dismissible `WornBusyOverlay` for detection, gen
 
 Implementation references: `docs/wardrobe/design.md`, `docs/wardrobe/architecture.md`, `docs/login/README.md` and `docs/recommendation/README.md` in the PR #82 source tree. Validation results and execution limits are recorded separately in `docs/login/VALIDATION.md`.
 
-## 9. Design Details (in-app satisfaction ratings)
+## 9. Design Details (in-app feedback and stability)
 
 Issue [#106](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/106), commit [d406d84](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/d406d84). Requirements: US-R1 and NFR-R1–NFR-R4.
 
@@ -1595,7 +1595,7 @@ The server decides whether to ask; the app only decides when the dialog is shown
 
 | Table | Columns | Keys and constraints |
 |---|---|---|
-| `metrics` | `id`, `user_id`, `task`, `wait_score`, `quality_score`, `convenience_score` (DOUBLE), `rated_at` | Auto-increment PK. Index `(user_id, task, rated_at)`. Scores 0–5 (check constraint). `user_id` has no database FK constraint (`db_constraint=False`, `DO_NOTHING`), so rows and IDs remain after account deletion. One row per submitted rating; rows are never updated. |
+| `metrics` | `id`, `user_id`, `task`, nullable UUID `event_id`, wait/quality/convenience scores, `rated_at` | PK; `(user_id, task, rated_at)` index; unique `(user_id, event_id)` for retry deduplication; scores 0–5 in half steps. The user reference has no DB FK constraint; existing rows remain intact. |
 | `no_seen` | `user_id`, `task` | Composite PK `(user_id, task)` (Django 5.2 `CompositePrimaryKey`); deleted with the account. |
 
 `task` is `recommendation`, `garment_registration` or `virtual_fitting`. Skipped prompts are not stored.
@@ -1650,12 +1650,20 @@ A re-sent event is not stored twice: a row with the same `(user, task, rated_at)
 | Server-side decision returned in existing responses | One rule for all devices; fitting finishes asynchronously, so the flag is kept with the job result until display. |
 | Reuse the usage-event API and queue | Authentication, offline retry and account separation already exist; no new endpoint. |
 | Store only submitted ratings | A skip means "ask me later"; "Don't show again" is the explicit opt-out. |
-| `rated_at` from the device | Makes a re-sent event idempotent without an extra column; future times are rejected as for other events. |
+| Stable event identity with device rating time | `event_id` and the account form the retry key; `rated_at` retains when the rating occurred. A repeated delivery does not add a second rating. |
 | Centered dialog instead of a bottom sheet | A sheet can be dragged down to close; the dialog closes only with its buttons. |
+
+### 9.8 App stability diagnostics
+
+`StabilityApplication` starts collection before login: daily activity, sanitized Java/Kotlin crashes, Android 11+ OS crash/ANR exits and foreground main-thread stalls of at least five seconds. A stall and a confirmed ANR remain separate event types. Stable recovery IDs prevent a Java crash and its OS exit from being counted twice.
+
+The installation-scoped `noBackupFilesDir/stability/events.json` queue retains 200 diagnostics and uploads five at a time through authenticated `POST /api/usage/stability/` after login/resume. Authentication authorizes upload; `usage_stabilityevent` stores installation/session IDs and bounded diagnostic metadata without an account owner. Pre-login reports are not assigned to the next account.
+
+`export_stability` writes raw CSV; `--summary` writes KST daily active-installation rates. Exception messages, raw traces, user content, credentials, hardware IDs and filesystem paths are excluded. Collection and rates are detailed in [[Testing Documentation]] §5.3 and `docs/testing/app-stability.md`.
 
 ## 10. Design Details (Iteration 5: garment display, fitting flow and robustness)
 
-Issues #93, #95, #97, #101, #105, #108, #110, #113, #124, #129, #131, #133 and #139. Merged into `develop`: [PR #94](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/94), [#96](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/96), [#98](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/98), [#102](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/102), [#107](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/107), [#109](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/109), [#112](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/112), [#114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114) and [#125](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/125). In review: [PR #134](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/134), [#137](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/137), [#138](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/138) and [#140](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/140); their parts are marked *in review*. Requirements: W5-3/W5-4, O1-13–O1-16, O2-8/O2-9, O7-4/O7-5, F1-5, F2-5/F2-6, F3-5/F3-6, B2-8, B3-5/B3-6, B5-4 and US-U5.
+Current garment presentation, fitting, place search, registration, connection recovery and body-profile behavior. Related contracts are in §§3–5, 7 and 9; validation is in [[Testing Documentation]] §2.2 and §5.
 
 ### 10.1 Overview
 
@@ -1687,15 +1695,14 @@ flowchart LR
 | `GET /api/wardrobe/items/<id>/display-cutout/` | Owner-only transparent PNG; served from storage, made on the request when missing or stale. | #107, #109 |
 | Outfit items (`/api/outfits/…`) | Add `length_cm`, the garment's real total length. | #112 |
 | `POST /api/outfits/recommend/` | Takes the shown outfits in order and lowers the rank of their garments (§10.6). | #94 |
-| `POST /api/outfits/chat/` | Adds `changes` (one reason per changed slot); *in review:* `status: save` and `save_action: save` (#137). | #94, #137 |
+| `POST /api/outfits/chat/` | Per-slot `changes`, pure-save `status: save` and successful edit-and-save `save_action: save`; negated/reference phrases do not save. | #94, #137, #142 |
 | `GET /api/fittings/jobs/<id>/` | Adds `stage`, `expected_seconds` and `progress`. | #94 |
 | `POST /api/fittings/jobs/` | 422 `PERSON_REQUIRED` / `FULL_BODY_REQUIRED` before any paid call. | #114 |
 | `GET /api/weather/places/?q=` | New, login required: places down to neighbourhoods. | #125 |
-| `/api/users/me/import/…` | Removed (the guest-snapshot import); the routes return 404. | #96 |
 
 ### 10.2 Stored background-free garment photos
 
-**Why stored, not computed per view.** PR #107 first cut each photo out on every view and kept the result in memory, so the first open of 옷장 was slow and the work was repeated after every restart. PR #109 makes the PNG once, right after the save, with the same SegFormer path.
+**Stored cutouts.** The backend generates a transparent PNG after a garment save and reuses it across wardrobe and outfit displays. A single background worker and versioned source key avoid repeated segmentation while keeping saves responsive.
 
 | Part | Design |
 |---|---|
@@ -1704,14 +1711,14 @@ flowchart LR
 | `cutouts.schedule_cutout(garment)` | `transaction.on_commit` → a single-thread executor. Saving does not wait; an unclear photo or a missing model leaves the field empty and the save still succeeds. |
 | Hooks | Every path that makes a garment *saved*: `PUT /items/<id>/` (camera, shoes and gallery, single worn photo) and `POST /worn-photos/<id>/save/` (AI flat-lay or crop). Drafts get none because their photo can still change. |
 | Serving | `display-cutout` checks the owner, then `ensure_cutout`; missing or stale files (older garments, a failed job) are filled on the first view. |
-| Backfill | `python manage.py make_cutouts [--user] [--limit] [--dry-run]`, idempotent; 47 garments in 15.6 s locally. |
+| Backfill | `python manage.py make_cutouts [--user] [--limit] [--dry-run]` fills missing/stale saved-garment cutouts idempotently. |
 | Cleanup | Deleting a garment deletes its PNG unless another garment refers to the same file. |
 
-**Cut-out rules, from testing with real phone photos:**
+**Cutout rules:**
 
-- The fast colour mask runs only for AI flat-lays (always on clean white). A dark T-shirt on a light wooden floor passed it and kept floor seams, so real photos always use SegFormer (about 1.7 s, in the background).
+- The fast colour mask runs only for AI flat-lays (always on clean white). Real photos use SegFormer in the background.
 - For flat photos, gaps fully enclosed by the garment are filled (SegFormer read a light print as background). Worn crops keep their gaps, since the space between arm and body is real background.
-- A crop with no body parts keeps any clothing label: SegFormer labelled lone ivory slacks as an upper garment.
+- A crop with no body parts keeps any clothing label: The clothing label may differ from the saved garment category.
 - On a plain backdrop the mask is refined with GrabCut seeded by SegFormer, which removes an ivory halo around light garments (#112).
 - `DISPLAY_VERSION` is part of the key, so a rule change redoes old cutouts on their next view or by `make_cutouts`.
 
@@ -1731,9 +1738,9 @@ flowchart LR
 
 ### 10.4 Virtual fitting flow
 
-**Progress (PR #94, #98).** The background worker writes progress to the task store; the status adds `stage` (waiting, generating, done), `expected_seconds` (median of the last 20 generations, 40 s before any) and `progress`, held below 0.95 until the image exists. Older servers are estimated from elapsed time. The garment photos are downloaded in parallel in `FittingWork.kt` (three photos: 49 ms → 14 ms locally; three gateway round trips become one on the school server).
+**Progress.** The background worker writes progress to the task store; the status adds `stage` (waiting, generating, done), `expected_seconds` (median of the last 20 generations, 40 s before any) and `progress`, held below 0.95 until the image exists. Older servers are estimated from elapsed time. The garment photos are downloaded in parallel in `FittingWork.kt`.
 
-**Loading, reveal and the card (PR #114).**
+**Loading, reveal and the card.**
 
 ```text
 request ──▶ FittingScanLoading (photo + scan line + progress) ──▶ result arrives
@@ -1752,7 +1759,7 @@ request ──▶ FittingScanLoading (photo + scan line + progress) ──▶ re
 
 **Results shared by garments (`FittingRepository`).** 홈 creates a new outfit id each time it recommends the same garments again, so results keyed by outfit id were lost. Results, the latest source and the background task are now keyed by the garments (slot, id, photo) plus the source; changed garments, a replaced photo or another person never reuse a result. Results saved under the old key are still found for their outfit (`legacyKey`).
 
-**Person check (`apps/fittings/person.py`).** Given a garment photo, the image model dressed a stranger it invented. Before a paid call the server runs the wardrobe's SegFormer clothes model:
+**Person check (`apps/fittings/person.py`).** Before a paid call the server runs the wardrobe's SegFormer clothes model:
 
 | Rule | Threshold | Error |
 |---|---|---|
@@ -1760,33 +1767,35 @@ request ──▶ FittingScanLoading (photo + scan line + progress) ──▶ re
 | A body is visible | head + arms + legs ≥ 1 % | `PERSON_REQUIRED` |
 | Bottoms need legs | legs or shoes ≥ 0.3 %, or bottoms longer than the top | `FULL_BODY_REQUIRED` |
 
-Thresholds come from 71 photos: 31 of people had at least 0.7 % head; 40 garment photos, flat-lays and screenshots at most 0.2 %. All 22 full-body photos pass. If the model cannot run, the check does not block fitting.
+If the segmentation model cannot run, the gate does not block fitting. The recorded input-validation probe is in Testing §3.7.
 
 ### 10.5 Weather region picker and place search
 
 | Part | Design |
 |---|---|
-| Map | South Korea's coastline (mainland, Jeju, Ulleung and other islands) from Natural Earth 1:50m (public domain), simplified to a 3.5 KB asset `assets/map/korea_outline.json`. Regions and the chosen place are drawn at their real coordinates; labels are placed greedily so none overlap, and the chosen place is always named. |
+| Picker | A compact search sheet shows the selected place name/area, filtered preset cities, live weather and submitted search results. |
 | Weather | All listed regions load at once, at most 4 requests at a time; the server caches each for 10 minutes. |
 | Local filter | Instant, by name or initial consonants (ㄱㄹ → 강릉). |
-| Place search (`recommendation/places.py`) | OpenStreetMap Nominatim. Open-Meteo's GeoNames search was tried first but missed 강남구, 홍대 and 서귀포 and ranked villages before 잠실 and 성수. Areas and districts rank before stations and buildings; a bare name without such a result is retried as a city or district (서귀포 → 서귀포시). Usage policy: search on submit only, ≤ 1 request/s, 1-day cache, app User-Agent, attribution in the sheet. |
+| Place search (`recommendation/places.py`) | OpenStreetMap Nominatim. Areas and districts rank before stations and buildings; a bare name without such a result is retried as a city or district (서귀포 → 서귀포시). Usage policy: search on submit only, ≤ 1 request/s, 1-day cache, app User-Agent, attribution in the sheet. |
 | Saved place | `HomeRegion` keeps a searched place with its coordinates and area; older saves with only a name still load. |
 
-### 10.6 Recommendation and chat changes
+### 10.6 Recommendation and chat behavior
 
-- **Refresh rotation (PR #94).** Only exact combinations already shown were avoided, so one strong garment (the only coat for 6 °C) led every set. The app now sends the shown outfits in order; their garments get a small rank cost (0.04 each, 0.12 for the previous first card's garments), and if the first card still shares garments with the previous one, the best outfit sharing none moves to the front. Shown scores are unchanged.
-- **One 코디북 entry per combination (PR #94, #102).** Saving garments that are already saved moves that entry to the top; older duplicates are hidden, not deleted. `HomeViewModel.syncSaved()` re-reads the saved list by combination key each time 홈 is shown, skipped while a save is running.
-- **Reasons for changes (`recommendation/chat_reasons.py`, PR #94).** One line per changed slot from the request: a direction with the attribute that moved, a requested or avoided colour, a named garment, added or removed outerwear, a forecast's day and place, or "to go with" the other slots. Warmth is honest: a garment is called warmer only if it got warmer.
-- **Chat validation (PR #98).** Two prompt rules fixed the base-set failures ("차분하게" means darker; a colour for a slot is an edit). Results: Testing §3.11.
-- *In review* — **Saving by asking (`recommendation/chat_save.py`, PR #137).** Save phrases are matched by rules, so a save is never a model guess and a pure save needs no model call; the rest of the sentence goes to the intent parser. The app saves through the same path as the top-bar star, so the star shows the result and nothing is saved twice.
+- **Refresh rotation.** Ordered shown outfits feed rank-only costs for recent-set garments (0.04 each) and previous lead-card garments (0.12 each). A selected outfit with no lead overlap is promoted when available; displayed scores are unchanged.
+- **Codi Book.** Saved membership is account/garment-combination based. Repeated saves keep one visible entry; unsaving clears that combination. Home refreshes saved keys on return while protecting newer save actions.
+- **Change reasons.** `chat_reasons.py` derives one line per changed slot from the request and actual before/after garments, covering directions, colours, named garments, outerwear and trip context.
+- **Saving by asking.** `chat_save.py` recognizes explicit saves and separates the remaining edit text. Pure saves need no model call; edit-and-save persists only a successful edit. Negations and references to saved outfits are excluded. The app shares the star's save path and state.
 
-### 10.7 Connection states (*in review*, PR #134)
 
-`ui/components/ConnectionState.kt`: `rememberOnline()` follows the default network; `isConnectionProblem(message, online)` treats any failure while offline, or the shared unreachable-server messages, as a connection problem, while request-specific errors keep their message. `RetryWhenOnline` retries once when the connection returns. Screens with nothing loaded show `ConnectionErrorState`; screens with older content show a slim `ConnectionBanner`.
+### 10.7 Connection states
 
-### 10.8 Body profile additions (*in review*, PR #138 and #140)
+`rememberOnline()` in `ui/components/ConnectionState.kt` follows the default network and requires both INTERNET and VALIDATED capabilities. Network callbacks carry the current status directly. Offline/server errors use one full-screen state when empty or a persistent banner above retained content. Home retains the error after a failed refresh while keeping its outfits.
 
-The body-analysis model is unchanged; an experiment with a size estimate and a real-people silhouette model (PR #130) was evaluated and closed before the submission (see the AI Collaboration Report).
+`RetryWhenOnline` retries once for each offline-to-online transition while an error is active. It shares the screen's online state and consumes transitions even when no error is waiting, so an unrelated later error does not reuse a past reconnect. Request-specific errors keep their own message; the retry button remains available.
+
+### 10.8 Body profile additions
+
+The body-analysis model is unchanged. Frame and silhouette cards derive their classifications from saved measurements; the result and MY body details share the card. Supported shape/proportion insights include practical styling text, and privacy notices state that photos are deleted after analysis.
 
 | Part | Design |
 |---|---|
@@ -1794,3 +1803,11 @@ The body-analysis model is unchanged; an experiment with a size estimate and a r
 | Frame type (`BodyFrame.kt`, #140) | Seven ratios (chest/hip, waist/hip, shoulder/height, wrist/height, wrist/bicep, thigh/hip, inseam/height) as z-scores against same-gender means, weighted per type, softmax with temperature 2.0; two types are named when the lead is under 0.12. Hidden when a needed measurement is missing or distorted by loose clothing. Method: `docs/body-analysis/09-body-frame.md`. |
 | Silhouette (`BodySilhouette.kt`, #140) | 원형 when the waist is ≥ 92 % of the larger of chest and hip; otherwise an upper-vs-lower score (0.7 × chest/hip z + 0.3 × shoulder z) beyond ±0.8 gives 역삼각형 or 삼각형, and a waist/hip z below −0.4 separates 모래시계형 from 직사각형. The figure is a Catmull-Rom curve through the user's own widths. |
 | Deletion notice (#140) | `PrivacyNote(showSteps)`: the capture guide shows the three steps, the photo input screen only the card. Photos are still processed in memory only (`body_analysis/pipeline.py`). |
+
+### 10.9 Photo registration and wardrobe controls
+
+`WornBatchRegistration` uses the system picker for up to five source photos. `WornBatchViewModel` keeps per-photo detection, candidate selection, generated/reviewed garments, edits, failures and saved state. Photo analysis is sequenced; retry targets the failed photo, authentication failure stops subsequent uploads and cancellation invalidates late decoding results.
+
+Gallery/camera replacement asks before discarding current drafts. Cancelling the confirmation or picker keeps them. Saved garments remain available and the screen remembers saved work across source replacement so leaving refreshes the wardrobe. Generation/unfinished-exit confirmations describe the action before proceeding. Onboarding reuses this registration flow.
+
+The rail opens a full grid with two-to-four columns, column buttons and one density step per pinch. Analysis and registration actions have equal widths; garment details expose a direct delete action and retain confirmation. Pinning a saved top, bottom or outerwear item navigates to Home and supplies `anchor_id`; removing/changing the pin resets recommendation state.

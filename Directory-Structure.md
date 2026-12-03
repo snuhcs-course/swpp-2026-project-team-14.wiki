@@ -28,13 +28,18 @@ swpp-2026-project-team-14/
 │
 ├── infra/
 │   ├── argocd/
-│   │   └── team14.yaml            # 현재 Application 연결 설정
+│   │   ├── team14.yaml            # 애플리케이션 배포
+│   │   └── monitoring.yaml        # 모니터링 Application
+│   ├── monitoring/                # Prometheus·Alertmanager·exporter·Kakao 알림
+│   ├── tests/                     # 경보·백업 회귀 검증
 │   └── apps/                      # Argo CD가 감시하는 평면 매니페스트
 │       ├── namespace.yaml
 │       ├── config.yaml
 │       ├── backend.yaml           # Deployment·Service·마이그레이션·상태 확인
 │       ├── mysql.yaml             # MySQL Deployment·Service
 │       ├── storage.yaml           # MySQL·의류 사진 PVC
+│       ├── backup.yaml            # MySQL·의류 사진 백업 CronJob/PVC
+│       ├── mysqld-exporter.yaml    # MySQL 상태 메트릭
 │       └── ingress.yaml
 │
 └── docs/

@@ -170,13 +170,15 @@ xychart-beta
 
 The recommendation calculation itself takes about **9 ms**; the rest is network and database access. Latency did not rise up to 24 requests per second.
 
+The **2026-11-30 alpha** completed all **20/20 scenarios** and recorded **78.8 mean SUS** and **4.5/5** for helping testers choose what to wear. The current implementation includes the resulting registration, saving, body-information and fitting-reference improvements; scenario results are in [[Testing Documentation]] §5.5.
+
 ## Next steps
 
 - [x] Rule compliance with fixed cases (A)
 - [x] Clearly bad outfits with fixed pairs (B)
 - [x] Chat request interpretation on the current model: 57 / 58 across both sets ([[Testing Documentation]] §3.11)
 - [x] Rotating the lead outfit on 새로 추천 without changing scores
-- [ ] Human preference with the alpha/beta testers (C); the UAT cycles tested scenarios, not pairwise preference
+- [ ] Human preference with beta testers (C); retain the declared pairwise criterion
 - [ ] Light outerwear under 9 °C with a note, the cause of 17 of A's 18 failures
 
 <details>

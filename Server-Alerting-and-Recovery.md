@@ -1,6 +1,6 @@
 # Server Alerting and Recovery
 
-How the course-server deployment detects failures, notifies the team on KakaoTalk, backs up data and is restored. Issue [#103](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/103), branch `103-alert`. Manifests: `infra/apps/backup.yaml`, `infra/apps/mysqld-exporter.yaml`, `infra/monitoring/` and `infra/argocd/monitoring.yaml`; the full runbook is `docs/deployment/monitoring.md`.
+How the course-server deployment detects failures, notifies the team on KakaoTalk, backs up data and is restored. Issue [#103](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/103). Manifests: `infra/apps/backup.yaml`, `infra/apps/mysqld-exporter.yaml`, `infra/monitoring/` and `infra/argocd/monitoring.yaml`; the full runbook is `docs/deployment/monitoring.md`. Source: [deployment runbook](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/859f3fe8b0bd041f32f3dcb57595bc032bf8a078/docs/deployment/monitoring.md).
 
 ```text
 exporters → Prometheus (1-hour retention, emptyDir) → Alertmanager → kakao-notifier → KakaoTalk "send to me"
@@ -21,7 +21,7 @@ Only metrics that decide whether the service is down, or is about to go down, ar
 | **BackendRestarting** | More than 2 backend restarts in 15 min | A restart loop (OOM or liveness failure) can pass `BackendDown` between restarts. |
 | **NodeDiskLow** | Less than 15 % free on the node root filesystem for 10 min | The MySQL, photo and backup volumes share one 40 GiB disk without quotas; a full disk stops MySQL writes and triggers Pod eviction. |
 | **BackupFailed** | A backup CronJob has not succeeded for 2 days | Detects backups that stopped running. |
-| **BackupJobFailed** | A backup Job failed (until the next run replaces it) | `BackupFailed` needs one earlier success; this also catches backups that fail from the first run. |
+| **BackupJobFailed** | A backup Job failed after the latest successful Job of the same backup type and namespace | Catches first-run and retained failures; a newer successful scheduled or manual retry clears only that backup type. |
 
 Alerts are grouped by name and repeated every 4 hours; a `[복구]` message is sent on recovery. Sources: kube-state-metrics, node-exporter, mysqld-exporter (app account, `mysql_up` only) and the bundled Traefik metrics.
 
@@ -44,7 +44,7 @@ Alerts are grouped by name and repeated every 4 hours; a `[복구]` message is s
 | MySQL `stylemate` (all tables) | daily 04:00 | 7 | The dump's last line is `-- Dump completed on …` |
 | `wardrobe-media` photos | daily 04:30 | 1 | `tar -tzf` reads the whole archive |
 
-Data loss is at most one day. Backups share the node disk, so they cover corruption, accidental deletion and bad migrations, not loss of the server. To cover a dead node or a lost server as well, an operator periodically copies the latest backups to their own machine with `kubectl cp` (from a Pod that mounts `backup-data`), and the same restore steps below are run from that copy on the recovered or new server.
+Data loss is at most one day. Backups share the node disk, so they cover corruption, accidental deletion and bad migrations, not loss of the server. To cover a dead node or a lost server as well, an operator can copy the latest backups to their own machine with `kubectl cp` (from a Pod that mounts `backup-data`), and the same restore steps below are run from that copy on the recovered or new server.
 
 **Restore**
 1. Scale the backend to 0 replicas to stop writes.
