@@ -407,6 +407,24 @@ Backend tests, container checks, Android JVM unit tests and the debug APK build 
 
 #### Coverage per component compared against the target
 
+**Latest measurement (2026-12-03, `develop` at [859f3fe](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/859f3fe)),** with the commands in §2.1. Every backend component and the Android ViewModels meet their targets. The October table below keeps its original values for comparison.
+
+| Component / Layer | Target (C0 / C1) | Actual C0 | Actual C1 | Met | Scope |
+| --- | --- | --- | --- | --- | --- |
+| Backend authentication and profile (`apps/users`) | 90 % / 80 % | 97.8 % (407/416) | 94.0 % (126/134) | Yes | pytest + Django tests |
+| Backend wardrobe and outfits (`apps/wardrobe`, `apps/outfits`) | 85 % / 75 % | 88.9 % (2151/2419) | 80.5 % (544/676) | Yes | same |
+| Recommendation logic | 90 % / 80 % | 93.3 % (2070/2219) | 84.9 % (586/690) | Yes | same |
+| Backend body analysis | 90 % / 80 % | 95.2 % (755/793) | 84.0 % (126/150) | Yes | same |
+| Virtual fitting API and jobs (`apps/fittings`) | no separate target | 96.6 % (374/387) | 94.8 % (91/96) | – | same |
+| **Android ViewModels** | 60 % / 40 % | **77.3 %** (1043/1350) | **63.4 %** (622/981) | **Yes** | JVM unit tests only |
+| Android data/repository layer | 75 % / 50 % | 69.8 % (1835/2629) | 52.8 % (1098/2078) | Lines not met by JVM tests alone | JVM unit tests only |
+
+- **Tests run:** backend pytest 373 passed, 1 skipped (the optional pose-model smoke test); Django 335 passed; Android JVM 502 passed, 0 failed. Backend total: 92.6 % of statements (6121/6608) and 85.0 % of branches (1609/1892).
+- **ViewModels:** 33.9 % of lines in October (merged JVM and device tests) and 77.3 % now from JVM tests alone.
+- **Not re-measured:** the merged JVM and device coverage. The data layer was 80.2 % merged in October; its JVM-only figure is not comparable with that value. Android UI is covered by device tests and has no new value.
+
+**First measurement (2026-10-22)**
+
 | Component / Layer | Frameworks | Target (C0 / C1) | Actual C0 | Actual C1 | Met | Date | Command / Report |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Backend authentication/profile/import logic | Django test runner, unittest.mock, coverage.py | 90 % / 80 % | 94.7 % (637/673) | 86.7 % (196/226) | Yes | 2026-10-22 | Backend coverage commands; `backend/htmlcov/index.html` |
