@@ -28,6 +28,7 @@
 | 1.12 | 2026-12-03 | Dongkun Moon | Added garment cutouts, styled looks, fitting progress, places and alpha-feedback design. |
 | 1.13 | 2026-12-03 | Hyeon U Jeong | Documented the 49-photo reference catalog and stable model/cache identities. |
 | 1.14 | 2026-12-03 | Team 14 | Aligned all current specifications with develop and repaired revision-history presentation. |
+| 1.15 | 2026-12-03 | Juhyeon Choi | Updated onboarding, batch-photo state handling and shared presentation from PRs #136 and #151; marked #151 changes as pending merge. |
 
 ## 1. System Architecture
 
@@ -341,12 +342,9 @@ Each threshold has a margin about the size of the measurement error, so nothing 
 
 ### 2.5 Body figure (app)
 
-`BodyFigureGeometry.kt` is pure Kotlin and unit-tested. It holds:
-- the figure proportions per gender
-- the hotspot of each measurement (a band, a line or a point)
-- tap hit-testing: the nearest hotspot within about 26 dp
+In [PR #151](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/151) (pending merge), onboarding results reuse `BodySummaryFigure`, the reference image used in MY. The image illustrates the body-information screen; it is not a reconstruction of the user or a visualization scaled to the user's measurements.
 
-`BodyFigure.kt` draws the figure with Compose Canvas, pins the 5 key values as chips with leader lines, and shows the tapped measurement in a detail card.
+Measurements remain separately reviewable and editable. Expanding the full measurement list no longer uses an expansion animation. Existing frame-type and silhouette insights are unchanged.
 
 ### 2.6 Benchmark accuracy display
 
@@ -950,18 +948,24 @@ The app treats the cursor as opaque, validates its length/character set and reje
 
 ### 4.7 Onboarding orchestration and interaction decisions
 
+The following flow describes [PR #151](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/151) (pending merge). Onboarding remains account-scoped and reuses the existing profile and wardrobe APIs.
+
 | Step | State / action | Persistence and transition |
 |---|---|---|
-| 1 Welcome | Start, skip. Reached only with a session. | Start → 2; skip completes this account's setup. |
-| 2 Fit | Multiple choices, including an empty draft. | Persist the draft independently; next/skip confirms regular only if empty, then → 3. |
-| 3 Mood | Multiple mood choices. | Save style independently of body data; next/skip → 4. |
-| 4 Body input | Existing photo/height/optional weight/gender input. | Save numbers, never body photos. Analyze → 5; skip → 6. |
-| 5 Results | Existing result review and measurement edits. | Confirm saves the body profile and → 6 without completing onboarding. |
-| 6 Wardrobe setup | Three equal-width counts with vertical dividers; top/bottom/optional outerwear actions. | Add/edit → 7; next/skip → 8. Suggested counts are not gates. |
-| 7 Garment registration | Reuses the garment capture, photo-analysis and editor flow for the setup categories. | Persist editor draft; save/cancel/skip → 6. Restore analyzed local photos; retake if a temporary capture was removed. |
-| 8 Completion | Summary of preferences, garment count and saved body-profile state; 홈으로 가기. | Mark this account's completion before entering the main app. |
+| 1 Welcome | Start; no Back or Skip action. Reserve the same header space as later steps. | Start → 2. |
+| 2 Fit | Toggle fit preferences; allow an empty selection. | Save the draft; continuing with no selection confirms regular → 3. |
+| 3 Mood | Toggle mood preferences. | Save preferences independently of body data → 4. |
+| 4 Body input | Select front/side photos and enter body information. Open capture guidance through a compact secondary action. | Preserve input on failure or return from guidance. Successful analysis → 5. |
+| 5 Results | Review measurements using the same reference image as MY; edit supported values. | Confirm saves the body profile → 6. |
+| 6 Photo selection and analysis | Select up to five photos, preview/remove them, explicitly start analysis and select detected garments. | Keep each photo's selections and results. Generate selected garments → 7. |
+| 7 Generated results | Review generated garments across photos in one vertical list; edit and save selected results. | Retain successful work during retries. Save → 8. |
+| 8 Completion | Summarize preferences, registered garments and body-profile state. | Mark this account's onboarding complete before entering Home. |
 
-Onboarding runs inside the signed-in account, and its progress and editor draft are stored under that account's directory, so a second account on the same device starts its own setup. The shared header has back, StyleMate and one upper-right skip action. There is no duplicate lower skip action. MY separates the overview from a combined fit/mood editor, body details and account settings. `ProfilePreferencesViewModel` owns the original values, draft selections, saving flag and error state. An explicit save uses the existing profile API; success refreshes the account profile and closes the editor, while failure retains the draft. Changed input requires a continue/discard choice on back navigation, and pending saves block duplicate saving and back navigation. The account ID and logout confirmation are in account settings. These screens use the shared presentation components described in §8.
+All steps remove Skip/Later actions and the repeated StyleMate header title. The welcome screen reserves the same 64 dp header area as subsequent steps so that content does not shift vertically. Later steps show Back and the `STEP 01 / 08` progress format.
+
+Steps 6–7 embed the shared photo-registration flow rather than opening a separate category-count introduction. The displayed onboarding step follows the registration phase. Account-scoped drafts and existing-account completion checks remain unchanged.
+
+Onboarding runs inside the signed-in account, and its progress and editor draft are stored under that account's directory, so a second account on the same device starts its own setup. MY separates the overview from a combined fit/mood editor, body details and account settings. `ProfilePreferencesViewModel` owns the original values, draft selections, saving flag and error state. An explicit save uses the existing profile API; success refreshes the account profile and closes the editor, while failure retains the draft. Changed input requires a continue/discard choice on back navigation, and pending saves block duplicate saving and back navigation. The account ID and logout confirmation are in account settings. These screens use the shared presentation components described in §8.
 
 PR #82 also resolves existing-account setup before repeating onboarding. `BodyProfileViewModel` checks saved progress and established profile data, while preserving a draft in progress. A new account's default regular fit alone does not establish completion. At the welcome step, `OnboardingRoute` checks the account wardrobe; existing garments complete setup, a pending lookup shows progress and a failed lookup offers retry. Later setup steps retain their drafts instead of being skipped because some information was saved.
 
@@ -1511,8 +1515,17 @@ The local real-API test and passing CI establish the implemented flow; a school-
 | Typography and shapes | Main titles 26sp/34sp, body 16sp/24sp and supporting body 14sp/20sp; common small shapes 4dp and larger groups/modals 10dp | Use the same hierarchy across features. |
 | Page headers | `PageHeader` in `ScreenComponents.kt`; tab titles 26sp/700, child titles 20sp/600 with 28sp line height, and 48dp back targets | Distinguish a tab from a child page while aligning the visible arrow with the 20dp content edge. |
 | Primary actions | `ScreenScaffold` and `PrimaryActionBar`; minimum 48dp button height with shared spacing and disabled styling | Keep the next action reachable while the body scrolls. |
-| Outfit presentation | `OutfitBoard`, `StarRating` and `OutfitFeedbackButtons` | Share outfit composition across home and Codi Book, and separate the read-only rating from interactive feedback. |
+| Outfit presentation | `OutfitBoard` and `OutfitFeedbackButtons` | Share outfit composition across Home and Codi Book. Home hides the earlier read-only recommendation rating; recommendation scoring and separate feedback controls are unchanged. |
 | Garment choices | `GarmentChoiceField`: a minimum 48dp outlined field opening a scrollable sheet | Use radio selection and immediate closing for single values, and checkboxes, existing selection limits and a completion action for multiple values. Display labels continue to map to the existing stored codes. |
+
+The following presentation updates come from PR #151 (pending merge), building on [PR #136](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/136).
+
+| Component or role | Design |
+|---|---|
+| Onboarding headers | Use consistent header height and horizontal alignment; omit the welcome Back button and remove repeated app titles and Skip/Later actions. |
+| Capture guidance | Use a compact secondary action for examples and a neutral gray container for clothing instructions. The MY reanalysis guide retains Back but removes Skip. |
+| Wardrobe title | Use the shared tab-title typography. |
+| Home recommendation action | Place 새로 추천 below the outfit information, superseding the placement introduced in PR #136. |
 
 ### 8.2 Tab state and fit/mood edits
 
@@ -1573,7 +1586,11 @@ The existing revision-history and save actions move to the header, with an outli
 
 Body-photo picker cancellation and a round trip to the capture guide retain existing input. Deleting a photo is a separate action that affects only that view. Unreadable-photo and permission errors provide recovery, while cancellation returns without an error message. The bundled `body_capture_guide.png` is an AI-generated fictional adult capture example, not a user photo or an accuracy result.
 
-Photo registration uses one non-dismissible `WornBusyOverlay` for detection, generation or saving, with one stage message and spinner. This replaces competing progress indicators on individual cards and buttons while keeping the existing cost confirmation, image review and explicit save flow. Loading and failures do not publish unsaved garments as completed records.
+Photo registration uses shared processing feedback for detection, generation and saving. In PR #151, during garment generation, `rememberProgressMessage()` cycles through four messages every 10 seconds and retains the actual progress count.
+
+The rotation is presentation-only: it does not represent additional backend stages or estimate completion time. Completion and errors are displayed immediately. Other progress messages retain their existing four-second update interval.
+
+Existing generation confirmation, result review and explicit saving remain in place. Unsaved generated results are not published as saved wardrobe records.
 
 Implementation references: `docs/wardrobe/design.md`, `docs/wardrobe/architecture.md`, `docs/login/README.md` and `docs/recommendation/README.md` in the PR #82 source tree. Validation results and execution limits are recorded separately in `docs/login/VALIDATION.md`.
 
@@ -1806,8 +1823,14 @@ The body-analysis model is unchanged. Frame and silhouette cards derive their cl
 
 ### 10.9 Photo registration and wardrobe controls
 
-`WornBatchRegistration` uses the system picker for up to five source photos. `WornBatchViewModel` keeps per-photo detection, candidate selection, generated/reviewed garments, edits, failures and saved state. Photo analysis is sequenced; retry targets the failed photo, authentication failure stops subsequent uploads and cancellation invalidates late decoding results.
+The registration changes below extend PR #136 in PR #151 (pending merge).
 
-Gallery/camera replacement asks before discarding current drafts. Cancelling the confirmation or picker keeps them. Saved garments remain available and the screen remembers saved work across source replacement so leaving refreshes the wardrobe. Generation/unfinished-exit confirmations describe the action before proceeding. Onboarding reuses this registration flow.
+`WornBatchRegistration` accepts up to five source photos. Photo selection is staged locally for preview and removal; selecting photos does not immediately start server analysis. The explicit analysis action begins processing.
+
+`WornBatchViewModel` retains detection results, selections, generated garments, edits, errors and saved state per photo. The UI presents candidates and generated results across photos in a vertical list, while each item retains its association with its source photo.
+
+`generateAll()` and `saveAll()` coordinate work across photo drafts. Successful generation and saving are retained, so retries process unfinished work without repeating completed operations. A single save action coordinates existing save operations; it is not an atomic transaction across all photos.
+
+Authentication failure stops subsequent uploads, and cancellation invalidates late decoding results. Replacing source photos retains the existing draft-discard confirmation. Cancelling replacement preserves current work, and previously saved garments remain available.
 
 The rail opens a full grid with two-to-four columns, column buttons and one density step per pinch. Analysis and registration actions have equal widths; garment details expose a direct delete action and retain confirmation. Pinning a saved top, bottom or outerwear item navigates to Home and supplies `anchor_id`; removing/changing the pin resets recommendation state.
