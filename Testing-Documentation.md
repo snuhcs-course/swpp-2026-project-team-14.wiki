@@ -407,7 +407,7 @@ Backend tests, container checks, Android JVM unit tests and the debug APK build 
 
 #### Coverage per component compared against the target
 
-**Latest measurement (2026-12-03, `develop` at [859f3fe](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/859f3fe)),** with the commands in §2.1. Every backend component and the Android ViewModels meet their targets. The October table below keeps its original values for comparison.
+**Latest measurement (2026-12-03, `develop` at [859f3fe](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/859f3fe)),** with the commands in §2.1. Every component meets its target. The October table below keeps its original values for comparison.
 
 | Component / Layer | Target (C0 / C1) | Actual C0 | Actual C1 | Met | Scope |
 | --- | --- | --- | --- | --- | --- |
@@ -416,12 +416,13 @@ Backend tests, container checks, Android JVM unit tests and the debug APK build 
 | Recommendation logic | 90 % / 80 % | 93.3 % (2070/2219) | 84.9 % (586/690) | Yes | same |
 | Backend body analysis | 90 % / 80 % | 95.2 % (755/793) | 84.0 % (126/150) | Yes | same |
 | Virtual fitting API and jobs (`apps/fittings`) | 85 % / 75 % | 96.6 % (374/387) | 94.8 % (91/96) | Yes | same |
-| **Android ViewModels** | 60 % / 40 % | **77.3 %** (1043/1350) | **63.4 %** (622/981) | **Yes** | JVM unit tests only |
-| Android data/repository layer | 75 % / 50 % | 69.8 % (1835/2629) | 52.8 % (1098/2078) | Lines not met by JVM tests alone | JVM unit tests only |
+| **Android ViewModels** | 60 % / 40 % | **83.8 %** (1131/1350) | **68.3 %** (670/981) | **Yes** | JVM and device tests, merged |
+| Android data/repository layer | 75 % / 50 % | 83.9 % (2205/2629) | 64.3 % (1337/2078) | Yes | same |
+| Android UI | 40 % / – | 62.7 % (5128/8174) | 49.6 % (3174/6402) | Yes | same |
 
 - **Tests run:** backend pytest 373 passed, 1 skipped (the optional pose-model smoke test); Django 335 passed; Android JVM 502 passed, 0 failed. Backend total: 92.6 % of statements (6121/6608) and 85.0 % of branches (1609/1892).
-- **ViewModels:** 33.9 % of lines in October (merged JVM and device tests) and 77.3 % now from JVM tests alone.
-- **Not re-measured:** the merged JVM and device coverage. The data layer was 80.2 % merged in October; its JVM-only figure is not comparable with that value. Android UI is covered by device tests and has no new value.
+- **ViewModels:** 33.9 % of lines in October, 83.8 % now. JVM tests alone give 77.3 % for ViewModels, 69.8 % for the data layer and 5.2 % for the UI; the merged values above add the device tests.
+- **Device tests:** 202 on the emulator (Android 16): 185 passed, 9 skipped, 8 failed; coverage includes the lines the failed tests reached. Five failures expect earlier screens or data: logout now sits under 계정 설정, 홈 no longer shows star ratings, the wardrobe buttons have equal width, the delete dialog has new text, and one fake weather response lacks `temp`. Three stopped while waiting for the keyboard or window focus (`GlobalThemeTest`, `UxHierarchyTest.photoPreviewStaysInline…`, `UxPhaseOneTest.bodyInputKeeps…`); their cause is not confirmed. These tests need updating and are not part of the CI device job.
 
 **First measurement (2026-10-22)**
 
