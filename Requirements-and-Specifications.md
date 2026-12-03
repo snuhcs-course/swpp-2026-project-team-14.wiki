@@ -28,6 +28,7 @@
 | 1.12 | 2026-12-03 | Dongkun Moon | Added garment presentation, fitting progress, place search and alpha-feedback requirements. |
 | 1.13 | 2026-12-03 | Hyeon U Jeong | Expanded virtual-fitting references to 49 photographs with finer height and build choices. |
 | 1.14 | 2026-12-03 | Team 14 | Aligned all current specifications with develop and repaired revision-history presentation. |
+| 1.15 | 2026-12-03 | Juhyeon Choi | Updated onboarding and batch-photo requirements from PRs #136 and #151; distinguished pending changes from the frozen UAT baseline. |
 
 ## 1. Project Abstract
 
@@ -64,6 +65,10 @@ O = supported, X = not supported, △ = partly. Based on publicly described feat
 ---
 
 ## 4. Functional Requirements
+
+> **Iteration 5 UX update.** [PR #136](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/136) introduced multiple-photo registration and shared usability improvements. [PR #151](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/151) refines onboarding and extends registration to review, generate and save selected garments across photos together. The changes attributed to #151 are pending merge.
+>
+> Frozen UAT criteria remain as the original testing baseline. The updated onboarding behavior below supersedes their references to onboarding skip actions; recommendations still support accounts without body profiles.
 
 > **UAT stories (frozen at the end of Iteration 3).** These stories are tested in user acceptance testing and are not changed from now on: **US-B1** (with US-B2), **US-W2**, **US-W4**, **US-O1**, **US-O2**, **US-O3** and **US-O5**. They are grouped into five UAT tasks in [Testing Documentation](Testing-Documentation) §4. Every feature they specify must be built by the end of the project; US-O5-1 to O5-4 (suggesting what the wardrobe lacks) were implemented in Iteration 4 (PR #76) and are not part of UAT.
 
@@ -149,7 +154,11 @@ The wardrobe lets users photograph their clothes, estimate garment measurements 
 
 The wardrobe supports garment capture, measurement, analysis, editing and browsing without requiring a body profile. A wardrobe always belongs to an account: since PR #27 every wardrobe screen is reachable only after signing in, each garment and its photo are stored in that account's backend records, and the device keeps only a cache of that account's wardrobe metadata plus the garment-editor draft. Wardrobe APIs use the signed-in account.
 
-Photo registration accepts up to **five source photos** from the gallery. Each photo keeps its own detected garments, selections, edits, progress and retry. Replacing source photos asks before discarding drafts; cancelling the confirmation or picker preserves them, and garments already saved remain available. The wardrobe provides a hanging rail, a full grid with **two to four columns** controlled by buttons or pinch, a visible delete action with confirmation, and a top/bottom/outerwear pin for Home recommendations.
+Photo registration accepts up to **five source photos** from the gallery. In PR #151, users preview their selection before explicitly starting analysis. Candidates and generated results are displayed across photos in a vertical list. Users can generate and save selected garments across photos through shared actions. Successful results remain available after partial failures; retrying processes only unfinished work. Saving through one action does not imply an all-or-nothing database transaction.
+
+Each photo keeps its own detected garments, selections, edits, progress and retry. Replacing source photos asks before discarding drafts; cancelling the confirmation or picker preserves them, and garments already saved remain available.
+
+The wardrobe provides a hanging rail, a full grid with **two to four columns** controlled by buttons or pinch, a visible delete action with confirmation, and a top/bottom/outerwear pin for Home recommendations.
 
 #### US-W1 · Measure a garment without a reference object
 
@@ -488,24 +497,28 @@ Account APIs and local caches are scoped to the signed-in user.
 
 These requirements cover preference storage and editing. Recommendation behavior and conversational styling remain in §4.3.
 
-#### US-N1 · Start with optional onboarding
+#### US-N1 · Complete guided onboarding
 
-*As a new user, I want a short setup that I can skip, so that I can enter the app before completing every profile and wardrobe detail.*
+*As a new user, I want a clear setup flow for my preferences, body information and clothes, so that I can start using StyleMate with my own wardrobe.*
+
+The following onboarding criteria describe PR #151 (pending merge).
 
 | # | Acceptance criterion |
 |---|---|
-| N1-1 | **Given** incomplete onboarding, **when** I sign in, **then** I see welcome, fit, mood, optional body input/results, wardrobe setup/registration and completion in an eight-step flow. The shared header has one skip action at the upper right. |
-| N1-2 | **Given** the fit step, **when** it first opens, **then** nothing is selected and every choice can be deselected. Continuing with no selection confirms regular. Skipping body analysis also skips its result screen. |
-| N1-3 | **Given** wardrobe setup, **when** I add clothes, **then** the app shows top, bottom and outerwear counts in equal-width columns with dividers. Two tops, two bottoms and one outerwear item are suggestions, not completion requirements. Registration repeats through Step 7 and returns to Step 6; shoe registration is not recommended in this onboarding flow. |
+| N1-1 | **Given** incomplete onboarding, **when** I sign in, **then** I enter the eight-step setup flow. No step offers Skip or Later. The welcome screen has no Back button, and subsequent steps use consistent headers and step indicators. |
+| N1-2 | **Given** the fit step, **when** it opens, **then** choices start unselected and can be deselected. Continuing without a fit selection confirms regular. |
+| N1-3 | **Given** the wardrobe step, **when** I open it, **then** I can select clothing photos directly, preview them and remove unwanted photos before starting analysis. Garment-only and worn-photo examples explain the supported inputs. |
+| N1-4 | **Given** multiple analyzed photos, **when** I review detected garments, **then** candidates appear in one vertical list and I can generate all selected garments with one action. |
+| N1-5 | **Given** generated results, **when** I confirm the selected garments, **then** they are saved together through one user action. Retrying after a partial failure does not repeat successful generation or saving. |
 
 #### US-N2 · Resume and finish setup
 
-*As a user, I want to continue an interrupted setup and finish it without filling in every detail, so that partial setup does not block use of the app.*
+*As a user, I want to resume an interrupted setup without losing my work, so that I can finish without entering the same information again.*
 
 | # | Acceptance criterion |
 |---|---|
 | N2-1 | **Given** I close the app partway through setup, **when** I reopen it, **then** the last saved step, selections, numeric body input, analysis result and garment-editor draft can be restored. Body photos must be selected again; a missing temporary capture requires retaking the photo. |
-| N2-2 | **Given** I skip all optional setup, **when** I finish, **then** onboarding does not repeat. Recommendations do not require body analysis; missing suitable tops/bottoms produce wardrobe guidance, while missing body data offers an optional analysis entry. |
+| N2-2 | **Given** I complete onboarding, **when** I sign in again, **then** completed setup is not repeated. Accounts without body profiles can still receive recommendations, and missing suitable garments produce wardrobe guidance. |
 | N2-3 | **Given** the completion screen, **when** I tap 홈으로 가기, **then** the entered account information is retained and onboarding is not shown again. The summary shows preferences, garment count and whether body information is saved, with guidance when a top or bottom is still needed. |
 | N2-4 | **Given** an account with established profile information or registered garments and no onboarding draft in progress, **when** its setup state is resolved, **then** onboarding is not repeated unnecessarily. A new account's default regular fit alone does not count as completed setup. |
 | N2-5 | **Given** onboarding in progress, **when** I save partial information or return to setup, **then** unfinished preference and garment-editor drafts remain available rather than being treated as completed onboarding. |
@@ -692,8 +705,9 @@ PR #49 introduced the OpenRouter understanding path described in NFR-W5. The fol
 | NFR-L4 | **Recoverable storage and network failures** | Preserve existing account caches and user input on failure; prevent duplicate account operations. | Atomic local replacement, explicit errors and stable save/request IDs. |
 | NFR-L5 | **Consistent data retrieval** | A large account must not fail simply because its whole list exceeds one response limit. | Bounded paginated lists; replace the wardrobe cache only after every page succeeds. |
 | NFR-L6 | **Authentication required for every service feature** | No screen or API may serve wardrobe, body, recommendation or profile data without a valid account token. | Implemented on `develop`: without a session the app shows only login/registration, and every `/api/` route except `auth/register/`, `auth/login/` and `/healthz/` requires a Bearer token. The guest service endpoints have been removed. |
-| NFR-N1 | **Optional and resumable setup** | Setup completion is independent of body analysis and garment targets. | Separate per-account local progress/completion state and reusable body/wardrobe screens implemented. Since PR #27 setup runs inside an account, so it is no longer independent of registration. |
-| NFR-N2 | **Consistent interaction** | Reuse the shared white background, black emphasis, neutral gray palette, typography and headers; avoid duplicate skip actions. | Shared components, one upper-right skip action and the Step 6 count layout are retained in the common theme. |
+| NFR-N1 | **Resumable setup** | Preserve account-scoped progress and unfinished input across interruptions. | Account-scoped drafts remain supported. PR #151 removes Skip/Later actions from onboarding. |
+| NFR-N2 | **Consistent interaction** | Use shared typography, headers, white backgrounds, black emphasis and neutral grays. | PR #151 aligns onboarding header space, removes the repeated app title and standardizes the wardrobe title. |
+| NFR-N3 | **Processing feedback** | Provide readable waiting messages without delaying completion or errors. | PR #151 rotates garment-generation copy every 10 seconds while retaining the actual progress count. Completion and errors are shown immediately. |
 
 ### 5.5 Virtual fitting
 
@@ -734,20 +748,20 @@ PR #49 introduced the OpenRouter understanding path described in NFR-W5. The fol
 
 ![Body analysis wireframe](images/body-analysis-wireframe.png)
 
-This wireframe illustrates the earlier body-analysis subflow. The current photo-input behavior is specified below and in §4.6; the integrated eight-step onboarding and MY layout are in §6.4. Body analysis remains optional during onboarding.
+This wireframe illustrates the earlier body-analysis subflow. The current photo-input behavior is specified below and in §4.6; the integrated eight-step onboarding and MY layout are in §6.4. PR #151 removes onboarding Skip/Later actions and the Skip action from the MY reanalysis guide; accounts without body profiles remain supported.
 
 | Screen | What it does | Allowed inputs | Not allowed / failure handling | What happens on click |
 |---|---|---|---|---|
-| **1 Capture guide** | Shows how to take the photos (front and side figures, 5 rules, privacy note). | 사진 찍으러 가기, 건너뛰기 | — | 사진 찍으러 가기 → photo input. 건너뛰기 → main app (profile can be created later). |
-| **2 Photo input** | Collects front and side photos, height, optional weight and gender, with a capture-example entry. | Photos from 카메라 or 앨범; height 100–220 cm; weight 30–200 kg (optional); gender 여성 / 남성 / 선택 안 함. | 분석하기 is disabled without both photos and valid inputs. Picker cancellation and returning from the guide preserve existing input. An unreadable replacement keeps the previous photo and shows guidance. | 분석하기 → analyzing. 촬영 예시 → guide → same input. Removing a photo affects only that photo. |
+| **1 Capture guide** | Shows front/side capture instructions, privacy guidance and a neutral gray clothing-tip card. | Continue to photo input and Back; no Skip action in PR #151. | Returning from the guide preserves existing input. | Continue → photo input; Back → the preceding screen. |
+| **2 Photo input** | Collects front and side photos, height, optional weight and gender, with a compact capture-example action and neutral gray clothing guidance in PR #151. | Photos from 카메라 or 앨범; height 100–220 cm; weight 30–200 kg (optional); gender 여성 / 남성 / 선택 안 함. | 분석하기 is disabled without both photos and valid inputs. Picker cancellation and returning from the guide preserve existing input. An unreadable replacement keeps the previous photo and shows guidance. | 분석하기 → analyzing. 촬영 예시 → guide → same input. Removing a photo affects only that photo. |
 | **3 Analyzing** | Progress indicator while the server analyses the photos. | — | Rejected photo → back to input with a specific hint (2b). No connection or server error → back to input with a retry message. | — |
-| **4 Results (AI가 추정한 체형)** | Editable measurements, warnings, frame/silhouette and styling insights. | Tap a body part, edit within its supported range, open all measurements; fit/style controls outside onboarding. | The editor shows each range; saving names invalid values. Unsupported loose-clothing insights stay hidden. | Edit → dialog; retake/back → photo input; confirm → onboarding wardrobe setup; save after re-analysis → main app. |
+| **4 Results (AI가 추정한 체형)** | Editable measurements, warnings, frame/silhouette and styling insights. PR #151 reuses the MY reference image, which is not a reconstruction of the user, and shows all measurements without an expansion animation. | Tap a body part, edit within its supported range, open all measurements; fit/style controls outside onboarding. | The editor shows each range; saving names invalid values. Unsupported loose-clothing insights stay hidden. | Edit → dialog; retake/back → photo input; confirm → onboarding wardrobe setup; save after re-analysis → main app. |
 | **5 MY / body details** | MY summarizes the profile; the body-information entry opens saved measurements, a reference figure, insights, basic information and the estimate disclaimer. | Open body details; 체형 다시 분석하기; 체형 프로필 삭제. | The reference figure is not a reconstruction of the user. Delete asks for confirmation and retains style preferences. | Body entry → details. Re-analysis → flow with values pre-filled. Delete → confirm → body profile removed. |
 | **Frame, silhouette and privacy** | Results and MY body details show the 골격 타입 card and silhouette; photo selection shows the deletion notice. | Measurement editing displays its supported range. | Out-of-range values are named and not saved; missing/loose-clothing data suppresses unsupported insights. | Open body details → frame/shares, silhouette and styling tips. |
 
 ### 6.2 Wardrobe
 
-The wireframe shows the earlier capture, analysis and saving flow. PR #82 uses separate garment-details, editing and matching screens, as described in the table below. Loading, empty content and errors are distinct; failed refreshes retain existing content. The deletion images below show the earlier entry point; current deletion starts from the details more menu.
+The wireframe shows the earlier capture, analysis and saving flow. PR #82 uses separate garment-details, editing and matching screens, as described in the table below. Loading, empty content and errors are distinct; failed refreshes retain existing content. The deletion images below show the earlier entry point; PR #136 exposes a direct delete action in garment details while retaining confirmation.
 
 ![Wardrobe screen flow and failure handling](images/wardrobe-wireframe.png)
 
@@ -776,6 +790,8 @@ The wireframe shows the earlier capture, analysis and saving flow. PR #82 uses s
 | Analysis credentials or model configuration are invalid | Show guidance to check the server's garment-analysis API configuration without displaying credentials or raw provider messages. | implemented |
 
 ### 6.3 Outfit recommendation and conversational styling
+
+PR #151 restores the Home 새로 추천 button below the outfit information, superseding its placement above the outfit in PR #136.
 
 The styling interface lets users receive outfit recommendations from their registered wardrobe,
 give feedback on them, keep the ones they like and refine an outfit through conversation.
@@ -867,7 +883,7 @@ or server failure.
 
 ### 6.4 Login and onboarding
 
-The table describes the current login-required and onboarding flows. The earlier login and onboarding images are historical wireframes.
+The table describes the login-required flow and the revised onboarding in PR #151 (pending merge). The earlier login and onboarding images are historical wireframes.
 
 ![Login and profile wireframe](images/login-account-flow.png)
 
@@ -880,11 +896,11 @@ The table describes the current login-required and onboarding flows. The earlier
 | **Account settings** | Shows the signed-in ID and logout. | Back; 로그아웃. | Logout requires confirmation. A failed logout keeps the session and permits retry. | Confirm logout → existing authenticated-session teardown → login screen. |
 | **Login screen** | The app's entry point when there is no session: accepts ID/password and links to registration. | ID, password, visibility toggle, login, registration. | There is no close and no guest action. Wrong credentials keep the screen and show one common error. Requests and links are disabled while busy; a rate-limit countdown blocks resubmission. | Login success → onboarding, or 홈 for an account that finished setup; 회원가입 → registration. |
 | **Registration** | Collects only ID, password and confirmation. | Required credentials, password visibility, back, register. | ID/password rules, mismatch, duplicate ID and connectivity failures are shown without discarding the form. | Success → signed in, then onboarding; back → login screen. |
-| **1 Welcome** | Introduces StyleMate, after signing in. | 시작하기, upper-right skip. | The login link was removed; onboarding is reached only with an account. | Start → 2; skip → main app. |
-| **2 Fit / 3 Mood** | Collects multiple preferences. | Toggle choices, next, back, upper-right skip. | Fit starts unselected; continue with no fit → regular. | Continue → next step; back preserves the saved draft. |
-| **4 Body input / 5 Results** | Reuses the body-photo input and editable measurement results. | Front/side photos, height, optional weight/gender; review/edit; skip. | Analysis needs both photos and valid inputs. Invalid photos/server failures keep input for retry. Analysis in progress prevents duplicate requests and navigation. | Analyze → 5; confirm → 6; skip body → 6. Body measurement details remain in §6.1. |
-| **6 Wardrobe setup / 7 Registration** | Shows top, bottom and optional outerwear counts and repeats garment registration. | Add/edit a garment; next, back or skip; existing registration/editor controls. | Targets are optional. Failures preserve drafts; no extra lower skip action is added. | Add/edit → 7; save/cancel → 6; next/skip → 8. Capture/measurement details remain in §6.2. |
-| **8 Completion** | Summarizes preferences, garment count and whether body information is saved. | 홈으로 가기, back. | Missing tops/bottoms prompt wardrobe guidance. Existing accounts with established data avoid unnecessary onboarding; unfinished drafts remain resumable. | 홈으로 가기 → main app. |
+| **1 Welcome** | Introduces setup after sign-in. | 시작하기. | No Back, Skip or repeated app title. Header space aligns with later steps. | Start → 2. |
+| **2 Fit / 3 Mood** | Collects preferences. | Toggle choices, next and back. | No Skip/Later action. Draft selections are retained. Continuing without a fit selection confirms regular. | Continue → next step. |
+| **4 Body input / 5 Results** | Collects photos and displays editable measurements. | Photo inputs, body information, analysis and measurement editing. | Analysis requires both photos and valid inputs; duplicate requests are blocked. Failed analysis preserves input for retry. Guidance uses a compact example action and a neutral gray clothing-tip card. | Analyze → 5; confirm → 6. |
+| **6 Photo selection / 7 Registration** | Selects photos, analyzes garments and reviews generated results. | Preview/remove photos, explicitly start analysis, select garments, generate and save. | Up to five photos. Partial failures preserve successful work. No category-count introduction or Skip/Later action. | Analyze → candidates; generate → results; save → 8. |
+| **8 Completion** | Summarizes saved setup information. | 홈으로 가기 and back. | Completed setup is retained for the account. | 홈으로 가기 → main app. |
 
 ### 6.5 Virtual fitting
 
