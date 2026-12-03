@@ -407,7 +407,23 @@ Backend tests, container checks, Android JVM unit tests and the debug APK build 
 
 #### Coverage per component compared against the target
 
-**Latest measurement (2026-12-03, `develop` at [859f3fe](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/859f3fe)),** with the commands in §2.1. Every component meets its target. The October table below keeps its original values for comparison.
+**Latest measurement (2026-12-03, with [PR #150](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/150) and [PR #154](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/154), both in review).** #154 adds tests only, for backend failure cases and for screens without a device test; models, prompts and app behaviour are unchanged.
+
+| Component / Layer | Target (C0 / C1) | Actual C0 | Actual C1 | Before (C0) | Met |
+| --- | --- | --- | --- | --- | --- |
+| Backend authentication and profile | 90 % / 80 % | 97.8 % (407/416) | 94.0 % (126/134) | 97.8 % | Yes |
+| Backend wardrobe and outfits | 85 % / 75 % | **96.0 %** (2323/2419) | 88.9 % (601/676) | 88.9 % | Yes |
+| Recommendation logic | 90 % / 80 % | **95.4 %** (2116/2219) | 87.4 % (603/690) | 93.3 % | Yes |
+| Backend body analysis | 90 % / 80 % | **96.3 %** (764/793) | 85.3 % (128/150) | 95.2 % | Yes |
+| Virtual fitting API and jobs | 85 % / 75 % | **100 %** (387/387) | 99.0 % (95/96) | 96.6 % | Yes |
+| Android ViewModels | 60 % / 40 % | 83.8 % (1131/1350) | 68.4 % (671/981) | 83.8 % | Yes |
+| Android data/repository layer | 75 % / 50 % | 83.8 % (2206/2631) | 64.5 % (1341/2078) | 83.9 % | Yes |
+| Android UI | 40 % / – | **74.1 %** (6058/8174) | 53.7 % (3438/6402) | 62.7 % | Yes |
+
+- **Tests run:** backend pytest 394 and Django 365 passed; Android JVM 503 passed; device tests 213: 204 passed, 9 skipped, 0 failed. Android values merge JVM and device tests.
+- **Backend total:** 96.3 % of statements (6361/6608) and 89.3 % of branches (1689/1892).
+
+**`develop` before these tests (2026-12-03, [859f3fe](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/859f3fe)),** with the commands in §2.1. Every component meets its target. The October table below keeps its original values for comparison.
 
 | Component / Layer | Target (C0 / C1) | Actual C0 | Actual C1 | Met | Scope |
 | --- | --- | --- | --- | --- | --- |
