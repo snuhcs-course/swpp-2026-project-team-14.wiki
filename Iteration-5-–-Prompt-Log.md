@@ -108,3 +108,32 @@ The 46 entries below cover the Iteration 5 feature feedback (#93, #95, #97), the
 | D44 | 12-03 00:44 | "Add the silhouette shape to the card too." | 4a30226 |
 | D45 | 12-03 00:53 | "Smooth the outline into curves. On the photo input screen only, remove the 전송 – 치수 분석 – 즉시 삭제 steps; keep them on the capture guide." | 4d3876f |
 | D46 | 12-03 01:42 | "Write all of our Iteration 5 parts in the wiki." | This report section, the prompt log and the Requirements, Design and Testing updates |
+
+---
+
+## Juhyeon Choi — OpenAI Codex, PR #136 and #151
+
+Selected exchanges from 2026-11-30 to 2026-12-03. Korean prompts are edited for readability while preserving their original intent. Dates use the work-period range because individual message timestamps are unavailable. Outcomes summarize the resulting implementation, including follow-up corrections.
+
+PR #136 established multiple-photo registration with per-photo review and recovery. The exchanges below document the requests and subsequent workflow refinements supported by the available conversation. Earlier prompts are not reconstructed from commit descriptions.
+
+### Multiple-photo registration and combined processing
+
+| ID | Date | Prompt (edited) | Outcome |
+|---|---|---|---|
+| J01 | 11-30–12-03 | “사진을 여러 장 선택해서 옷을 등록할 수 있도록 해 주세요.” | Established the multi-photo requirement. PR #136 provided selection of up to five photos with separate analysis results, selections, errors and saved state. This initially remained a per-photo review and registration flow. |
+| J02 | 11-30–12-03 | “사진별 결과를 탭으로 나누지 말고 하나의 세로 목록에서 확인할 수 있게 해 주세요. 선택한 옷은 사진마다 생성 버튼을 누르지 않고 한 번에 생성할 수 있어야 합니다.” | Expanded the requirement to combined review and processing. Codex added `photos()`, `generateAll()` and `saveAll()` around the existing photo drafts and operations. Item actions in the combined list locate the owning photo through `focusItem()`. [`091aa51`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/091aa51). |
+| J03 | 11-30–12-03 | “온보딩의 옷 등록 단계에서는 단순히 다음으로 넘어가는 대신, 옷을 추가하는 동작으로 이어지도록 해 주세요.” | Changed the onboarding action toward actual registration. Subsequent revisions embedded the shared registration screen directly in onboarding instead of retaining a separate category-count introduction. The implementation reused the existing registration model. [`a98fe85`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a98fe85), [`dabe8ab`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/dabe8ab). |
+| J04 | 11-30–12-03 | “‘등록할 옷을 골라주세요’ 화면의 문구와 구성을 객관적으로 검토하고, 사용자가 다음 행동을 쉽게 이해할 수 있도록 개선해 주세요.” | After review and approval, Codex added direct photo selection, previews and removal before an explicit analysis action. An interaction test checks that selecting a photo causes no upload until analysis is requested. [`dabe8ab`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/dabe8ab). |
+
+The recovery details were Codex’s implementation contribution, not separate technical requirements dictated in these prompts. Batch operations retain photo-level state. A regression test makes the second photo’s save fail, retries, and checks that the first photo is not saved again. Existing item-level recovery remains necessary for partially generated results; batch generation does not automatically regenerate every failed item.
+
+### Reusing existing design and reviewing the implemented flow
+
+| ID | Date | Prompt (edited) | Outcome |
+|---|---|---|---|
+| J05 | 11-30–12-03 | “체형 결과에는 새로운 인체 도식 대신 MY 화면에서 이미 사용하는 참고 이미지를 재사용해 주세요.” | Codex reused `BodySummaryFigure` while retaining measurement review and editing. The image remains a reference rather than a reconstruction of the user. [`a98fe85`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a98fe85). |
+| J06 | 11-30–12-03 | “체형 촬영 가이드와 온보딩 화면의 헤더 패딩과 정렬을 통일해 주세요.” | Updated shared header presentation and capture guidance. Reviewing the later screens revealed that consistency still needed to include the welcome screen’s reserved header space, addressed in J07. |
+| J07 | 11-30–12-03 | “온보딩 첫 화면과 이후 단계의 상단 영역을 같은 위치에 맞추고, 모든 단계에서 건너뛰기와 나중에 하기를 제거해 주세요. 진행 표시는 이전 형식으로 돌려 주세요.” | Reserved the same header space on the welcome screen, removed Skip/Later actions and restored the `STEP 01 / 08` format. Added a UI check for consistent progress-indicator position across all eight steps. [`091aa51`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/091aa51). |
+| J08 | 11-30–12-03 | “홈의 새로 추천 버튼이 왜 위로 이동했는지 확인하고, 원래 위치로 옮겨 주세요.” | Checked the earlier layout change rather than attributing it to the current edit without evidence. Restored the action below `OutfitInformation`. [`091aa51`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/091aa51). |
+| J09 | 11-30–12-03 | “옷 이미지 생성 중에는 같은 안내 문구만 계속 표시하지 말고, 10초마다 문구가 하나씩 바뀌도록 해 주세요.” | Added four rotating generation messages while retaining the actual progress count. The rotation does not represent new backend stages or delay completion and errors. [`1fb7649`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/1fb7649). |
