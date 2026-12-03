@@ -415,7 +415,7 @@ Backend tests, container checks, Android JVM unit tests and the debug APK build 
 | Backend wardrobe and outfits (`apps/wardrobe`, `apps/outfits`) | 85 % / 75 % | 88.9 % (2151/2419) | 80.5 % (544/676) | Yes | same |
 | Recommendation logic | 90 % / 80 % | 93.3 % (2070/2219) | 84.9 % (586/690) | Yes | same |
 | Backend body analysis | 90 % / 80 % | 95.2 % (755/793) | 84.0 % (126/150) | Yes | same |
-| Virtual fitting API and jobs (`apps/fittings`) | no separate target | 96.6 % (374/387) | 94.8 % (91/96) | – | same |
+| Virtual fitting API and jobs (`apps/fittings`) | 85 % / 75 % | 96.6 % (374/387) | 94.8 % (91/96) | Yes | same |
 | **Android ViewModels** | 60 % / 40 % | **77.3 %** (1043/1350) | **63.4 %** (622/981) | **Yes** | JVM unit tests only |
 | Android data/repository layer | 75 % / 50 % | 69.8 % (1835/2629) | 52.8 % (1098/2078) | Lines not met by JVM tests alone | JVM unit tests only |
 
