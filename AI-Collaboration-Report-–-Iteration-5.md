@@ -6,6 +6,7 @@
 |---|---|---|---|
 | 0.1 | 2026-11-26 | Ki Hwan Kim | Added the server alerting and recovery (issue #103) and in-app satisfaction ratings (issue #106) sections, based on the [[Iteration 5 – Prompt Log]] entries A01–A08 and R01–R05. |
 | 0.2 | 2026-12-03 | Dongkun Moon | Added the feature feedback, garment display, fitting flow and alpha follow-up section (PR #94–#140), based on the [[Iteration 5 – Prompt Log]] entries D01–D46. |
+| 0.3 | 2026-12-03 | Juhyeon Choi | Added multi-photo registration and onboarding collaboration for PRs #136 and #151, including workflow revisions, per-photo state, recovery and validation. |
 
 ---
 
@@ -274,3 +275,137 @@ I did not edit code by hand this iteration. My own work was in the checks and de
 - **Ask what the model can do before designing a screen around it.**
 - **Name what must stay unchanged** when asking for "better accuracy" close to a deadline.
 - **Test with real phone photos and real input** (Korean typing, gallery photos), not only the agent's samples.
+
+---
+
+## Multi-photo garment registration and onboarding (PR #136, #151) — Juhyeon Choi
+
+| | |
+|---|---|
+| **Scope** | Multi-photo garment registration, combined review and batch actions, onboarding integration, shared UI and recovery behavior |
+| **Tool / model** | OpenAI Codex, used as a coding agent in the local repository and with a connected Android device |
+| **Period** | 2026-11-30 ~ 2026-12-03 |
+| **Work** | Issues [#135](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/135), [#152](https://github.com/snuhcs-course/swpp-2026-project-team-14/issues/152); PRs [#136](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/136), [#151](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/151) |
+| **Full prompt log** | [[Iteration 5 – Prompt Log]] |
+
+### a) Where AI was used
+
+I used Codex to extend clothing registration from selecting several photos to reviewing and processing their garments in one flow. I identified problems in the user experience, defined the intended behavior and reviewed the screens on my device. Codex inspected the existing code, chose implementation approaches, wrote the changes and performed automated checks.
+
+PR #136 introduced selection of up to five photos, with separate results and recovery state for each photo. During review, I found that users still had to move between photo results and repeat generation actions. I requested a combined vertical review and one action for generating selected garments. PR #151 extended the existing implementation to support this workflow, including combined saving.
+
+| Area | Files | Evidence |
+|---|---|---|
+| Multi-photo analysis and per-photo drafts | `WornBatchViewModel.kt`, `WornBatchRegistration.kt` | PR #136 |
+| Combined review, generation and saving | `WornBatchViewModel.kt`, `WornBatchRegistration.kt`, `WornBatchReviewScreen.kt` | [`091aa51`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/091aa51) |
+| Direct photo selection within onboarding | `OnboardingScreen.kt`, `WornBatchRegistration.kt` | [`dabe8ab`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/dabe8ab) |
+| Existing image and presentation reuse | `BodySummaryFigure.kt`, `ReviewScreen.kt`, `ScreenComponents.kt` | [`a98fe85`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/a98fe85) |
+| Recovery and interaction checks | `WornBatchViewModelTest.kt`, `OnboardingTest.kt` | PR #151 |
+
+**Deliberately not done by AI**
+
+- **Workflow decisions:** I decided that accepting several photos was insufficient if users still had to repeat review and generation actions.
+- **Product and design decisions:** I chose reuse of the MY image, removal of Skip/Later actions and the intended placement of the Home recommendation action.
+- **Judging the screens:** I reviewed the app on the connected device and identified confusing transitions, inconsistent alignment and unnecessary repetition.
+
+The draft structure, batch-operation methods and regression tests were Codex’s implementation contributions. I did not prescribe those methods or design every recovery mechanism myself.
+
+### b) Prompt history
+
+Representative prompts are edited summaries of my original Korean requests, preserving their intent rather than reproducing the conversation verbatim.
+
+| Stage | Prompt |
+|---|---|
+| Multiple-photo input | “사진을 여러 장 선택해서 옷을 등록할 수 있도록 해 주세요.” |
+| Combined workflow | “사진별 결과를 탭으로 나누지 말고 하나의 세로 목록에서 확인할 수 있게 해 주세요. 선택한 옷은 사진마다 생성 버튼을 누르지 않고 한 번에 생성할 수 있어야 합니다.” |
+| Registration entry | “온보딩의 옷 등록 단계에서는 단순히 다음으로 넘어가는 대신, 옷을 추가하는 동작으로 이어지도록 해 주세요.” |
+| Existing design reuse | “체형 결과에는 새로운 인체 도식 대신 MY 화면에서 이미 사용하는 참고 이미지를 재사용해 주세요.” |
+| Cross-screen consistency | “첫 화면과 이후 단계의 상단 영역을 같은 위치에 맞추고, 모든 단계에서 건너뛰기와 나중에 하기를 제거해 주세요.” |
+| Photo-selection review | “옷 등록 화면의 문구와 구성을 검토하고, 사용자가 다음 행동을 쉽게 이해할 수 있도록 개선해 주세요.” |
+
+### c) What AI did well
+
+| What worked | Evidence | Why it helped |
+|---|---|---|
+| Extended the existing state model. | `PhotoDraft` retains each photo’s state, upload bytes and operation identifier. `checkpoint()` and `activatePhoto()` preserve and restore drafts during batch operations. | A combined interface did not erase the separate selections, errors and saved results needed for recovery. |
+| Preserved item ownership in the combined list. | `photos()` exposes all photo states; `focusItem()` locates the source photo before applying item changes. | Editing an item from the combined review still updates the correct photo draft. |
+| Reused existing generation and save operations. | `generateAll()` and `saveAll()` coordinate `generateCurrent()` and `saveCurrent()`. | One user action can process several photos without introducing a separate registration implementation or an atomic transaction across all photos. |
+| Retained successful work during retries. | Completed generation is not repeated by another batch-generation action; photos with recorded successful saves are skipped during another save attempt. | Failure in one photo does not require repeating successful work in another. |
+| Reused the registration screen within onboarding. | `WornRegistration` is embedded in the onboarding route with an onboarding header. | Onboarding and wardrobe registration share behavior rather than maintaining separate flows. |
+
+The recovery test `oneActionGeneratesAllPhotosAndSaveRetryDoesNotDuplicateCompletedPhoto()` processes two photos, makes the second save fail and retries. It verifies that the first photo receives only one save request while the second is attempted again. Another test checks that retrying a failed photo preserves another photo’s successful analysis.
+
+The implementation does not automatically regenerate every failed item. Photos with prepared items are excluded from another `generateAll()` pass; item-level refresh, regeneration and image-choice controls remain available for resolving those results.
+
+Before the final message-copy adjustment, recorded local checks included 503 unit tests, lint, a build and 17 related device checks. The latest head also passed both [Frontend CI jobs](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/47079450323). These checks do not cover every UI regression or establish a live paid-generation result; failure scenarios used controlled responses.
+
+### d) Hallucinations and errors
+
+| Problem | What happened | Correction |
+|---|---|---|
+| Multi-photo support still required repeated work. | Users could select several photos but reviewed and generated results photo by photo. | I requested a combined list and shared generation action; Codex extended the existing model with batch operations. |
+| The onboarding registration entry remained indirect. | An intermediate introduction appeared before users could select photos. | Codex embedded the registration screen directly, with previews and an explicit analysis action. |
+| Individual screen changes did not ensure consistency. | The welcome screen and subsequent steps differed in alignment, and unwanted navigation actions remained. | I reviewed the sequence and specified common placement and navigation rules; Codex updated the header and tests. |
+| The image interpretation did not match the app. | The proposed body-diagram direction differed from the MY reference image I intended. | I identified the existing image to reuse. |
+
+The first case was a scope expansion rather than a violation of the original specification: issue #135 and PR #136 explicitly described per-photo review and registration. Reviewing the working flow revealed that this still left too much repeated work.
+
+The important limitation was treating support for multiple inputs as sufficient for the intended experience. My follow-up request changed the acceptance condition from selecting several photos to handling their results together.
+
+### e) Prompt revisions
+
+**1. From feature support to an end-to-end workflow**
+
+| | Prompt | Effect |
+|---|---|---|
+| **Before** | “사진을 여러 장 선택해서 옷을 등록할 수 있도록 해 주세요.” | Supported multiple source photos with per-photo processing. |
+| **After** | “여러 사진의 결과를 하나의 세로 목록에 표시하고, 선택한 옷을 한 번에 생성할 수 있도록 해 주세요.” | Required review and processing to work across photos, not only the picker. |
+
+**Why the first request was insufficient:** It described input quantity but did not define the complete review and processing workflow.
+
+I identified the repeated actions and decided the intended experience. Codex chose to combine presentation and processing while retaining separate photo drafts. This preserved the information needed to associate edits and failures with the correct source and retain successful saves.
+
+**2. Using the existing design as an implementation constraint**
+
+| | Prompt | Effect |
+|---|---|---|
+| **Before** | “온보딩에 나오는 캐릭터 이미지를 사람 모습의 이미지로 바꿔 주세요.” | Left room for a new visual interpretation. |
+| **After** | “새로운 인체 도식 대신 MY 화면에서 이미 사용하는 이미지를 재사용해 주세요.” | Identified the existing component that should define the result. |
+
+**Why the first request was insufficient:** It specified a visual direction without identifying the existing asset that already met the need.
+
+I chose reuse instead of another new image. Codex reused `BodySummaryFigure` while retaining measurement review and editing. This made the change consistent with the existing app without requiring a new body visualization.
+
+**3. Turning screen review into checks of the interaction**
+
+| | Prompt | Effect |
+|---|---|---|
+| **Initial request** | “온보딩과 체형 촬영 가이드의 헤더를 통일해 주세요.” | Established a shared presentation goal. |
+| **Review feedback** | “첫 화면과 이후 단계의 상단 영역 위치를 맞추고, 모든 단계에서 건너뛰기와 나중에 하기를 제거해 주세요.” | Identified differences remaining across the sequence. |
+| **Further review** | “옷 등록 화면의 문구와 구성을 검토하고, 다음 행동을 쉽게 이해할 수 있도록 개선해 주세요.” | Led to direct selection, preview/removal and an explicit analysis action. |
+
+**What the review added:** I evaluated the implemented flow rather than treating the first code change as completion. Codex translated parts of the feedback into checks for consistent progress-indicator position and for photos remaining unuploaded until the analysis action is pressed.
+
+These checks verify specific behavior. Device review was still needed to judge whether the sequence and presentation made sense.
+
+### f) Manual fixes and why
+
+My interventions were product decisions and review corrections. Codex applied the code changes and wrote the related tests.
+
+| My intervention | Reason |
+|---|---|
+| Required combined review and generation across photos. | Reduce repeated work throughout registration, not only during photo selection. |
+| Chose the existing MY reference image. | Keep the result consistent with the app’s established presentation. |
+| Requested a direct registration action within onboarding and reviewed the resulting screen. | Remove an unnecessary transition and make the next action clear. |
+| Reviewed alignment and navigation across the complete onboarding sequence. | Catch inconsistencies that were less apparent when screens were changed individually. |
+| Questioned the Home recommendation button’s changed position. | Check the earlier layout decision and restore the intended placement. |
+
+Codex contributed technical details that I had not specified at the method level, including draft-state handling during batch operations and the interrupted-save regression test. These were AI implementation contributions; my role was to define and review the behavior they supported.
+
+### Takeaways for the final iteration
+
+- Evaluate the whole workflow, not only whether an input feature exists.
+- A combined interface can still require separate internal state for ownership, errors and recovery.
+- Identify existing components and design constraints when directing AI changes.
+- Use device review and focused regression tests together; they answer different questions.
+- Distinguish human product decisions from the implementation choices and code contributed by AI.
