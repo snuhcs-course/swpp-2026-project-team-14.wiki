@@ -23,11 +23,10 @@
 | 1.7 | 2026-11-12 | Dongkun Moon | Iteration 4: added NFR-O13 (rule compliance) and NFR-O14 (avoiding clearly bad outfits) with the results of the recommendation evaluation (PR #80). |
 | 1.8 | 2026-11-19 | Juhyeon Choi | Iteration 4: added core-flow usability requirements from PR #82 for edit drafts, standalone garment photos, chat continuity and Codi Book browsing; updated MY, onboarding, fitting and shared UI descriptions. |
 | 1.9 | 2026-11-19 | Dongkun Moon | Renamed the calendar entry in O1-10 to MY → 캘린더 연동, matching PR #82. |
-
----
 | 1.10 | 2026-11-26 | Team 14 | Updated current account scope, save/rotation behavior and implemented UI requirements. |
 | 1.11 | 2026-11-26 | Ki Hwan Kim | Iteration 5: added §4.7 in-app satisfaction ratings (US-R1) and §5.7 NFR-R1–NFR-R4 (issue #106). |
 | 1.12 | 2026-12-03 | Dongkun Moon | Iteration 5: added W5-3/W5-4 (hanging rail, stored background-free photos), O1-13 to O1-16 (refresh rotation, styled looks, hold to spread, region map and place search), O2-8/O2-9 (reasons for each change, saving by asking), O7-4/O7-5 (one entry per combination, 홈 save state), F1-5, F2-5/F2-6 and F3-5/F3-6 (person check, loading and progress card, shared results, trying again), B2-8, B3-5/B3-6 and B5-4 (savable ranges, frame type and silhouette, the deletion notice from the 11/30 alpha) and US-U5 (offline and server-down screens); NFR-B8, NFR-W8, NFR-O15, NFR-F8 and NFR-U5; screen rows in §6.1–§6.5. Items from open PRs are marked *in review*. |
+| 1.13 | 2026-12-03 | Hyeon U Jeong | Expanded virtual-fitting reference requirements to 49 bundled photographs, 5 cm height intervals and an additional very slender female build, including the 168 cm / 44 kg feedback case (PR #143). |
 
 ## 1. Project Abstract
 
@@ -516,7 +515,7 @@ Delivered through [issue #33](https://github.com/snuhcs-course/swpp-2026-project
 | --- | --- |
 | F1-1 | **Given** an outfit in Today's Outfit or Codi Book, **when** I select Virtual fitting, **then** a full-screen modal offers a gallery photo and a virtual model with similar proportions. |
 | F1-2 | **Given** I select a photo source, **when** I continue, **then** the screen explains photo transmission to OpenRouter/Google before any upload. Cancelling the picker creates no job. |
-| F1-3 | **Given** a body profile with gender, height and weight, **when** I choose a virtual model, **then** the app selects from 24 bundled photos: male heights 160/170/180/190 cm and female heights 150/160/170/180 cm, with slim, regular and fuller builds at each height. Missing inputs open the basic body form. |
+| F1-3 | **Given** a body profile with gender, height and weight, **when** I choose a virtual model, **then** the app selects from 49 bundled photos: 21 male references at 160–190 cm in 5 cm steps with three builds, and 28 female references at 150–180 cm in 5 cm steps with four builds, including a very slender category. It selects the nearest height, then the closest relative weight; a 168 cm / 44 kg female profile selects 170 cm / 45 kg. Missing inputs open the basic body form. These are representative silhouettes, not measured body reconstructions ([PR #143](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/143)). |
 | F1-4 | **Given** valid person and original garment photos, **when** generation starts, **then** top-only, bottom-only and combined outfits are supported. Outerwear is included with a top and bottom. The API accepts open/closed-front instructions; the current app defaults to open. |
 | F1-5 | **Given** I pick a gallery photo, **when** it shows no person (a garment photo, a screenshot), **then** no paid generation starts and I am asked for a photo with a person; when the outfit has bottoms and the photo does not show the legs, I am asked for a full-body photo ([PR #114](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/114)). |
 

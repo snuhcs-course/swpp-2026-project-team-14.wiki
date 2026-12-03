@@ -850,6 +850,22 @@ Dongkun Moon's Iteration 5 PRs. Each PR ran the backend (pytest and Django tests
 
 **Known failures outside these PRs.** These device tests also fail on clean `develop` and are not counted as regressions: four delete-confirmation tests in `WardrobeScreenTest` and `WardrobeDeletePreviewTest` (they expect older dialog text), `AuthenticationFlowTest` (2), `UxHierarchyTest.photoPreviewStaysInlineAndKeepsTheMessageFocused`, `UxPhaseOneTest.bodyInputKeeps…` and `WornRegistrationTest` (3). On PR #138, `PhotoFittingTest` and `HomeRegionSelectionTest` timed out once each in CI while waiting for the keyboard and window focus; neither touches the change, and the waits are being made tolerant of slow CI emulators.
 
+#### Virtual-fitting reference expansion (2026-12-03)
+
+[PR #143](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/143), head [`33e07d8`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/33e07d840c64f3bf2994d6b65e5e1127ed81df3c), expands the reference catalog from 24 to 49 photographs and was merged into `develop` as [`859f3fe`](https://github.com/snuhcs-course/swpp-2026-project-team-14/commit/859f3fe8b0bd041f32f3dcb57595bc032bf8a078). The local validated integration tree was unchanged when the feature commit was moved onto `develop` at `9b55c10`.
+
+| Scope | Result | What it checks |
+| --- | --- | --- |
+| Full Android JVM suite | **500 passed**, 0 failures, errors or skips | Seven catalog tests include the 168 cm / 44 kg feedback case, intermediate heights, all 49 references being selectable, nearest endpoints, invalid inputs and stable cache identities. These seven are included in the total. |
+| API 36 read-only emulator | **42 passed**, no skipped cases, across `PhotoFittingTest`, `FittingWorkerTest` and `FittingFlowTest` | The UI displays the new female 170 cm / 45 kg match; all 49 assets decode at 576 × 864; existing selection, saved results, background work, notifications and reopening still work. |
+| APK and assets | Debug app and instrumentation APK builds passed | The APK and prompt manifest each contain 49 distinct matching images. All original 24 image hashes are unchanged; total model-image size is about 1.1 MB. |
+| Static checks | Android lint: **0 errors**; `git diff --check` passed | Existing lint warnings remain. |
+| Compatibility with issue #141 / PR #142 | **No overlapping changed files or merge conflicts**; combined Android JVM suite **502 passed** with no skips; combined debug/instrumentation builds and lint passed | Verified an actual uncommitted integration of both PR heads; PR #142 was not merged as part of this fitting change. The 502-test combined run is separate from the 500-test feature run. |
+
+[Frontend CI](https://github.com/snuhcs-course/swpp-2026-project-team-14/actions/runs/47032828020) **passed** both `test-and-build` and `fitting-device-tests`, including the API 35 emulator tests and signed-release network-policy checks. Its results are reported separately from the local API 36 run.
+
+**Interpretation.** Imagegen supplied the 25 new source assets; their framing, outfit, background and silhouette differences were visually inspected. Software-flow tests use synthetic photos and controlled server/provider responses. They do not measure body-weight reconstruction accuracy, image-generation quality or live provider latency; no paid fitting regeneration or school GPU test was run for this expansion. Existing coverage figures remain dated snapshots, not a new coverage measurement or a probability of correctness.
+
 ### 2.3 Load testing (recommendation API)
 
 Traffic test of the home outfit recommendation button (`POST /api/outfits/recommend/`) on the course server. Scripts and run order: `backend/loadtest/` ([PR #78](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/78)).

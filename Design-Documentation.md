@@ -24,11 +24,10 @@
 | 1.7 | 2026-11-12 | Ki Hwan Kim | Iteration 4: added §5.11 wardrobe gap analysis (PR #76). |
 | 1.8 | 2026-11-12 | Dongkun Moon | Iteration 4: added §5.12 (days and places in chat, the phone calendar, the home weather region, recommending without a body profile, error messages, latency) for PR #72 and PR #74; updated the §1.7 libraries and decisions (three outfits swiped side by side, calendar on the device), the §5.1 API (`body` optional, weather cache, day and place in chat) and the §5.6 weather row. |
 | 1.9 | 2026-11-19 | Juhyeon Choi | Iteration 4: documented the shared Android UI and interaction design in PR #82 (§8), including reusable presentation components, account-scoped tab and edit state, separate garment screens, home/Codi Book selection, keyboard-aware chat and recoverable input flows. Updated standalone garment-photo validation (§3.5), MY and onboarding orchestration (§4.7), chat clarification and explicit outerwear additions (§5.7), matching/gap-analysis entry points (§5.9, §5.11), calendar controls (§5.12) and fitting notification timing (§7.6). |
-
----
 | 1.10 | 2026-11-26 | Team 14 | Updated current API/model contracts, removed legacy import and documented required pattern examples. |
 | 1.11 | 2026-11-26 | Ki Hwan Kim | Iteration 5: added §9 in-app satisfaction ratings (issue #106) and its component row in §1.1; linked the monitoring, alerting and backup setup (issue #103) from the deployment table. |
 | 1.12 | 2026-12-03 | Dongkun Moon | Iteration 5: added §10 — stored background-free garment photos (worker, key, serving, backfill and cut-out rules), the wardrobe rail and styled looks, the virtual-fitting progress, reveal, progress card, shared results and person check, the weather region map and place search, refresh rotation, one 코디북 entry per combination, chat reasons, and the in-review connection states, chat save, savable ranges, frame type and silhouette (PR #94–#140). |
+| 1.13 | 2026-12-03 | Hyeon U Jeong | Documented the 49-photo virtual-fitting catalog, gender-specific build categories, normalized-weight selection, APK footprint and stable asset/cache identities (PR #143). |
 
 ## 1. System Architecture
 
@@ -1468,7 +1467,23 @@ Progress is estimated from server state: waiting, generating and done. Expected 
 
 The result key hashes the generation revision, account, outfit ID, garment slots/IDs/image URLs and photo source. Virtual model sources also identify the model revision. Results remain in the account's private device storage; Save publishes a copy to the gallery.
 
-The 24 model assets approximate gender, height and body-build combinations. They are representative images, not measured reconstructions. A shared account preference defaults alerts to ON and retains explicit OFF. In PR #82, only explicitly enabling the pre-generation notification control can request Android 13+ permission; denial persists OFF. A completed result has image actions without an alert-setting control or another permission request. Notification payloads identify the account and result; another account cannot display that image.
+The 49 bundled model assets approximate gender, height and body-build combinations (PR #143). They are representative images, not measured reconstructions. A shared account preference defaults alerts to ON and retains explicit OFF. In PR #82, only explicitly enabling the pre-generation notification control can request Android 13+ permission; denial persists OFF. A completed result has image actions without an alert-setting control or another permission request. Notification payloads identify the account and result; another account cannot display that image.
+
+#### Representative reference catalog (PR #143)
+
+Alpha feedback identified a visible mismatch: a 168 cm / 44 kg female profile previously selected the 170 cm / 55 kg reference. The catalog now uses 5 cm height intervals and an additional very slender female category.
+
+| Gender | Heights | Builds per height | Photographs |
+| --- | --- | --- | ---: |
+| Male | 160–190 cm, every 5 cm | Slim, regular, fuller | 21 |
+| Female | 150–180 cm, every 5 cm | Very slender, slim, regular, fuller | 28 |
+| Total | | | **49** |
+
+`VirtualFittingModels.closest` filters by gender, selects the nearest available height, then minimizes the difference in weight divided by squared height. Representative weights use ratios 19.5/23/27 for male references and 15.5/19/22/26 for female references, multiplied by squared height in metres and rounded to kilograms. Female references at 170 cm are 45/55/64/75 kg, so the feedback case selects 170 cm / 45 kg. Heights outside the catalog use the nearest endpoint; missing or invalid inputs still require the basic form.
+
+All 49 photographs are 576 × 864 WebP assets under `frontend/app/src/main/assets/tryon/models/v1/`, totaling 1,066,148 bytes (about 1.1 MB). The 25 new photographs were generated with built-in imagegen using the existing fictional-adult catalog photos as references for the front-facing pose, gray T-shirt, charcoal shorts, white sneakers and gray studio background. They are representative illustrations of proportions, not measurements or exact physical-fit predictions. Individual prompts and the complete weight table are recorded in [the source catalog documentation](https://github.com/snuhcs-course/swpp-2026-project-team-14/blob/33e07d840c64f3bf2994d6b65e5e1127ed81df3c/docs/tryon/virtual-models.md) and its linked prompt JSON.
+
+The original 24 images, IDs and revisions are unchanged. Build names rather than list indices determine the existing fuller-model revision. New references have distinct source keys, including `virtual:female_170_very_slim:v1`; matching a new source cannot reuse another model's result. The app sends only the selected image through the existing fitting API, so the number of inference input images and the provider settings are unchanged. A new APK supplies the expanded catalog; no backend migration or GPU allocation is required.
 
 ### 7.7 Photo handling and ownership
 
