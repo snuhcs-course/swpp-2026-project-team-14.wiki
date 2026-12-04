@@ -66,7 +66,7 @@ O = supported, X = not supported, △ = partly. Based on publicly described feat
 
 ## 4. Functional Requirements
 
-> **Iteration 5 UX update.** [PR #136](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/136) introduced multiple-photo registration and shared usability improvements. [PR #151](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/151) refines onboarding and extends registration to review, generate and save selected garments across photos together. The changes attributed to #151 are pending merge.
+> **Iteration 5 UX update.** [PR #136](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/136) introduced multiple-photo registration and shared usability improvements. [PR #151](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/151) refines onboarding and extends registration to review, generate and save selected garments across photos together. These changes are implemented in `main`.
 >
 > Frozen UAT criteria remain as the original testing baseline. The updated onboarding behavior below supersedes their references to onboarding skip actions; recommendations still support accounts without body profiles.
 
@@ -446,7 +446,7 @@ On `develop`, a valid account session is required before onboarding or service s
 | US-L3 Keep account data separate | Account isolation implemented through owner-filtered APIs and account-scoped local state. |
 
 | US-L5 Edit my style and open body details | Implemented. MY provides the profile overview and explicit preference editors; account ID and logout are in account settings. |
-| US-N1 Start with optional onboarding | Implemented, inside the signed-in account. The welcome screen no longer offers a login link. |
+| US-N1 Follow guided onboarding | Implemented after sign-in. New accounts follow the guided setup flow without Skip or Later actions. |
 | US-N2 Resume and finish setup | Implemented, except that setup can no longer be finished without an account. |
 
 #### US-L1 · Create an account and sign in
@@ -501,7 +501,7 @@ These requirements cover preference storage and editing. Recommendation behavior
 
 *As a new user, I want a clear setup flow for my preferences, body information and clothes, so that I can start using StyleMate with my own wardrobe.*
 
-The following onboarding criteria describe PR #151 (pending merge).
+The following criteria describe the implemented onboarding flow.
 
 | # | Acceptance criterion |
 |---|---|
@@ -883,7 +883,7 @@ or server failure.
 
 ### 6.4 Login and onboarding
 
-The table describes the login-required flow and the revised onboarding in PR #151 (pending merge). The earlier login and onboarding images are historical wireframes.
+The table describes the current login-required flow and implemented onboarding. The earlier login and onboarding images are historical wireframes.
 
 ![Login and profile wireframe](images/login-account-flow.png)
 

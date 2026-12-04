@@ -193,7 +193,7 @@ flowchart TB
     VM --> LOCAL
     AUTH --> KEY
     API["users: authentication / profile<br/>wardrobe and outfits: protected account APIs"]
-    ANALYSIS["Existing body / garment analysis<br/>reused during optional onboarding"]
+    ANALYSIS["Existing body / garment analysis<br/>reused during account onboarding"]
     DB[("MySQL<br/>User / AuthToken / AuthRateLimit<br/>Garment / Outfit / OutfitItem")]
     FILES[("Server garment photos")]
     DEVICE[("App-private per-account cache<br/>onboarding draft · taste weights")]
@@ -342,7 +342,7 @@ Each threshold has a margin about the size of the measurement error, so nothing 
 
 ### 2.5 Body figure (app)
 
-In [PR #151](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/151) (pending merge), onboarding results reuse `BodySummaryFigure`, the reference image used in MY. The image illustrates the body-information screen; it is not a reconstruction of the user or a visualization scaled to the user's measurements.
+Onboarding results reuse `BodySummaryFigure`, the reference image used in MY. The image illustrates the body-information screen; it is not a reconstruction of the user or a visualization scaled to the user's measurements.
 
 Measurements remain separately reviewable and editable. Expanding the full measurement list no longer uses an expansion animation. Existing frame-type and silhouette insights are unchanged.
 
@@ -948,7 +948,7 @@ The app treats the cursor as opaque, validates its length/character set and reje
 
 ### 4.7 Onboarding orchestration and interaction decisions
 
-The following flow describes [PR #151](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/151) (pending merge). Onboarding remains account-scoped and reuses the existing profile and wardrobe APIs.
+The following flow describes implemented onboarding. Onboarding remains account-scoped and reuses the existing profile and wardrobe APIs.
 
 | Step | State / action | Persistence and transition |
 |---|---|---|
@@ -1518,7 +1518,7 @@ The local real-API test and passing CI establish the implemented flow; a school-
 | Outfit presentation | `OutfitBoard` and `OutfitFeedbackButtons` | Share outfit composition across Home and Codi Book. Home hides the earlier read-only recommendation rating; recommendation scoring and separate feedback controls are unchanged. |
 | Garment choices | `GarmentChoiceField`: a minimum 48dp outlined field opening a scrollable sheet | Use radio selection and immediate closing for single values, and checkboxes, existing selection limits and a completion action for multiple values. Display labels continue to map to the existing stored codes. |
 
-The following presentation updates come from PR #151 (pending merge), building on [PR #136](https://github.com/snuhcs-course/swpp-2026-project-team-14/pull/136).
+The following presentation updates are implemented in `main`.
 
 | Component or role | Design |
 |---|---|
@@ -1646,7 +1646,7 @@ Answers are sent as a `task_rating` event in the existing batch format: `phase: 
 | Skip | — | — |
 | Skip + "Don't show again" | — | insert if missing |
 
-A re-sent event is not stored twice: a row with the same `(user, task, rated_at)` is skipped.
+A re-sent rating event is not stored twice: `(user, event_id)` identifies the existing record. `rated_at` retains when the evaluation occurred.
 
 ### 9.5 Android client
 
@@ -1823,7 +1823,7 @@ The body-analysis model is unchanged. Frame and silhouette cards derive their cl
 
 ### 10.9 Photo registration and wardrobe controls
 
-The registration changes below extend PR #136 in PR #151 (pending merge).
+The following photo-registration flow is implemented in `main`.
 
 `WornBatchRegistration` accepts up to five source photos. Photo selection is staged locally for preview and removal; selecting photos does not immediately start server analysis. The explicit analysis action begins processing.
 
