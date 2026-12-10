@@ -8,6 +8,7 @@
 - [[Issue & PR Format]]
 - [[Testing Documentation]]
   - [[Recommendation Evaluation]]
+  - [[Release Readiness Report]]
 - [[Server Alerting and Recovery]]
 
 **AI Collaboration Reports**

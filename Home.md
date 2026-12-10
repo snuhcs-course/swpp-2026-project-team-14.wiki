@@ -5,6 +5,7 @@ StyleMate brings a personal wardrobe, optional body analysis, weather-aware outf
 - [[Requirements and Specifications]]
 - [[Design Documentation]]
 - [[Testing Documentation]] · [[Recommendation Evaluation]]
+- [[Release Readiness Report]]
 - [[Server Alerting and Recovery]]
 - [[Directory Structure]] · [[Issue & PR Format]]
 - [[Meeting Log]]
